@@ -28,13 +28,13 @@ from omega_feasibility import config as C  # noqa: E402
 from omega_feasibility import build_catalogue as bc  # noqa: E402
 from omega_feasibility import analyse as an  # noqa: E402
 from simbanator.io.catalogs import read_galaxy_columns  # noqa: E402
-from simbanator.histories.events import build_stage_records, find_quenching_times, nearest_row  # noqa: E402
+from simbanator.histories.events import build_stage_records, find_quenching_times, _peak_time  # noqa: E402
 from simbanator import agn  # noqa: E402
 
 FWD_COLS = {"mstar": "masses.stellar", "sfr": "sfr", "mgas": "masses.gas", "mh2": "masses.H2",
             "mbh": "masses.bh", "fedd": "bh_fedd", "mdot": "bhmdot", "z_sfr": "metallicities.sfr_weighted",
             "central": "central"}
-EV_LABEL = {"agn_ign": "AGN ignition", "jet_on": "jet onset", "sf_peak": "sSFR peak", "sft": "SFT",
+EV_LABEL = {"agn_ign": "AGN ignition", "jet_on": "jet onset", "sf_peak": "SFR peak", "sft": "SFT",
             "qt": "QT", "gas_min": r"H$_2$ minimum"}
 EV_COLOR = dict(zip(C.EVENTS, ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"]))
 EV_MARK = dict(zip(C.EVENTS, ["o", "s", "^", "v", "D", "P"]))
@@ -153,16 +153,21 @@ def events(W, cosmo):
                                  gas_key="masses.H2")[0]
         for k in ("n_events", "tau_q", "tau_q_over_tH"):
             rec[k] = st[k]
-        for e in ("sf_peak", "sft", "qt", "gas_min"):
+        for e in ("sft", "qt", "gas_min"):
             rec[f"t_{e}"] = st[f"t_{e}"]
         t = t_yr[seg]
+        # SF peak = peak of the SFR itself (the library's sf_peak is the sSFR peak, which on a track starting at
+        # z~6-8 sits on the first snapshot: kept as t_ssfr_peak). Same helper: 3-snapshot running median, max.
+        rec["t_ssfr_peak"] = st["t_sf_peak"] / 1e9 if np.isfinite(st["t_sf_peak"]) else np.nan
+        sfr_seg = D["sfr"][seg, j]
+        rec["t_sf_peak"] = _peak_time(sfr_seg, np.isfinite(sfr_seg) & (sfr_seg > 0), t)
         t_end = rec["t_qt"] if np.isfinite(rec["t_qt"]) else t[-1]
         rec["t_agn_ign"] = agn.ignition_time(t, D["mdot"][seg, j], t_end, frac=C.AGN_IGN_FRAC)
         w = agn.jet_weight(D["mbh"][seg, j], D["fedd"][seg, j])
         rec["t_jet_on"] = agn.threshold_onset(t, w, C.JET_ON_W)
         for e in C.EVENTS:
             tt = rec[f"t_{e}"]
-            rec[f"z_{e}"] = float(np.interp(tt, t_yr[::-1], W["z"][::-1])) if np.isfinite(tt) else np.nan
+            rec[f"z_{e}"] = float(np.interp(tt, t_yr, W["z"])) if np.isfinite(tt) else np.nan   # t_yr ascends with the rows
             rec[f"t_{e}"] = tt / 1e9 if np.isfinite(tt) else np.nan       # Gyr
         rows.append(rec)
     return pd.DataFrame(rows)
