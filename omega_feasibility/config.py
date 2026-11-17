@@ -49,6 +49,18 @@ OBS_DZ_MATCH = 0.5   # an observed point is compared with the snapshot of the ne
 KDE_FRACTION = 0.95  # "inside the SIMBA locus" = inside the 95 % KDE contour of the resolved analogues
 KDE_NMIN = 10        # fewer resolved analogues than this -> no contour, overlap not computed
 
+# forward tracking of the OMEGA analogues (forward.py)
+K_MATCH = 10               # resolved analogues per OMEGA galaxy (nearest in log M*, log SFR10, O/H)
+MATCH_ERR_FLOOR = 0.1      # dex: floor of the OMEGA errors used to scale the match distance
+FORWARD_SNAP_MAX = 151     # z = 0
+# critical points, in the library conventions: sSFR peak / SFT / QT / post-QT H2 minimum
+# (histories.events.build_stage_records, smooth_window=1, SFR = 0 not counted), AGN ignition =
+# first time the BHAR reaches AGN_IGN_FRAC x its pre-QT peak (agn.ignition_time; the whole track
+# when there is no QT), jet onset = first snapshot with w_jet >= JET_ON_W (agn.jet_weight, accreting BHs)
+EVENTS = ["agn_ign", "jet_on", "sf_peak", "sft", "qt", "gas_min"]
+AGN_IGN_FRAC = 0.5
+JET_ON_W = 0.5
+
 N_BOOT = 2000
 SEED = 7
 
