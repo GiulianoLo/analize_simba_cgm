@@ -191,28 +191,26 @@ def read_progen(ids, outname, snaplist, sb, fitsdir, output_dir=None):
 # Main branches: progenitor / descendant links, anchor histories
 # ═════════════════════════════════════════════════════════════════════════════
 
-def main_progenitors(sb, snap):
-    """Catalogue index at ``snap - 1`` of the most massive progenitor of every galaxy at ``snap`` (-1 = none).
+def main_progenitors(sb, snap, links=None):
+    """Catalogue index at ``snap - 1`` of the main progenitor of every galaxy at ``snap`` (-1 = none).
 
-    Read from ``tree_data/progen_galaxy_star`` in the catalogue or its ``progen_links`` sidecar
-    (:func:`progen_tree_file`); None when neither exists.
+    ``links``: ``"starid"`` (default, ``CONVENTIONS["tree_links"]``: the star-particle links of
+    :mod:`.links`) or ``"progen"`` (caesar's ``tree_data/progen_galaxy_star``, catalogue or sidecar).
+    None when ``snap - 1`` has no links (see :func:`.links.progenitor_links`).
     """
-    tf = progen_tree_file(sb, snap)
-    if tf is None:
-        return None
-    with h5py.File(tf, "r") as f:
-        p = f["tree_data/progen_galaxy_star"][:]
-    return (p[:, 0] if p.ndim == 2 else p).astype(np.int64)
+    from .links import progenitor_links
+    p = progenitor_links(sb, snap, links=links)
+    return None if p is None else p[:, 0]
 
 
-def main_descendants(sb, snap_from, idx):
+def main_descendants(sb, snap_from, idx, links=None):
     """Catalogue index at ``snap_from + 1`` of the galaxy whose most massive progenitor is ``idx`` (NaN if none).
 
     When several galaxies share that progenitor, the most massive one is taken. Returns None
     when ``snap_from + 1`` has no merger-tree links at all.
     """
     s_to = int(snap_from) + 1
-    prog = main_progenitors(sb, s_to)
+    prog = main_progenitors(sb, s_to, links=links)
     if prog is None:
         return None
     ms = None

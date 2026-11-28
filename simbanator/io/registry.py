@@ -23,12 +23,14 @@ CONVENTIONS = {
     "require_accretion": True,     # D2: an f_Edd = 0 BH is dormant, jet weight 0
     "frame": "pos@evecs",          # principal-frame coordinates = pos @ evecs (columns = axes)
     "h2_recipe": "caesar-v1",      # build_profiles_job.H2_RECIPE (2026-08-27 fix)
+    "tree_links": "starid",        # G1 (process map 2026-11-28): main branches from star-ID links, not caesar progen
 }
 
 TAG_DEFAULTS = {"variant": "", "cls": ""}
 
 _D1 = "D1: built with the SFR = 0 snapshots kept (keep_zero=True)"
 _D2 = "D2: x_coup / jet weights gave an f_Edd = 0 BH weight 1 (require_accretion=False)"
+_G1 = "G1: main branches walked on caesar progen links (mislink ~6 % of satellites per step); rebuild on starid_links"
 _FRAME = "frame bug: profiles measured in pos @ evecs.T (wrong plane); rebuild"
 
 PRODUCTS = {
@@ -37,14 +39,19 @@ PRODUCTS = {
         path="{sim}/progen_links/{catalog}",
         producer="find_progen_m25_job.py (submit_find_progen_m25.sh)",
         note="caesar catalogues with tree_data, when the shared ones are read-only (cis25)"),
+    "starid_links": dict(
+        path="{sim}/starid_links/links_{snap}.hdf5",
+        producer="build_starid_links_job.py (submit_starid_links.sh; also runs locally)",
+        note="pair snap-1 -> snap: every shared-star contributor, main / second progenitor, descendant "
+             "(histories.links); the mergers are read from it (histories.mergers.starid_mergers)"),
     "progenitors_anchor": dict(
         path="{sim}/progenitors/progenitors_anchor_{tag}.fits",
         producer="histories.trees (anchor progenitor index; powderday_flux / quench_mode / residual_dust Part 1)",
-        depends_on=("progen_links",)),
+        depends_on=("starid_links",), params=("tree_links",), stale=_G1),
     "progenitors_most_mass": dict(
         path="{sim}/progenitors/progenitors_most_mass.fits",
         producer="histories.trees (z = 0 progenitor index; residual_dust_quenching I.3)",
-        depends_on=("progen_links",)),
+        depends_on=("starid_links",), params=("tree_links",), stale=_G1),
     "history_anchor": dict(
         path="{sim}/caesar_sfh/history_anchor_{tag}.hdf5",
         producer="histories.properties save_history_to_hdf5 (powderday_flux / quench_mode / residual_dust Part 1)",

@@ -525,3 +525,126 @@ def analyze_mergers(galaxies, array_size, mass_threshold_maj, mass_threshold_min
                 minor_mergers[row, col] += 1
 
     return major_mergers, minor_mergers
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# Mergers from the star-ID links (gap G2 of the process map)
+# ═════════════════════════════════════════════════════════════════════════════
+#
+# A merger of galaxy k into galaxy j at snapshot s: k (at s - 1) is a contributor of j that is not
+# j's main progenitor, and j holds most of k's stars (k's descendant is j). Every contributor counts,
+# not only caesar's two most massive. A contributor whose stars mostly end elsewhere (a fly-by that
+# lost a few stars to j) is stripping, not a merger, and is not returned.
+#
+# Mass ratio (Rodriguez-Gomez et al. 2015): the satellite is taken at the snapshot where its stellar
+# mass peaked within the last ``peak_window`` snapshots of its own main branch (stripping before the
+# coalescence lowers the mass at s - 1), and the primary at that same snapshot on its main branch.
+
+MERGER_COLS = ("snap", "gal", "main_prev", "sat_prev", "n_shared", "sat_frac",
+               "snap_peak", "m_sat", "m_main", "mu", "kind")
+
+
+class _LinkCache:
+    """The ``starid_links`` files of one run, read once each (only the parts the walk needs)."""
+
+    def __init__(self, sim, reader=None):
+        from .links import read_links
+        self.sim, self.read, self.files = sim, reader or read_links, {}
+
+    def __call__(self, snap):
+        snap = int(snap)
+        if snap not in self.files:
+            try:
+                self.files[snap] = self.read(self.sim, snap)
+            except FileNotFoundError:
+                self.files[snap] = None
+        return self.files[snap]
+
+
+def _branch_masses(cache, snap_prev, idx, window):
+    """Stellar mass of galaxy ``idx`` (at ``snap_prev``) and of its main progenitors, ``window`` snapshots back.
+
+    Returns ``{snap: mass}`` (stops where the branch or the links end).
+    """
+    out = {}
+    L = cache(snap_prev + 1)
+    if L is None:
+        return out
+    out[snap_prev] = float(L["prev/mstar"][idx])
+    for t in range(snap_prev, snap_prev - int(window), -1):
+        Lt = cache(t)
+        if Lt is None:
+            break
+        idx = int(Lt["cur/main"][idx])
+        if idx < 0:
+            break
+        out[t - 1] = float(Lt["prev/mstar"][idx])
+    return out
+
+
+def starid_mergers(sim, snap, gals=None, mu_minor=0.1, mu_major=0.25, peak_window=10, reader=None, cache=None):
+    """The mergers completed at ``snap`` (pair ``snap - 1 -> snap``), from the star-ID links.
+
+    Parameters
+    ----------
+    sim : run name (``starid_links`` product tag).
+    gals : catalogue indices at ``snap`` to look at (default: every galaxy).
+    mu_minor, mu_major : mass-ratio limits; ``mu >= mu_major`` major, ``mu_minor <= mu < mu_major`` minor,
+        below that ``"accretion"`` (returned too, so a different cut can be applied afterwards).
+    peak_window : snapshots searched back for the satellite's peak mass (0: the mass at ``snap - 1``).
+
+    Returns a DataFrame with :data:`MERGER_COLS`: the galaxy at ``snap``, its main progenitor and the
+    satellite at ``snap - 1``, the satellite's shared stars and the share of its stars now in ``gal``,
+    the peak snapshot, both masses there, ``mu`` and ``kind``.
+    """
+    import pandas as pd
+    cache = cache or _LinkCache(sim, reader)
+    L = cache(snap)
+    if L is None:
+        from .links import read_links
+        (reader or read_links)(sim, snap)             # raises FileNotFoundError naming the job
+    c_cur, c_prev, c_n = L["contrib/cur"], L["contrib/prev"], L["contrib/n"]
+    main, desc, dfrac = L["cur/main"], L["prev/desc"], L["prev/desc_frac"]
+    sel = (c_prev != main[c_cur]) & (desc[c_prev] == c_cur)
+    if gals is not None:
+        sel &= np.isin(c_cur, np.asarray(gals, np.int64))
+    rows = []
+    for j, k, n in zip(c_cur[sel], c_prev[sel], c_n[sel]):
+        m = int(main[j])
+        Ms = _branch_masses(cache, int(snap) - 1, int(k), peak_window)
+        Mm = _branch_masses(cache, int(snap) - 1, m, peak_window) if m >= 0 else {}
+        both = [t for t in Ms if t in Mm and np.isfinite(Ms[t]) and np.isfinite(Mm[t])]
+        tp = max(both, key=lambda t: Ms[t]) if both else int(snap) - 1
+        ms, mm = Ms.get(tp, np.nan), Mm.get(tp, np.nan)
+        mu = ms / mm if mm > 0 else np.nan
+        if mu > 1:                                    # the satellite outweighed the primary at its peak
+            mu = 1.0 / mu
+        kind = ("major" if mu >= mu_major else "minor" if mu >= mu_minor else "accretion") if np.isfinite(mu) else "unknown"
+        rows.append((int(snap), int(j), m, int(k), int(n), float(dfrac[k]), int(tp), ms, mm, mu, kind))
+    return pd.DataFrame(rows, columns=list(MERGER_COLS))
+
+
+def branch_mergers(sim, snaps, idx, **kw):
+    """Every merger along one main branch: ``snaps`` and ``idx`` are the branch's snapshots and catalogue indices.
+
+    Keyword arguments go to :func:`starid_mergers`. Returns one DataFrame, latest snapshot first.
+    """
+    import pandas as pd
+    cache = kw.pop("cache", None) or _LinkCache(sim, kw.pop("reader", None))
+    out, missing = [], []
+    for s, i in zip(np.asarray(snaps, int), np.asarray(idx, float)):
+        if not np.isfinite(i) or i < 0:
+            continue
+        if cache(s) is None:
+            missing.append(int(s))
+            continue
+        out.append(starid_mergers(sim, s, gals=[int(i)], cache=cache, **kw))
+    if missing:
+        warnings.warn(f"branch_mergers({sim}): no starid_links for snapshots {missing}; "
+                      "mergers there are not counted (run build_starid_links_job.py)")
+    if not out:
+        return pd.DataFrame(columns=list(MERGER_COLS))
+    out = [d for d in out if len(d)]
+    if not out:
+        return pd.DataFrame(columns=list(MERGER_COLS))
+    return pd.concat(out, ignore_index=True).sort_values("snap", ascending=False, ignore_index=True)

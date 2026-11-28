@@ -78,12 +78,18 @@ simbanator/
 │                         #   float_column, to_frame (native byte order), align_to_rows, galaxy_keys, tagged_path;
 │                         #   convert_hdf5_fits – Caesar HDF5 → FITS (legacy)
 ├── histories/            # everything along a galaxy's branch through time
+│   ├── links.py          # star-ID merger-tree links (the default, CONVENTIONS tree_links = "starid"):
+│   │                     #   galaxy_star_ids, starid_contributions, build_links, write_links /
+│   │                     #   read_links (product starid_links), progenitor_links (starid | progen)
 │   ├── trees.py          # caesar_read_progen, read_progen – merger-tree track FITS
-│   │                     #   main_progenitors / main_descendants (tree_data or progen_links sidecar),
+│   │                     #   main_progenitors / main_descendants (links="starid" default, or "progen":
+│   │                     #   caesar tree_data / progen_links sidecar),
 │   │                     #   load_anchor_history, progenitor_index_matrix, align_by_ids
 │   ├── mergers.py        # Progenitor, Galaxy, process_galaxies_with_tracks,
 │   │                     #   analyze_mergers – companion detection & classification
 │   │                     #   Units: positions Mpc/h, r_half kpc/h, masses M☉
+│   │                     #   starid_mergers / branch_mergers – mergers from the star-ID links (every
+│   │                     #   contributor whose stars end in the galaxy; mu at the satellite's peak mass)
 │   ├── properties.py     # HDF5BuildHistory – property histories from Caesar catalogs
 │   │                     #   trace_main_branches (one pass over the snapshots, each catalogue read once),
 │   │                     #   safe_ratio, gas_oh12, dust_to_metal_devis (De Vis+19), time_derivative
@@ -330,6 +336,9 @@ Repository-root cluster jobs and notebooks (the reduced-particle → Σ-profile 
 │                                   #   or DUST_PLAN env, per anchor). Every submit_*.sh runs from
 │                                   #   the directory sbatch was called in (the repo root) and finds
 │                                   #   conda under $CONDA_BASE (default ~/miniconda3)
+├── submit_starid_links.sh          # sbatch wrapper: sbatch submit_starid_links.sh <sim> (4-task array)
+├── build_starid_links_job.py       # star-ID tree links of one run -> output/<sim>/starid_links/
+│                                   #   links_<snap>.hdf5 (h5py + numpy, runs locally too; resumable)
 ├── submit_find_progen_m25.sh       # sbatch wrapper (4-task array over disjoint sidecar ranges)
 ├── find_progen_m25_job.py          # one-time cluster job: merger-tree links for the SIMBA_25
 │                                   #   catalogs (they ship WITHOUT tree_data, unlike cis50/100).

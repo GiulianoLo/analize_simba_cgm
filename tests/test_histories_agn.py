@@ -80,8 +80,8 @@ def chain(tmp_path):
 
 def test_progenitors_descendants(chain, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    assert TR.main_progenitors(chain, 102).tolist() == [1, 0]
-    np.testing.assert_array_equal(TR.main_descendants(chain, 101, [0, 1, 2]), [1, 0, np.nan])
+    assert TR.main_progenitors(chain, 102, links="progen").tolist() == [1, 0]
+    np.testing.assert_array_equal(TR.main_descendants(chain, 101, [0, 1, 2], links="progen"), [1, 0, np.nan])
 
 
 def test_trace_main_branches(chain, tmp_path, monkeypatch):
@@ -89,7 +89,7 @@ def test_trace_main_branches(chain, tmp_path, monkeypatch):
     def read(s):
         with h5py.File(chain.get_caesar_file(s), "r") as f:
             return {"mstar": f["galaxy_data/dicts/masses.stellar"][:]}, float(102 - s)
-    out = PR.trace_main_branches({102: [0]}, 102, 100, read, lambda s: TR.main_progenitors(chain, s),
+    out = PR.trace_main_branches({102: [0]}, 102, 100, read, lambda s: TR.main_progenitors(chain, s, links="progen"),
                                 verbose=False)
     st = out[102]
     assert st["snaps"].tolist() == [102, 101, 100]

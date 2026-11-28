@@ -7,7 +7,7 @@ from scipy.interpolate import interp1d, splrep, splev
 from astropy.cosmology import Planck15 as _default_cosmo
 
 from ..plotting.plots import HistoryPlots
-from .trees import progen_tree_file
+from .links import progenitor_links
 from ..io.paths import output_dir as _output_root
 
 
@@ -126,10 +126,11 @@ class HDF5BuildHistory:
     """
 
     def __init__(self, sb, cs, progfilename='progenitors_most_mass.fits',
-                 progen_dir=None):
+                 progen_dir=None, links=None):
         if progen_dir is None:
             progen_dir = os.path.join(str(_output_root()), sb.name, 'progenitors')
         self.progen_file = os.path.join(progen_dir, progfilename)
+        self.links = links                   # None -> CONVENTIONS['tree_links'] (see .links.progenitor_links)
         self.history_indx = None
         self.sb = sb
         self.cs = cs
@@ -144,9 +145,10 @@ class HDF5BuildHistory:
 
         ``ids`` are catalog galaxy indices at ``start_snap`` (the GroupID == the
         position in galaxy_data at that snapshot). At each snapshot the chain
-        steps through ``tree_data/progen_galaxy_star[:, 0]`` directly from the
-        Caesar file: that array gives, for every galaxy at snapshot ``s``, the
-        catalog index of its most-massive progenitor at snapshot ``s - 1``.
+        steps through the main-progenitor links (:func:`.links.progenitor_links`:
+        star-ID links by default, caesar's ``progen_galaxy_star`` with
+        ``links="progen"``): for every galaxy at snapshot ``s``, the catalog index
+        of its main progenitor at snapshot ``s - 1``.
 
         Returns ``{snap_str: array}`` where each array holds the tracked
         galaxies' catalog index at that snapshot (NaN once the progenitor chain
@@ -172,15 +174,15 @@ class HDF5BuildHistory:
 
         for i in range(1, len(snaps)):
             s_from = snaps[i - 1]                        # progen @ s_from -> index @ (s_from - 1) == snaps[i]
-            tree_file = progen_tree_file(self.sb, int(s_from))   # catalog, else progen_links sidecar
-            if tree_file is None:
-                break                                    # no tree link anywhere -> remaining snapshots stay NaN
             try:
-                with h5py.File(tree_file, 'r') as hf:
-                    progen = np.asarray(hf['tree_data']['progen_galaxy_star'][:, 0],
-                                        dtype=np.int64)
+                links = progenitor_links(self.sb, int(s_from), links=self.links)
+            except FileNotFoundError:
+                raise                                    # links never built: say so, do not end the chain
             except (OSError, KeyError):
-                break                                    # unreadable link -> remaining snapshots stay NaN
+                links = None                             # unreadable link -> remaining snapshots stay NaN
+            if links is None:
+                break                                    # no tree link -> remaining snapshots stay NaN
+            progen = links[:, 0]
 
             prev = indices[i - 1, :]
             ok = np.isfinite(prev)

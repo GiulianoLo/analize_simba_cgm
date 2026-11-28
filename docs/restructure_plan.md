@@ -156,6 +156,43 @@ Progress (2026-10-23):
 - Deploy: steps 4 + 5 together, after diffing every cluster copy (gvfs mount) and merging live knob
   edits; the cluster needs config/simulations.json (or keeps reading the old hidden file, with a notice).
 
+## Process map (2026-11-27): steps 6-8 now follow its decisions
+
+The process map (page https://claude.ai/artifact/1Gg99TUeC5tEE93y2T2EpP, sources in `tools/process_map/`,
+export in `docs/process_map.md`) replaces the October triage for steps 6-8. It records one decision per item:
+notebook sections, copied functions, tests, legacy files, gaps and stale products.
+- Decided 2026-11-27: projects = the six science questions Q1-Q6 + `pipeline/` + `visuals/` (replaces the five
+  projects below). Live divisions: quenching time / mode and kappa_gas / peel. AGN coupling / X-ray and
+  dose x extent / routes are tested and rejected: one comparison panel each; their AGN quantities stay.
+- residual_dust_quenching and quench_mode_vs_sigma_gas: mine the Q1 / multi-z pieces, then archive.
+- The section-level copies become shared views V1-V11 (+ R1 RT staging, H1 anchor histories, A1 analogues):
+  one function per view that takes the division label (D4).
+- Re-run: `python tools/process_map/inventory.py && python tools/process_map/propose.py`, then republish the
+  page. After the user decides, dump the `decisions` collection and run
+  `python tools/process_map/export.py --decisions <dump>/decisions`.
+
+### Decisions read 2026-11-28 (144 of 637 items; the rest stay as proposed; `docs/process_map.md`)
+
+- Delete instead of archive almost everywhere: git history is the archive (no `archive/` folder for those).
+- The five stale/rejected products leave the registry and the analyses; `powderday_selection` is REBUILT
+  (on the star-ID branches, D1/D2 conventions). The old files on the cluster stay where they are.
+- G2: mergers from particle links (every progenitor, not caesar's two). G3: one critical-point recipe, the
+  newest one from starburst_vs_aging. G4: anchor histories as a job that also runs locally. A1: each
+  analogue survey stays its own notebook. V4: a generic gallery (the caller picks the galaxies).
+  agn_feedback_view: deleted, but an efficient time-GIF of one galaxy across snapshots goes to visuals.
+
+### Progress 2026-11-28 (branch omega-feasibility, uncommitted, not deployed)
+
+- G1 DONE: `simbanator/histories/links.py`, product `starid_links`, convention `tree_links = "starid"`;
+  `main_progenitors` / `main_descendants` / `HDF5BuildHistory` take `links=` ("starid" default, "progen").
+  A missing links file raises, naming the job. `progenitors_anchor` / `progenitors_most_mass` flagged
+  stale (G1). Job `build_starid_links_job.py` + `submit_starid_links.sh <sim>`.
+- G2 DONE: `histories.mergers.starid_mergers` / `branch_mergers` (merger = non-main contributor whose
+  descendant is the galaxy; mu at the satellite's peak mass within `peak_window`, Rodriguez-Gomez 2015).
+- Tests: `tests/test_starid_links.py` (toy run); 138 pass. NOT yet checked on real catalogues (the mount
+  was down): run `sbatch submit_starid_links.sh cis25` and compare `cur/main` with the progen_links.
+- Next: G3 (events table from starburst_vs_aging), G4 (anchor histories job), then the views.
+
 ## Step 6: the divisions project
 
 - D4: `projects/divisions/` defines named schemes (X-ray injection, AGN activation, ...; the
