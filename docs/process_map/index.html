@@ -1,0 +1,404 @@
+<title>SIMBA Process Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Source+Sans+3:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: an operating sheet. Three views (pipeline, questions, decisions) under one sticky bar; summary before detail;
+   text left, decision right. Accent = the reddened colour of an attenuated SED (dust), used sparingly. */
+:root{
+  --bg:#f2f3f1; --surface:#ffffff; --sunk:#e9ebe8; --ink:#1b2224; --muted:#5b676a; --line:#d5d9d6;
+  --accent:#a3461d; --accent-ink:#ffffff; --accent-soft:#f5e3d9; --focus:#a3461d;
+  --keep:#2f6f4a; --keep-bg:#e1efe6; --lift:#22608a; --lift-bg:#e0ecf5; --view:#5a46a6; --view-bg:#ebe7f7;
+  --merge:#3d5aa8; --merge-bg:#e3e8f6; --fix:#b02c2c; --fix-bg:#f7e1e1; --rej:#8a6410; --rej-bg:#f4ead2;
+  --mine:#7a5230; --mine-bg:#efe5dc; --arch:#687173; --arch-bg:#e8eaea; --del:#7d2445; --del-bg:#f3e0e7;
+  --f-display:"Archivo Narrow","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121618; --surface:#1a1f22; --sunk:#151a1c; --ink:#e4e8e6; --muted:#9aa6a8; --line:#2c3437;
+  --accent:#e2875a; --accent-ink:#1a0f09; --accent-soft:#3a241a; --focus:#e2875a;
+  --keep:#7cc79a; --keep-bg:#183024; --lift:#7db6dc; --lift-bg:#152a38; --view:#b3a4ef; --view-bg:#251f3d;
+  --merge:#9cb0ee; --merge-bg:#1c2440; --fix:#f08f8f; --fix-bg:#3b1a1a; --rej:#e2bd62; --rej-bg:#33290f;
+  --mine:#d6a77d; --mine-bg:#33251a; --arch:#a6afb1; --arch-bg:#252b2d; --del:#e78fb0; --del-bg:#3a1a27;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121618; --surface:#1a1f22; --sunk:#151a1c; --ink:#e4e8e6; --muted:#9aa6a8; --line:#2c3437;
+  --accent:#e2875a; --accent-ink:#1a0f09; --accent-soft:#3a241a; --focus:#e2875a;
+  --keep:#7cc79a; --keep-bg:#183024; --lift:#7db6dc; --lift-bg:#152a38; --view:#b3a4ef; --view-bg:#251f3d;
+  --merge:#9cb0ee; --merge-bg:#1c2440; --fix:#f08f8f; --fix-bg:#3b1a1a; --rej:#e2bd62; --rej-bg:#33290f;
+  --mine:#d6a77d; --mine-bg:#33251a; --arch:#a6afb1; --arch-bg:#252b2d; --del:#e78fb0; --del-bg:#3a1a27;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:22px 64px;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:30px;letter-spacing:.005em}
+h2{font-size:21px}
+h3{font-size:17px}
+p{margin:0}
+.lede{color:var(--muted);max-width:78ch;margin-top:6px}
+.mono{font-family:var(--f-mono);font-size:12px}
+.muted{color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* summary strip */
+.strip{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+@media (max-width:760px){.strip{grid-template-columns:minmax(0,1fr)}}
+.big{font-family:var(--f-display);font-size:26px;font-variant-numeric:tabular-nums}
+.bar{display:flex;height:10px;border-radius:2px;overflow:hidden;background:var(--sunk);margin:8px 0 6px}
+.bar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px}
+.legend b{font-variant-numeric:tabular-nums;font-weight:600}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;font-size:13px;align-content:start}
+.kv .n{font-variant-numeric:tabular-nums;text-align:right;color:var(--muted)}
+.notice{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:10px 14px;font-size:13.5px}
+.notice[data-kind="warn"]{border-color:var(--rej);background:var(--rej-bg)}
+/* bar */
+.toolbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tabs{display:flex;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:2px}
+.tab{border:0;background:transparent;padding:5px 12px;border-radius:3px;cursor:pointer;font-weight:600;font-family:var(--f-display);font-size:15px;letter-spacing:.02em}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 420px;min-width:0}
+.filters input,.filters select{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:5px 8px;min-width:0}
+.filters input{flex:1 1 180px}
+.count{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+/* chips */
+.chip{display:inline-flex;align-items:center;border-radius:3px;padding:1px 6px;font-size:11.5px;font-weight:600;letter-spacing:.03em;white-space:nowrap;font-family:var(--f-body)}
+.v-keep{color:var(--keep);background:var(--keep-bg)} .v-lift-lib,.v-lift-project{color:var(--lift);background:var(--lift-bg)}
+.v-view{color:var(--view);background:var(--view-bg)} .v-merge-into{color:var(--merge);background:var(--merge-bg)}
+.v-fix{color:var(--fix);background:var(--fix-bg)} .v-rejected{color:var(--rej);background:var(--rej-bg)}
+.v-mine{color:var(--mine);background:var(--mine-bg)} .v-archive{color:var(--arch);background:var(--arch-bg)}
+.v-delete{color:var(--del);background:var(--del-bg)}
+.tchip{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-radius:3px;padding:0 5px;color:var(--muted);white-space:nowrap}
+.pchip{font-family:var(--f-mono);font-size:11px;border-radius:3px;padding:0 5px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+/* groups + rows */
+details.group{background:var(--surface);border:1px solid var(--line);border-radius:6px}
+details.group>summary{cursor:pointer;padding:10px 14px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;list-style:none}
+details.group>summary::-webkit-details-marker{display:none}
+details.group>summary::before{content:"▸";color:var(--muted);width:1em}
+details.group[open]>summary::before{content:"▾"}
+.gname{font-family:var(--f-mono);font-size:13.5px;font-weight:500;overflow-wrap:anywhere}
+.gbar{display:flex;height:6px;width:110px;border-radius:2px;overflow:hidden;background:var(--sunk);align-self:center}
+.gbar span{height:100%}
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:10px 20px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+@media (max-width:840px){.row{grid-template-columns:minmax(0,1fr)}}
+.row.flash{animation:flash 1.8s ease-out}
+@keyframes flash{from{background:var(--accent-soft)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){.row.flash{animation:none;background:var(--accent-soft)}}
+.rhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.rid{font-family:var(--f-mono);font-size:12px;color:var(--accent);font-weight:500;overflow-wrap:anywhere}
+.rtitle{font-weight:600;overflow-wrap:anywhere}
+.reason{margin-top:4px;max-width:82ch}
+.ev{margin-top:6px;font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.ev .mono{font-size:11.5px;overflow-wrap:anywhere}
+a.jump{color:var(--accent);font-family:var(--f-mono);font-size:11.5px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.ctrl{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ctrl label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;display:flex;flex-direction:column;gap:2px}
+.ctrl select,.ctrl input{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 6px;min-width:0;width:100%;font-size:13.5px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.ctrl .full{grid-column:1/-1}
+.acts{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:3px 10px;cursor:pointer;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:default}
+.status{font-size:11.5px;color:var(--muted)}
+.status[data-s="decided"]{color:var(--keep)} .status[data-s="changed"]{color:var(--merge)} .status[data-s="error"]{color:var(--fix)}
+/* pipeline cards */
+.caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:12px}
+.cap{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.cap h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.cap .lab{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:2px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.state{font-size:11.5px;font-weight:600;border-radius:3px;padding:1px 6px}
+.state.ok{color:var(--keep);background:var(--keep-bg)} .state.part{color:var(--rej);background:var(--rej-bg)} .state.gap{color:var(--fix);background:var(--fix-bg)}
+.gaprow{font-size:13px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+/* questions */
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.q .qid{font-family:var(--f-display);font-size:24px;color:var(--accent);line-height:1}
+.q ul{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.q li{display:flex;gap:6px;align-items:baseline;min-width:0}
+.q li .t{overflow-wrap:anywhere;min-width:0}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:13px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-display);font-weight:600;font-size:14px}
+td.c{text-align:center;font-family:var(--f-mono)}
+tr:last-child td{border-bottom:0}
+.divs{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.empty{padding:22px;color:var(--muted);text-align:center}
+.sectionhead{display:flex;flex-direction:column;gap:4px}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>SIMBA process map</h1>
+    <p class="lede">What the <span class="mono">simbanator</span> modules do, what the notebooks still do on their own, and a proposal for every section, function, test and legacy file. Pick a verdict where you disagree; each choice is saved and Claude reads the saved choices to do the restructure.</p>
+  </header>
+
+  <div id="note" class="notice" hidden></div>
+
+  <section class="strip" aria-label="Progress">
+    <div>
+      <div class="big"><span id="ndec">0</span> <span class="muted" style="font-size:15px">of <span id="ntot">0</span> items decided</span></div>
+      <div class="bar" id="vbar" role="img" aria-label="Verdict mix"></div>
+      <div class="legend" id="vlegend"></div>
+      <p class="muted" style="font-size:12px;margin-top:6px">Counts use your verdict where there is one, the proposal otherwise.</p>
+    </div>
+    <div class="kv" id="kv"></div>
+  </section>
+
+  <div class="toolbar" role="toolbar">
+    <div class="tabs" role="tablist" id="tabs">
+      <button class="tab" role="tab" data-v="pipeline" aria-selected="true">Pipeline</button>
+      <button class="tab" role="tab" data-v="questions" aria-selected="false">Questions</button>
+      <button class="tab" role="tab" data-v="decide" aria-selected="false">Decisions</button>
+    </div>
+    <div class="filters" id="filters" hidden>
+      <input type="search" id="q" placeholder="Search id, title, notebook, reason…" aria-label="Search">
+      <select id="ftype" aria-label="Item type"></select>
+      <select id="fproj" aria-label="Project"></select>
+      <select id="fverd" aria-label="Verdict"></select>
+      <select id="fstat" aria-label="Status">
+        <option value="">Any status</option><option value="open">Undecided</option><option value="decided">Decided</option><option value="changed">Changed from proposal</option>
+      </select>
+    </div>
+    <span class="count" id="shown"></span>
+  </div>
+
+  <main id="view"><p class="empty">Loading the map…</p></main>
+</div>
+
+<script>
+(function(){
+"use strict";
+const VCOL={keep:"--keep","lift-lib":"--lift","lift-project":"--lift",view:"--view","merge-into":"--merge",fix:"--fix",rejected:"--rej",mine:"--mine",archive:"--arch",delete:"--del"};
+const VNAME={keep:"Keep","lift-lib":"Lift → library","lift-project":"Lift → project",view:"Shared view","merge-into":"Merge into",fix:"Fix",rejected:"Rejected division",mine:"Mine, then archive",archive:"Archive",delete:"Delete"};
+const TNAME={section:"Notebook sections",notebook:"Notebooks",view:"Shared views","function-cluster":"Copied functions",function:"Notebook functions",library:"Unused library names",test:"Tests",file:"Legacy files",gap:"Pipeline gaps",product:"Stale products"};
+const TORDER=["gap","view","product","notebook","section","function-cluster","function","test","file","library"];
+let P=null, ITEMS=[], BY={}, DEC={}, db=null, coll=null;
+let view="pipeline";
+const $=s=>document.querySelector(s);
+const el=(tag,attrs,...kids)=>{const e=document.createElement(tag);if(attrs)for(const k in attrs){const v=attrs[k];if(v==null)continue;if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v);}for(const c of kids){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}return e;};
+const eff=it=>{const d=DEC[it.key];return {verdict:(d&&d.verdict)||it.verdict,project:(d&&d.project!=null&&d.project!=="")?d.project:it.project,target:(d&&d.target!=null)?d.target:(it.target||""),note:(d&&d.note)||""};};
+const status=it=>{const d=DEC[it.key];if(!d)return "open";const e=eff(it);return (e.verdict!==it.verdict||e.project!==it.project||(e.target||"")!==(it.target||""))?"changed":"decided";};
+const chip=v=>el("span",{class:"chip v-"+v,text:VNAME[v]||v});
+function note(msg,kind){const n=$("#note");if(!msg){n.hidden=true;return;}n.hidden=false;n.dataset.kind=kind||"";n.textContent=msg;}
+
+function routeFromHash(){const h=(location.hash||"").slice(1);if(["pipeline","questions","decide"].includes(h))view=h;}
+function setView(v,push){view=v;document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.v===v)));$("#filters").hidden=v!=="decide";if(push){try{history.replaceState(null,"","#"+v);}catch(e){location.hash=v;}}render();}
+
+function summary(){
+  const tot=ITEMS.length, dec=ITEMS.filter(i=>DEC[i.key]).length;
+  $("#ndec").textContent=dec;$("#ntot").textContent=tot;
+  const cnt={};ITEMS.forEach(i=>{const v=eff(i).verdict;cnt[v]=(cnt[v]||0)+1;});
+  const bar=$("#vbar"),leg=$("#vlegend");bar.replaceChildren();leg.replaceChildren();
+  Object.keys(VNAME).forEach(v=>{if(!cnt[v])return;bar.append(el("span",{style:`width:${100*cnt[v]/tot}%;background:var(${VCOL[v]})`,title:VNAME[v]+": "+cnt[v]}));leg.append(el("span",null,el("span",{class:"sw",style:`background:var(${VCOL[v]})`}),VNAME[v]+" ",el("b",{text:cnt[v]})));});
+  const c=P.counts, kv=$("#kv");kv.replaceChildren();
+  const rows=[["Notebooks scanned",c.notebooks],["Notebook sections",c.sections],["Functions defined in notebooks",c.defs],["… their lines",c.def_lines],["Copied-function clusters",c.def_clusters],["Section pairs copied across notebooks",c.section_pairs],["Public library names / not called anywhere",c.library_names+" / "+c.library_unused]];
+  rows.forEach(([k,v])=>{kv.append(el("span",{text:k}),el("span",{class:"n",text:v}));});
+}
+
+function jump(id){
+  setView("decide",true);
+  $("#q").value=id;["#ftype","#fproj","#fverd","#fstat"].forEach(s=>$(s).value="");render();
+  requestAnimationFrame(()=>{const r=document.getElementById("row-"+(BY[id]?BY[id].key:id));if(r){const g=r.closest("details");if(g)g.open=true;r.scrollIntoView({block:"center"});r.classList.add("flash");}});
+}
+const jumpLink=(id,label)=>el("a",{class:"jump",tabindex:"0",role:"link",text:label||id,onclick:()=>jump(id),onkeydown:e=>{if(e.key==="Enter")jump(id);}});
+
+/* ── Pipeline ── */
+function renderPipeline(){
+  const m=$("#view");m.replaceChildren();
+  m.append(el("div",{class:"sectionhead"},el("h2",{text:"Pipeline capabilities"}),el("p",{class:"muted",text:"Each capability the pipeline should offer: the modules behind it, the notebook sections that still do it on their own, its gaps and its shared products. A capability is complete when no notebook section has to re-implement it."})));
+  const grid=el("div",{class:"caps"});
+  P.capabilities.forEach(cap=>{
+    const gaps=cap.gaps.map(g=>BY[g]).filter(Boolean);
+    const openGaps=gaps.filter(g=>!["archive","delete","keep"].includes(eff(g).verdict));
+    const st=!cap.modules.length?["gap","No module"]:(openGaps.length||cap.notebook.length>2)?["part","Partly in notebooks"]:["ok","In the library"];
+    const card=el("article",{class:"cap"},el("h3",null,el("span",{text:cap.title}),el("span",{class:"state "+st[0],text:st[1]})));
+    const mods=el("div",{class:"chips"});cap.modules.forEach(x=>mods.append(el("span",{class:"tchip",text:x})));
+    card.append(el("div",null,el("div",{class:"lab",text:"Modules"}),cap.modules.length?mods:el("span",{class:"muted",text:"none"})));
+    if(cap.notebook.length){const nbs=el("div",{class:"chips"});cap.notebook.forEach(x=>{const id=P.views[x]?"view:"+x:(BY[x]?x:"nb:"+({msf:"multiscale_figure",afv:"agn_feedback_view"}[x]||x));nbs.append(jumpLink(id,x));});card.append(el("div",null,el("div",{class:"lab",text:"Still done in notebooks"}),nbs));}
+    if(gaps.length){const g=el("div",{style:"display:flex;flex-direction:column;gap:4px"});gaps.forEach(it=>g.append(el("div",{class:"gaprow"},chip(eff(it).verdict),jumpLink(it.id,it.title))));card.append(el("div",null,el("div",{class:"lab",text:"Gaps"}),g));}
+    if(cap.products.length){const pr=el("div",{class:"chips"});cap.products.forEach(x=>{const stale=BY["prod:"+x];pr.append(stale?el("span",{class:"chip v-fix",title:"flagged stale",text:x+" · stale"}):el("span",{class:"tchip",text:x}));});card.append(el("div",null,el("div",{class:"lab",text:"Products"}),pr));}
+    grid.append(card);
+  });
+  m.append(grid);
+  const gl=ITEMS.filter(i=>i.type==="gap"||i.type==="product");
+  m.append(el("div",{class:"sectionhead",style:"margin-top:10px"},el("h2",{text:"Gaps and stale products"}),el("p",{class:"muted",text:"What the pipeline needs before the questions can rely on it."})));
+  m.append(rowsBlock(gl,true));
+  $("#shown").textContent="";
+}
+
+/* ── Questions ── */
+function renderQuestions(){
+  const m=$("#view");m.replaceChildren();
+  const dv=el("div",{class:"divs"});Object.entries(P.divisions).forEach(([k,d])=>dv.append(el("span",null,el("span",{class:"chip "+(d.live?"v-keep":"v-rejected"),text:d.live?"live":"rejected"})," ",d.label)));
+  m.append(el("div",{class:"sectionhead"},el("h2",{text:"The six questions"}),el("p",{class:"muted",text:"Notebook sections, views and gaps by the project they go to (your verdicts applied). Divisions of the quenched sample:"}),dv));
+  const grid=el("div",{class:"qgrid"});
+  Object.entries(P.questions).forEach(([q,txt])=>{
+    const its=ITEMS.filter(i=>(i.type==="section"||i.type==="view"||i.type==="gap")&&eff(i).project===q&&!["archive","delete"].includes(eff(i).verdict));
+    const nbs={};its.forEach(i=>{const k=i.type==="section"?i.nb:(i.type==="view"?"shared views":"gaps");(nbs[k]=nbs[k]||[]).push(i);});
+    const lines=its.filter(i=>i.type==="section").reduce((a,i)=>a+((i.evidence||{}).code_lines||0),0);
+    const card=el("article",{class:"q"},el("div",{style:"display:flex;gap:10px;align-items:baseline"},el("span",{class:"qid",text:q}),el("span",{class:"muted",style:"font-size:12.5px",text:its.length+" items · "+lines.toLocaleString()+" code lines"})),el("p",{style:"font-weight:600",text:txt}));
+    Object.entries(nbs).sort((a,b)=>b[1].length-a[1].length).forEach(([nb,list])=>{
+      const ul=el("ul");list.slice(0,40).forEach(i=>ul.append(el("li",null,chip(eff(i).verdict),jumpLink(i.id,i.id.split(":").slice(-1)[0]),el("span",{class:"t muted",text:i.title.replace(/^(Part|Section)\s+\S+\s*[—·-]\s*/,"").slice(0,70)}))));
+      card.append(el("details",null,el("summary",{class:"mono",style:"cursor:pointer"},nb+" ("+list.length+")"),ul));
+    });
+    if(!its.length)card.append(el("p",{class:"muted",text:"Nothing assigned yet."}));
+    grid.append(card);
+  });
+  m.append(grid);
+  // the views table
+  m.append(el("div",{class:"sectionhead",style:"margin-top:10px"},el("h2",{text:"Shared views"}),el("p",{class:"muted",text:"Sections that draw the same thing under different divisions. Each becomes one function that takes the division label; the canonical member is the code it starts from."})));
+  const qs=Object.keys(P.questions);
+  const tb=el("tbody");
+  Object.entries(P.views).forEach(([vid,v])=>{
+    const it=BY["view:"+vid];const e=it?eff(it):{verdict:"view",project:v.dest};
+    const mem=el("div",{class:"chips"});v.members.forEach(x=>mem.append(jumpLink(x)));
+    tb.append(el("tr",null,el("td",null,jumpLink("view:"+vid,vid)),el("td",null,el("div",{style:"font-weight:600",text:v.title}),v.note?el("div",{class:"muted",style:"font-size:12px",text:v.note}):null),el("td",null,jumpLink(v.canonical)),el("td",null,mem),el("td",null,el("span",{class:"pchip",text:e.project})),...qs.map(q=>el("td",{class:"c",text:v.questions.includes(q)?"●":""}))));
+  });
+  m.append(el("div",{class:"tablewrap"},el("table",null,el("thead",null,el("tr",null,...["View","What it draws","Canonical","Copies","Goes to",...qs].map(h=>el("th",{text:h})))),tb)));
+  $("#shown").textContent="";
+}
+
+/* ── Decisions ── */
+function fillFilters(){
+  const ft=$("#ftype");ft.replaceChildren(el("option",{value:"",text:"All types"}));TORDER.forEach(t=>ft.append(el("option",{value:t,text:TNAME[t]})));
+  const fp=$("#fproj");fp.replaceChildren(el("option",{value:"",text:"All projects"}),el("option",{value:"(none)",text:"(no project)"}));P.projects.forEach(p=>fp.append(el("option",{value:p,text:p})));
+  const fv=$("#fverd");fv.replaceChildren(el("option",{value:"",text:"All verdicts"}));Object.keys(VNAME).forEach(v=>fv.append(el("option",{value:v,text:VNAME[v]})));
+  ["#q","#ftype","#fproj","#fverd","#fstat"].forEach(s=>$(s).addEventListener(s==="#q"?"input":"change",()=>{if(view==="decide")render();}));
+}
+function matches(i){
+  const q=$("#q").value.trim().toLowerCase(), t=$("#ftype").value, p=$("#fproj").value, v=$("#fverd").value, s=$("#fstat").value;
+  const e=eff(i);
+  if(t&&i.type!==t)return false;
+  if(p){if(p==="(none)"?!!e.project:e.project!==p)return false;}
+  if(v&&e.verdict!==v)return false;
+  if(s){const st=status(i);if(s==="decided"?st==="open":st!==s)return false;}
+  if(q){const hay=(i.id+" "+i.title+" "+(i.nb||"")+" "+i.reason+" "+(e.target||"")+" "+e.note).toLowerCase();if(!q.split(/\s+/).every(w=>hay.includes(w)))return false;}
+  return true;
+}
+function renderDecide(){
+  const m=$("#view");m.replaceChildren();
+  const list=ITEMS.filter(matches);
+  $("#shown").textContent=list.length+" of "+ITEMS.length+" shown";
+  if(!list.length){m.append(el("p",{class:"empty",text:"No item matches these filters."}));return;}
+  const groups=new Map();
+  list.forEach(i=>{const g=i.type==="section"?"section · "+i.nb:(i.type==="function"?"function · "+i.nb:i.type);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(i);});
+  const keys=[...groups.keys()].sort((a,b)=>{const ta=TORDER.indexOf(a.split(" · ")[0]),tb=TORDER.indexOf(b.split(" · ")[0]);return ta-tb||a.localeCompare(b);});
+  const openAll=list.length<=40;
+  keys.forEach(g=>{
+    const its=groups.get(g);const [t,nb]=g.split(" · ");
+    const cnt={};its.forEach(i=>{const v=eff(i).verdict;cnt[v]=(cnt[v]||0)+1;});
+    const gb=el("span",{class:"gbar"});Object.keys(VNAME).forEach(v=>{if(cnt[v])gb.append(el("span",{style:`width:${100*cnt[v]/its.length}%;background:var(${VCOL[v]})`}));});
+    const nd=its.filter(i=>DEC[i.key]).length;
+    const nbi=nb?BY["nb:"+nb]:null;
+    const d=el("details",{class:"group"},el("summary",null,el("span",{class:"gname",text:nb||TNAME[t]}),el("span",{class:"tchip",text:nb?TNAME[t]:t}),gb,el("span",{class:"count",text:its.length+" items · "+nd+" decided"}),nbi?el("span",{class:"muted",style:"font-size:12.5px"},"notebook: ",chip(eff(nbi).verdict)," "+(P.notebooks[nb]?P.notebooks[nb].mtime:"")):null));
+    if(openAll||groups.size===1)d.open=true;
+    d.addEventListener("toggle",()=>{if(d.open&&!d.dataset.filled){d.append(rowsBlock(its,false));d.dataset.filled="1";}},{once:false});
+    if(d.open){d.append(rowsBlock(its,false));d.dataset.filled="1";}
+    m.append(d);
+  });
+}
+function evidence(i){
+  const ev=i.evidence||{}, box=el("div",{class:"ev"});
+  const bits=[];
+  if(ev.code_lines!=null)bits.push(ev.code_lines+" code lines");
+  if(ev.defs)bits.push(ev.defs+" functions");
+  if(ev.lines)bits.push(ev.lines+" lines");
+  if(ev.cells)bits.push("cells "+ev.cells.join("–"));
+  if(ev.modified)bits.push("modified "+ev.modified);
+  if(ev.tests!=null)bits.push(ev.tests+" tests");
+  if(bits.length)box.append(el("span",{text:bits.join(" · ")}));
+  if(ev.divisions&&Object.keys(ev.divisions).length)box.append(el("span",null,"division words: ",el("span",{class:"mono",text:Object.entries(ev.divisions).map(([k,v])=>k+" "+v).join(", ")})));
+  if(ev.copies&&ev.copies.length){const c=el("span",null,"shares code with: ");ev.copies.forEach(([id,x],k)=>{c.append(jumpLink(id,id+" "+Math.round(100*x)+"%"));if(k<ev.copies.length-1)c.append(", ");});box.append(c);}
+  if(ev.members){const c=el("span",null,"members: ");ev.members.forEach((id,k)=>{const sid=id.split("@")[0];c.append(BY[id]||BY["fn:"+id]?jumpLink(BY[id]?id:"fn:"+id,sid):el("span",{class:"mono",text:sid}));if(k<ev.members.length-1)c.append(", ");});box.append(c);}
+  if(ev.jaccard&&ev.jaccard.length)box.append(el("span",{text:"similarity "+ev.jaccard.map(x=>Math.round(100*x)+"%").join(", ")}));
+  if(ev.products&&ev.products.length)box.append(el("span",null,"products: ",el("span",{class:"mono",text:ev.products.join(", ")})));
+  if(ev.readers&&ev.readers.length){const c=el("span",null,"read by "+ev.readers.length+": ");ev.readers.slice(0,14).forEach((id,k)=>{c.append(jumpLink(id));if(k<Math.min(13,ev.readers.length-1))c.append(", ");});box.append(c);}
+  if(ev.producer)box.append(el("span",null,"producer: ",el("span",{class:"mono",text:ev.producer})));
+  if(ev.legacy_imports&&ev.legacy_imports.length)box.append(el("span",null,"legacy imports: ",el("span",{class:"mono",text:ev.legacy_imports.join(", ")})));
+  if(ev.imports&&ev.imports.length)box.append(el("span",null,"imports: ",el("span",{class:"mono",text:ev.imports.join(", ")})));
+  if(ev.section)box.append(el("span",null,"in ",jumpLink(ev.section)));
+  if(ev.doc)box.append(el("span",{class:"mono",text:ev.doc}));
+  if(ev.module)box.append(el("span",null,"module: ",el("span",{class:"mono",text:ev.module})));
+  if(ev.triage&&ev.triage_reason&&!i.reason.startsWith("Triage"))box.append(el("span",{text:"October triage: "+ev.triage+" — "+ev.triage_reason}));
+  return box;
+}
+function rowsBlock(its){
+  const wrap=el("div",{class:"rows"});
+  its.forEach(i=>wrap.append(row(i)));
+  return wrap;
+}
+function row(i){
+  const e=eff(i), st=status(i);
+  const left=el("div",{style:"min-width:0"},
+    el("div",{class:"rhead"},el("span",{class:"rid",text:i.id}),el("span",{class:"rtitle",text:i.title})),
+    el("p",{class:"reason"},el("span",{class:"muted",text:"Proposed: "}),chip(i.verdict),i.target?el("span",{class:"mono",text:" → "+i.target}):null,i.project?el("span",{class:"pchip",style:"margin-left:6px",text:i.project}):null," ",i.reason),
+    evidence(i));
+  const vs=el("select",{id:"v-"+i.key,"aria-label":"Verdict for "+i.id});Object.keys(VNAME).forEach(v=>vs.append(el("option",{value:v,text:VNAME[v]})));vs.value=e.verdict;
+  const ps=el("select",{id:"p-"+i.key,"aria-label":"Project for "+i.id});ps.append(el("option",{value:"",text:"—"}));P.projects.forEach(p=>ps.append(el("option",{value:p,text:p})));ps.value=e.project||"";
+  const tg=el("input",{id:"t-"+i.key,type:"text",value:e.target||"",placeholder:"target id or module","aria-label":"Target for "+i.id});
+  const nt=el("input",{id:"n-"+i.key,type:"text",value:e.note||"",placeholder:"note for Claude","aria-label":"Note for "+i.id});
+  const stx=el("span",{class:"status","data-s":st,text:st==="open"?"Undecided":st==="changed"?"Changed from proposal":"Decided"});
+  const acc=el("button",{class:"btn",type:"button",text:"Accept proposal"});
+  const rst=el("button",{class:"btn",type:"button",text:"Reset",disabled:DEC[i.key]?null:"true"});
+  const save=()=>saveDec(i,{verdict:vs.value,project:ps.value,target:tg.value.trim(),note:nt.value.trim()},stx,rst);
+  vs.addEventListener("change",save);ps.addEventListener("change",save);
+  tg.addEventListener("change",save);nt.addEventListener("change",save);
+  acc.addEventListener("click",()=>{vs.value=i.verdict;ps.value=i.project||"";tg.value=i.target||"";save();});
+  rst.addEventListener("click",()=>resetDec(i,stx,rst,vs,ps,tg,nt));
+  if(!coll){[vs,ps,tg,nt,acc,rst].forEach(x=>x.disabled=true);}
+  const right=el("div",{class:"ctrl"},el("label",null,"Verdict",vs),el("label",null,"Project",ps),el("label",{class:"full"},"Target",tg),el("label",{class:"full"},"Note",nt),el("div",{class:"acts full"},stx,el("span",{style:"display:flex;gap:6px"},acc,rst)));
+  return el("div",{class:"row",id:"row-"+i.key},left,right);
+}
+const pending={};
+async function saveDec(i,d,stx,rst){
+  if(!coll)return;
+  DEC[i.key]=Object.assign({},d,{id:i.id,type:i.type,updatedAt:new Date().toISOString()});
+  const st=status(i);stx.dataset.s=st;stx.textContent="Saving…";rst.disabled=false;
+  const k=i.key;if(pending[k])await pending[k].catch(()=>{});
+  pending[k]=coll.doc(k).set(DEC[i.key]);
+  try{await pending[k];stx.dataset.s=st;stx.textContent=st==="changed"?"Changed from proposal · saved":"Decided · saved";summary();}
+  catch(err){stx.dataset.s="error";stx.textContent=err&&err.code==="not_granted"?"Not saved: you can view but not edit this page":"Not saved, try again";}
+}
+async function resetDec(i,stx,rst,vs,ps,tg,nt){
+  if(!coll)return;
+  try{await coll.doc(i.key).delete();delete DEC[i.key];vs.value=i.verdict;ps.value=i.project||"";tg.value=i.target||"";nt.value="";stx.dataset.s="open";stx.textContent="Undecided";rst.disabled=true;summary();}
+  catch(err){stx.dataset.s="error";stx.textContent="Not reset, try again";}
+}
+
+function render(){
+  if(!P)return;
+  summary();
+  if(view==="pipeline")renderPipeline();else if(view==="questions")renderQuestions();else renderDecide();
+}
+
+async function boot(){
+  routeFromHash();
+  document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>setView(t.dataset.v,true)));
+  window.addEventListener("hashchange",()=>{routeFromHash();setView(view,false);});
+  try{const r=await fetch("proposals.min.json");P=await r.json();}
+  catch(e){$("#view").replaceChildren(el("p",{class:"empty",text:"The map data (proposals.min.json) did not load. Reload the page; if it persists, ask Claude to republish it."}));return;}
+  ITEMS=P.items;ITEMS.forEach(i=>{BY[i.id]=i;});
+  fillFilters();setView(view,false);
+  try{
+    db=window.claude&&window.claude.use?await window.claude.use("db"):null;
+  }catch(e){db=null;}
+  if(!db){note("Decisions cannot be saved in this view (signed out, or the store is unavailable). You can browse the map; open it signed in to decide.","warn");return;}
+  coll=db.collection("decisions");
+  let first=true;
+  coll.onSnapshot(snap=>{
+    const next={};snap.docs.forEach(d=>{const x=d.data();if(x)next[d.id]=x;});
+    DEC=next;
+    if(first){first=false;render();}
+    else{summary();}
+  },err=>{note("The saved decisions could not be read ("+(err&&err.code||"error")+"). Reload to try again.","warn");});
+}
+boot();
+})();
+</script>
