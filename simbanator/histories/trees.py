@@ -194,7 +194,7 @@ def read_progen(ids, outname, snaplist, sb, fitsdir, output_dir=None):
 def main_progenitors(sb, snap, links=None):
     """Catalogue index at ``snap - 1`` of the main progenitor of every galaxy at ``snap`` (-1 = none).
 
-    ``links``: ``"starid"`` (default, ``CONVENTIONS["tree_links"]``: the star-particle links of
+    ``links``: ``"starid"`` (default, ``registry.tree_links_for(run)``: the star-particle links of
     :mod:`.links`) or ``"progen"`` (caesar's ``tree_data/progen_galaxy_star``, catalogue or sidecar).
     None when ``snap - 1`` has no links (see :func:`.links.progenitor_links`).
     """

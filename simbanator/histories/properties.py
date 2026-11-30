@@ -130,7 +130,7 @@ class HDF5BuildHistory:
         if progen_dir is None:
             progen_dir = os.path.join(str(_output_root()), sb.name, 'progenitors')
         self.progen_file = os.path.join(progen_dir, progfilename)
-        self.links = links                   # None -> CONVENTIONS['tree_links'] (see .links.progenitor_links)
+        self.links = links                   # None -> registry.tree_links_for(run) (see .links.progenitor_links)
         self.history_indx = None
         self.sb = sb
         self.cs = cs
@@ -677,3 +677,104 @@ def trace_main_branches(anchors, snap_max, snap_min, read_columns, main_progenit
     return {a: dict(ids=st["ids"], snaps=np.array(st["snaps"], np.int32), z=np.array(st["z"], float),
                     data={k: np.vstack(v) if v else np.empty((0, len(st["ids"]))) for k, v in st["data"].items()})
             for a, st in state.items()}
+
+
+# ── G4 (process map 2026-11-28): the anchor histories, as a job ──────────────────────────────────
+# paper_ism_prediction_boxes Part 6a (build_histories), with the progenitor links a parameter: the
+# star-ID links (G1) by default, caesar progen with links="progen" (what the existing files used).
+ANCHOR_HISTORY_COLUMNS = {
+    "mstar": "galaxy_data/dicts/masses.stellar", "sfr": "galaxy_data/sfr", "mgas": "galaxy_data/dicts/masses.gas",
+    "mbh": "galaxy_data/dicts/masses.bh", "fedd": "galaxy_data/bh_fedd", "mdust": "galaxy_data/dicts/masses.dust",
+    "mh2": "galaxy_data/dicts/masses.H2", "zgas": "galaxy_data/dicts/metallicities.mass_weighted",
+    "age": "galaxy_data/dicts/ages.mass_weighted"}
+"""History column -> caesar dataset (Part 6a's HIST_COLS)."""
+
+ANCHOR_END_SNAP = {134: 36, 125: 31, 116: 27, 110: 24, 105: 22, 100: 20, 95: 17, 90: 15, 83: 12, 78: 10}
+"""The shared anchor ladder -> the last snapshot tracked (m25 TRACK_AGE_FRAC = 0.09)."""
+
+
+def read_history_columns(cat_path, columns=None):
+    """One catalogue -> (``{column: array over its galaxies}``, redshift, missing columns).
+
+    A dataset the catalogue lacks (no BH yet at early snapshots) is NaN; an empty catalogue gives
+    zero-length columns and ``["(no galaxies)"]`` as missing.
+    """
+    columns = columns or ANCHOR_HISTORY_COLUMNS
+    with h5py.File(cat_path, "r") as f:
+        ms = "galaxy_data/dicts/masses.stellar"
+        n = f[ms].shape[0] if ms in f else 0
+        cols = {k: (f[p][:].astype(float) if p in f else np.full(n, np.nan)) for k, p in columns.items()}
+        z = float(f["simulation_attributes"].attrs["redshift"])
+        miss = [k for k, p in columns.items() if p not in f] if n else ["(no galaxies)"]
+    return cols, z, miss
+
+
+def ladder_missing(sb, anchor, end_snap):
+    """Snapshots ``end_snap..anchor`` without a catalogue (an anchor is built only when this is empty)."""
+    return [s for s in range(int(end_snap), int(anchor) + 1) if not os.path.exists(sb.get_caesar_file(s))]
+
+
+def anchor_histories(sb, anchors, end_snap=None, columns=None, links=None, verbose=True):
+    """The main-branch histories of every anchor galaxy, each catalogue read once.
+
+    ``anchors``: ``{anchor_snap: catalogue indices}``; ``end_snap``: ``{anchor_snap: last snapshot}``
+    (default :data:`ANCHOR_END_SNAP`); ``links``: ``"starid"`` or ``"progen"`` (default
+    :func:`registry.tree_links_for`: progen for the runs without particle files). On star-ID links a walk
+    stops at :func:`.links.starid_floor` (the earliest particle files), never switching to the other links.
+    Returns ``(state, absent)``: :func:`trace_main_branches`' state (+ ``end_snap``, ``end_snap_requested``,
+    ``tree_links`` per anchor) and ``{column: snapshots lacking it}``.
+    """
+    from ..io.registry import tree_links_for
+    from .links import starid_floor
+    from .trees import main_progenitors
+    links = links or tree_links_for(sb.name)
+    requested = {int(a): int((end_snap or ANCHOR_END_SNAP)[int(a)]) for a in anchors}
+    end_snap = dict(requested)
+    hi = max(anchors)
+    if links == "starid":                     # no links below the earliest particle files: the walk stops there
+        floor = starid_floor(sb.name, hi)
+        end_snap = {a: max(e, floor) for a, e in requested.items()}
+        if verbose and any(end_snap[a] != requested[a] for a in end_snap):
+            print(f"  star-ID links reach down to snapshot {floor}: "
+                  + ", ".join(f"anchor {a} ends at {end_snap[a]} (not {requested[a]})"
+                              for a in sorted(end_snap) if end_snap[a] != requested[a]), flush=True)
+    lo = min(end_snap.values())
+    absent = {}
+
+    def _read(s):
+        cols, z, miss = read_history_columns(sb.get_caesar_file(s), columns)
+        for k in miss:
+            absent.setdefault(k, []).append(s)
+        return cols, z
+
+    # the last snapshot walked needs no links further back (and a run's first pair has none)
+    prog = lambda s: None if s <= lo else main_progenitors(sb, s, links=links)
+    state = trace_main_branches({int(a): np.asarray(v, np.int64) for a, v in anchors.items()}, hi, lo, _read, prog,
+                                end_snap=end_snap, verbose=verbose)
+    for a, st in state.items():
+        st.update(end_snap=end_snap[a], end_snap_requested=requested[a], tree_links=links)
+    return state, absent
+
+
+def write_anchor_histories(path, state, cosmology=None, overwrite=True):
+    """Write :func:`anchor_histories` state, one group ``snapNNN`` per anchor (``snaps``, ``z``, ``t_yr`` =
+    t_H(z) [yr], ``gal_ids`` and one ``(n_snap, n_gal)`` dataset per column, rows from the anchor back).
+    An existing group is replaced; with ``overwrite=False`` it is kept."""
+    cosmology = cosmology or _default_cosmo
+    os.makedirs(os.path.dirname(os.path.abspath(str(path))), exist_ok=True)
+    with h5py.File(path, "a") as f:
+        for a, st in state.items():
+            gk = f"snap{int(a):03d}"
+            if gk in f and not overwrite:
+                continue
+            if gk in f:
+                del f[gk]
+            g = f.create_group(gk)
+            zs = np.asarray(st["z"], float)
+            g["snaps"] = st["snaps"]; g["z"] = zs; g["t_yr"] = cosmology.age(zs).value * 1e9; g["gal_ids"] = st["ids"]
+            for k in ("end_snap", "end_snap_requested", "tree_links"):
+                if k in st:
+                    g.attrs[k] = st[k]
+            for k, v in st["data"].items():
+                g[k] = v
+    return path

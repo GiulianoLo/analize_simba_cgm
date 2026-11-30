@@ -191,7 +191,55 @@ notebook sections, copied functions, tests, legacy files, gaps and stale product
   descendant is the galaxy; mu at the satellite's peak mass within `peak_window`, Rodriguez-Gomez 2015).
 - Tests: `tests/test_starid_links.py` (toy run); 138 pass. NOT yet checked on real catalogues (the mount
   was down): run `sbatch submit_starid_links.sh cis25` and compare `cur/main` with the progen_links.
-- Next: G3 (events table from starburst_vs_aging), G4 (anchor histories job), then the views.
+- G3 DONE: `histories.events.EVENTS` / `critical_points` / `dedup_branches` / `events_table`, product
+  `critical_points` (`box_resolution/events/critical_points_<box>.csv`, params keep_zero + smooth_window, the
+  AGN knobs stamped), job `build_critical_points_job.py <box>` + `submit_critical_points.sh`. The recipe is
+  starburst_vs_aging Part 1 (AGN onsets, anchor, broken chains, fingerprint) with SFT / QT computed in place
+  (quench_event, as Part 6a ran it), so the events no longer depend on `ism_prediction_agn_classes` (the
+  rejected AGN-class division). Checked on the cluster's cis25 / cis50 / cis50nox histories: every AGN event,
+  t_anchor / t_first, the jump and the fingerprint are bit-identical to Part 1 (2,422 branches); SFT / QT / tau_q
+  are bit-identical to the cluster's Part 6a CSV with keep_zero=True, and under D1 (keep_zero=False, the
+  default) 7 % / 27 % / 0.4 % of the rows move (median 1-2 Myr; 6 cis50 branches lose their event).
+  `ism_prediction_histories` flagged stale (G1: walked on caesar progen). Tests: `tests/test_critical_points.py`.
+  Not deployed, not run on the cluster; no notebook reads the product yet (that is the views / step 7).
+- G4 CODE DONE (not verified on real data, not deployed): `histories.properties.anchor_histories` /
+  `write_anchor_histories` / `read_history_columns` / `ladder_missing` (+ `ANCHOR_HISTORY_COLUMNS`,
+  `ANCHOR_END_SNAP` = Part 6a's HIST_COLS / END_SNAP, the same ladder for every box), product `anchor_histories`
+  (`box_resolution/histories/anchor_histories_<box>.hdf5`, same layout as `ism_prediction_histories`), job
+  `build_anchor_histories_job.py <box> [--links progen] [--anchors ..] [--galaxies csv] [--out ..]` +
+  `submit_anchor_histories.sh`; default sample = the Part 0 quenched rule on `ism_prediction_catalogue`.
+  Test: `tests/test_starid_links.py::test_anchor_histories_on_starid_links` (143 pass).
+  CHECKED 2026-11-28 on the cluster (staged copy `~/analize_simba_cgm/staging_g4`, live package untouched):
+  `--links progen` reproduces `ism_prediction_histories_<box>.hdf5` bit for bit for cis25 / cis50nox / cis100
+  (every anchor, every dataset; `cmp_histories.py`, needs `HDF5_USE_FILE_LOCKING=FALSE` on the login node).
+  cis50 pending: the cluster config pointed it at `SIMBA_50/s50/Groups` (gone; the catalogues are in
+  `SIMBA_50/Groups`).
+  User decisions 2026-11-28: (a) cis50 / cis50nox have NO particle files on the cluster (no space) -> their
+  main branches use caesar progen, as an explicit per-box default (`registry.TREE_LINKS_BY_BOX` /
+  `tree_links_for`, stamped); star-ID links only for cis25 / cis100; (b) m25 has no snapshots 10-18 -> on
+  star-ID links the walk STOPS at the earliest links file (`links.starid_floor`, 19 for m25): anchors 78-95 end
+  at 19 instead of 10-17 (`end_snap` / `end_snap_requested` attrs per anchor group), no switch to progen.
+  Fixed the same day in `build_starid_links_job.py` / `links.galaxy_star_ids`: pairs need both SNAPSHOTS (not
+  only catalogues), and an empty early catalogue (no `galaxy_data`) = 0 galaxies (it crashed task 0 of the
+  cis25 and cis100 runs).
+  G4 VERIFIED 2026-11-30: all four boxes built on the cluster (`output/box_resolution/histories/
+  anchor_histories_<box>.hdf5`, from staging_g4); star-ID vs progen: cis25 43/374 chains differ, cis100
+  5/13,740, cis50 / cis50nox 0 (progen by design). Spatial-continuity QC (`histories.continuity`,
+  `check_branch_continuity_job.py`, product `branch_continuity`; jump = step residual vs the velocity
+  prediction > max(30 kpc, 5 r_half), typical step 1 kpc, p99 4-10 kpc): cis25 star-ID 0 % jumped chains vs
+  progen 3.7 % (10 % of satellites; links to catalogue index 0-2 up to 1.5 Mpc away); cis100 0.2 % on both
+  (0.7 % of satellites), cis50 0.1 %, cis50nox 0.7 % = the satellite blended into its host for one snapshot
+  (residual 30-100 kpc, M* +0.7-1.2 dex one step back): both links follow the host; not fixed (open option:
+  skip the blended snapshot).
+  2026-11-30 fix in `mergers.starid_mergers` (G2): a "satellite" whose star-ID branch runs back into the
+  main branch within peak_window is a FRAGMENT (a star clump caesar split off the galaxy for a few snapshots)
+  - before, its peak mass was the galaxy's own, mu = 1, and one cis25 central at 134 had 2,744 "major
+  mergers" in 24 steps; now kind = "fragment", mu from its own snapshots. Visual QC scripts:
+  `plot_galaxy_track.py` (one galaxy + its satellites) and `plot_volume_tracks.py` (every galaxy in a
+  sphere, both links, merged galaxies dashed).
+  Old item: the star-ID links do not exist yet for any box (0 files on 2026-11-28) -> `sbatch submit_starid_links.sh
+  <box>` for cis25 / cis50 / cis100 / cis50nox, then the default (`starid`) build and the starid-vs-progen diff.
+- Next: the G4 checks above, then the views.
 
 ## Step 6: the divisions project
 

@@ -102,3 +102,73 @@ def test_starid_mergers(run):
     assert MG.starid_mergers("toy", 102, mu_minor=0.05).iloc[0].kind == "minor"
     br = MG.branch_mergers("toy", [102, 101, 100], [0, 1, 0])
     assert br.snap.tolist() == [102, 101] and br.kind.tolist() == ["accretion", "major"]
+
+
+def test_anchor_histories_on_starid_links(run, tmp_path):
+    """G4: the main branches of two anchor galaxies at 102, walked to 99, and the file they are written to."""
+    state, absent = PR.anchor_histories(run, {102: [1, 0]}, end_snap={102: 99}, verbose=False)
+    st = state[102]
+    assert st["ids"].tolist() == [0, 1] and st["snaps"].tolist() == [102, 101, 100, 99]
+    np.testing.assert_array_equal(st["data"]["mstar"][:, 0], [145, 130, 100, 100])     # AB+C -> A+B -> A -> A
+    np.testing.assert_array_equal(st["data"]["mstar"][:, 1], [37, 37, 40, np.nan])     # D, born at 100
+    assert set(absent) >= {"sfr", "mbh"} and np.isnan(st["data"]["sfr"]).all()
+    out = tmp_path / "hist.hdf5"
+    PR.write_anchor_histories(out, state)
+    with h5py.File(out, "r") as f:
+        g = f["snap102"]
+        assert g["mstar"].shape == (4, 2) and np.all(np.diff(g["t_yr"][:]) < 0)        # newest first
+    from simbanator.histories.events import events_table
+    E = events_table(out, box="toy")
+    assert E["gal_id"].tolist() == [0, 1] and E["n_step"].tolist() == [4, 3]
+
+
+def test_empty_catalogue_gives_no_links(tmp_path):
+    """An early caesar catalogue with no galaxy has no galaxy_data group: zero galaxies, zero links."""
+    from simbanator.histories import links as LK
+    cat, snap = tmp_path / "cat.hdf5", tmp_path / "snap.hdf5"
+    with h5py.File(cat, "w") as f:
+        f.create_group("simulation_attributes").attrs["redshift"] = 9.0
+    with h5py.File(snap, "w") as f:
+        f[LK.STARS] = np.arange(5)
+    empty = LK.galaxy_star_ids(cat, snap)
+    assert len(empty[0]) == 0 and empty[2] == 0
+    one = (np.array([1, 2, 3]), np.array([0, 0, 0]), 1)
+    L = LK.build_links(empty, one)
+    assert L["cur/main"].tolist() == [-1] and len(L["prev/desc"]) == 0
+
+
+def test_starid_walk_stops_at_the_earliest_links(run, tmp_path):
+    """No links file below the earliest particle files: the walk ends there (2026-11-28), it never switches links."""
+    LK.links_path("toy", 100).unlink()                   # as if snapshot 99's particle file were missing
+    assert LK.starid_floor("toy", 102) == 100
+    state, _ = PR.anchor_histories(run, {102: [1, 0]}, end_snap={102: 99}, links="starid", verbose=False)
+    st = state[102]
+    assert st["snaps"].tolist() == [102, 101, 100] and st["end_snap"] == 100 and st["end_snap_requested"] == 99
+    out = tmp_path / "hist.hdf5"
+    PR.write_anchor_histories(out, state)
+    with h5py.File(out, "r") as f:
+        assert f["snap102"].attrs["end_snap"] == 100 and f["snap102"].attrs["tree_links"] == "starid"
+
+
+def test_tree_links_per_box():
+    """cis50 / cis50nox have no particle files: caesar progen by default; every other run star-ID."""
+    from simbanator.io.registry import tree_links_for
+    assert tree_links_for("cis50") == tree_links_for("cis50nox") == "progen"
+    assert tree_links_for("cis25") == tree_links_for("cis100") == "starid"
+
+
+def test_fragment_is_not_a_merger():
+    """A star clump split off the central (its main progenitor IS the central) and re-accreted: kind
+    'fragment' with its own mass ratio, not a mu = 1 'major merger' (bug found 2026-11-30)."""
+    links = {
+        102: {"contrib/cur": np.array([0, 0]), "contrib/prev": np.array([0, 1]), "contrib/n": np.array([1000, 20]),
+              "cur/main": np.array([0]), "prev/desc": np.array([0, 0]), "prev/desc_frac": np.array([1.0, 1.0]),
+              "prev/mstar": np.array([1e11, 4e7])},
+        101: {"contrib/cur": np.array([0, 1]), "contrib/prev": np.array([0, 0]), "contrib/n": np.array([1000, 20]),
+              "cur/main": np.array([0, 0]), "prev/desc": np.array([0]), "prev/desc_frac": np.array([1.0]),
+              "prev/mstar": np.array([1.0004e11])},
+    }
+    cache = MG._LinkCache("toy", reader=lambda sim, s: links[s] if s in links else (_ for _ in ()).throw(FileNotFoundError))
+    M = MG.starid_mergers("toy", 102, cache=cache)
+    assert len(M) == 1 and M.iloc[0].kind == "fragment"
+    assert M.iloc[0].mu == pytest.approx(4e7 / 1e11)

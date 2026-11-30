@@ -26,6 +26,16 @@ CONVENTIONS = {
     "tree_links": "starid",        # G1 (process map 2026-11-28): main branches from star-ID links, not caesar progen
 }
 
+# Runs whose particle files are not on the cluster (no space): star-ID links cannot be built there, so their
+# main branches use caesar's tree_data (user decision 2026-11-28). Every product stamps the links it used.
+TREE_LINKS_BY_BOX = {"cis50": "progen", "cis50nox": "progen"}
+
+
+def tree_links_for(box):
+    """The progenitor links a run uses by default: :data:`TREE_LINKS_BY_BOX`, else ``CONVENTIONS["tree_links"]``."""
+    return TREE_LINKS_BY_BOX.get(str(box), CONVENTIONS["tree_links"])
+
+
 TAG_DEFAULTS = {"variant": "", "cls": ""}
 
 _D1 = "D1: built with the SFR = 0 snapshots kept (keep_zero=True)"
@@ -176,7 +186,26 @@ PRODUCTS = {
     "ism_prediction_histories": dict(
         path="box_resolution/ism_prediction/ism_prediction_histories_{box}.hdf5",
         producer="paper_ism_prediction_boxes Part 6 (build_histories)",
-        depends_on=("ism_prediction_catalogue",)),
+        depends_on=("ism_prediction_catalogue",), params=("tree_links",), stale=_G1),
+    "anchor_histories": dict(
+        path="box_resolution/histories/anchor_histories_{box}.hdf5",
+        producer="build_anchor_histories_job.py (submit_anchor_histories.sh; also runs locally)",
+        depends_on=("ism_prediction_catalogue", "starid_links"), params=("tree_links",),
+        note="G4: replaces ism_prediction_histories (same layout, one group snapNNN per anchor); main branches "
+             "on the star-ID links; default sample = the m25 quenched rule on the catalogue cache"),
+    "branch_continuity": dict(
+        path="box_resolution/histories/continuity_{box}_{links}_chains.csv",
+        producer="check_branch_continuity_job.py (submit_branch_continuity.sh; also runs locally)",
+        depends_on=("anchor_histories",), params=("tree_links",),
+        note="QC of the progenitor links: each step of every anchor branch vs the displacement its velocity "
+             "predicts (histories.continuity); jumps = mislinks, breaks = massive chains that stop; "
+             "a ..._jumps.csv beside it lists the flagged steps"),
+    "critical_points": dict(
+        path="box_resolution/events/critical_points_{box}.csv",
+        producer="build_critical_points_job.py (submit_critical_points.sh; also runs locally)",
+        depends_on=("anchor_histories",), params=("keep_zero", "smooth_window"),
+        note="G3: THE event times of every anchor branch (histories.events.EVENTS, Gyr): AGN onsets, "
+             "SFT / QT, anchor, broken-chain flag, de-duplication fingerprint (dedup_branches)"),
     "ism_prediction_agn_classes": dict(
         path="box_resolution/ism_prediction/ism_prediction_agn_classes.csv",
         producer="paper_ism_prediction_boxes Part 6",

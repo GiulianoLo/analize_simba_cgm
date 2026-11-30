@@ -6,7 +6,7 @@
 - ``properties``  per-snapshot property histories (mass, gas, dust, H2, Z, ...)
 - ``sfh``         star-formation histories: smoothing, archaeological / region SFHs, delayed-bq fits
 - ``sfh_fsps``    FSPS-based SFH recovery (needs yt + fsps; import it explicitly)
-- ``events``      quenching events (SFT / QT), critical points and clocks
+- ``events``      quenching events (SFT / QT), THE critical points (critical_points / events_table) and clocks
 """
 from .trees import (caesar_read_progen, read_progen, progen_tree_file, main_progenitors, main_descendants,
                     load_anchor_history, progenitor_index_matrix, align_by_ids)
@@ -15,13 +15,15 @@ from .links import (galaxy_star_ids, starid_contributions, links_from_contributi
 from .mergers import (Progenitor, Galaxy, process_galaxies_with_tracks, analyze_mergers, starid_mergers,
                       branch_mergers, MERGER_COLS)
 from .properties import (HDF5BuildHistory, find_property_threshold_crossings_from_hdf5, safe_ratio, gas_oh12,
-                         dust_to_metal_devis, time_derivative, trace_main_branches)
+                         dust_to_metal_devis, time_derivative, trace_main_branches,
+                         ANCHOR_HISTORY_COLUMNS, ANCHOR_END_SNAP, read_history_columns, ladder_missing,
+                         anchor_histories, write_anchor_histories)
 from .sfh import (smooth_resample_sfh, recent_sfr, sfr_delayed_bq, fit_delayed_bq,
                   build_mfrac_lookup, mfrac_of, archaeological_sfh, projected_region_sfh,
                   formed_mass_sfh, cumulative_ssfr, load_sfh_archive, sfh_archive_attrs, sfh_shape_stats)
 from .events import (find_quenching_times, load_quenching_events, ssfr_track, quench_event, quench_records,
                      track_start, first_downward_crossing, values_at_rows, ratio_at_rows, regrid, log_track,
-                     aligned_stack, binned_event_profile)
+                     aligned_stack, binned_event_profile, EVENTS, critical_points, dedup_branches, events_table)
 
 __all__ = [
     "caesar_read_progen", "read_progen", "progen_tree_file", "main_progenitors", "main_descendants",
@@ -32,10 +34,12 @@ __all__ = [
     "branch_mergers", "MERGER_COLS",
     "HDF5BuildHistory", "find_property_threshold_crossings_from_hdf5", "safe_ratio", "gas_oh12",
     "dust_to_metal_devis", "time_derivative", "trace_main_branches",
+    "ANCHOR_HISTORY_COLUMNS", "ANCHOR_END_SNAP", "read_history_columns", "ladder_missing", "anchor_histories",
+    "write_anchor_histories",
     "smooth_resample_sfh", "recent_sfr", "sfr_delayed_bq", "fit_delayed_bq",
     "build_mfrac_lookup", "mfrac_of", "archaeological_sfh", "projected_region_sfh",
     "formed_mass_sfh", "cumulative_ssfr", "load_sfh_archive", "sfh_archive_attrs", "sfh_shape_stats",
     "find_quenching_times", "load_quenching_events", "ssfr_track", "quench_event", "quench_records",
     "track_start", "first_downward_crossing", "values_at_rows", "ratio_at_rows", "regrid", "log_track",
-    "aligned_stack", "binned_event_profile",
+    "aligned_stack", "binned_event_profile", "EVENTS", "critical_points", "dedup_branches", "events_table",
 ]

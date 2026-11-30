@@ -38,11 +38,17 @@ def galaxy_star_ids(cat_path, snap_path):
     ``slist_start`` and ``slist_end``), so the snapshot's ``PartType4/ParticleIDs`` is needed too.
     """
     with h5py.File(cat_path, "r") as f:
+        if "galaxy_data/slist_start" not in f:         # an early catalogue with no galaxy yet: no group at all
+            z = np.empty(0, np.int64)
+            return z, z, 0
         g = f["galaxy_data"]
         s = g["slist_start"][:].astype(np.int64)
         e = g["slist_end"][:].astype(np.int64)
-        fl = g["lists/slist"][:].astype(np.int64)
+        fl = g["lists/slist"][:].astype(np.int64) if "lists/slist" in g else np.empty(0, np.int64)
     n = len(s)
+    if not len(fl):
+        z = np.empty(0, np.int64)
+        return z, z, n
     ln = np.maximum(e - s, 0)
     own = np.repeat(np.arange(n), ln)
     # positions s[k] .. e[k]-1 for every galaxy k, without a Python loop
@@ -150,16 +156,28 @@ def read_links(sim, snap, parts=None):
         return {k: f[k][:] for k in keys}
 
 
+def starid_floor(sim, hi):
+    """The lowest snapshot a star-ID walk from ``hi`` reaches: the links files ``hi, hi-1, ...`` exist down to it.
+
+    A run whose earliest particle files are missing (m25: no snapshots 10-18) has no links below them,
+    so a main branch on star-ID links ends here (user decision 2026-11-28: stop, do not switch links).
+    """
+    s = int(hi)
+    while links_path(sim, s).exists():
+        s -= 1
+    return s
+
+
 def progenitor_links(sb, snap, links=None):
     """``(n_gal, 2)`` catalogue index at ``snap - 1`` of the main and second progenitor of every galaxy at ``snap``.
 
-    ``links`` = ``"starid"`` (the :data:`registry.CONVENTIONS` default ``tree_links``; reads
+    ``links`` = ``"starid"`` (the default of :func:`registry.tree_links_for` for this run; reads
     ``starid_links``) or ``"progen"`` (caesar's ``tree_data/progen_galaxy_star`` in the catalogue or
     its ``progen_links`` sidecar). Returns None when ``snap - 1`` has no catalogue, or (``"progen"``) no tree file; a missing
     ``starid_links`` file raises, naming the job (no silent fall-back to the other links).
     """
-    from ..io.registry import CONVENTIONS
-    links = links or CONVENTIONS["tree_links"]
+    from ..io.registry import tree_links_for
+    links = links or tree_links_for(getattr(sb, "name", ""))
     if links == "starid":
         if not os.path.exists(sb.get_caesar_file(int(snap) - 1)):
             return None                                # first catalogue of the run: no progenitors

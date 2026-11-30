@@ -27,7 +27,8 @@ from simbanator.io.simba import Simulation
 
 def _catalogue_mass_z(path):
     with h5py.File(path, "r") as f:
-        m = f["galaxy_data/dicts/masses.stellar"][:].astype(float)
+        ms = "galaxy_data/dicts/masses.stellar"         # absent in an early catalogue with no galaxy
+        m = f[ms][:].astype(float) if ms in f else np.empty(0)
         z = float(f["simulation_attributes"].attrs.get("redshift", np.nan)) if "simulation_attributes" in f else np.nan
     return m, z
 
@@ -48,8 +49,17 @@ def main(argv=None):
         sys.exit(f"{a.sim}: no catalogue found under {sb.catalog_dir}")
     hi = a.hi if a.hi is not None else max(have)
     lo = a.lo if a.lo is not None else min(have)
-    # the pairs s-1 -> s with both catalogues; chunks are contiguous so each chunk reads a catalogue once
+    # the pairs s-1 -> s with both catalogues AND both snapshots (the star IDs live in the snapshot);
+    # chunks are contiguous so each chunk reads a catalogue once
+    snap_ok = {s for s in have if os.path.exists(sb.get_snapshot_file(s))}
     pairs = [s for s in range(lo + 1, hi + 1) if s in have and s - 1 in have]
+    nosnap = [s for s in pairs if s not in snap_ok or s - 1 not in snap_ok]
+    pairs = [s for s in pairs if s not in nosnap]
+    if nosnap:
+        print(f"[{a.sim}] {len(nosnap)} pairs skipped, a snapshot is missing (no star IDs): "
+              f"{nosnap[0] - 1}->{nosnap[0]} .. {nosnap[-1] - 1}->{nosnap[-1]}", flush=True)
+    if not pairs:
+        sys.exit(f"{a.sim}: no pair with both snapshots under {sb.data_dir} — star-ID links need the particle files")
     mine = np.array_split(np.array(pairs, int), max(a.ntasks, 1))[a.task]
     print(f"[{a.sim}] {len(pairs)} pairs in {lo}..{hi}; task {a.task}/{a.ntasks}: {len(mine)} pairs", flush=True)
 

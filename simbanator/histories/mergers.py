@@ -562,15 +562,16 @@ class _LinkCache:
 
 
 def _branch_masses(cache, snap_prev, idx, window):
-    """Stellar mass of galaxy ``idx`` (at ``snap_prev``) and of its main progenitors, ``window`` snapshots back.
+    """Stellar mass and catalogue index of galaxy ``idx`` (at ``snap_prev``) and of its main progenitors,
+    ``window`` snapshots back.
 
-    Returns ``{snap: mass}`` (stops where the branch or the links end).
+    Returns ``{snap: (mass, index)}`` (stops where the branch or the links end).
     """
     out = {}
     L = cache(snap_prev + 1)
     if L is None:
         return out
-    out[snap_prev] = float(L["prev/mstar"][idx])
+    out[snap_prev] = (float(L["prev/mstar"][idx]), int(idx))
     for t in range(snap_prev, snap_prev - int(window), -1):
         Lt = cache(t)
         if Lt is None:
@@ -578,7 +579,7 @@ def _branch_masses(cache, snap_prev, idx, window):
         idx = int(Lt["cur/main"][idx])
         if idx < 0:
             break
-        out[t - 1] = float(Lt["prev/mstar"][idx])
+        out[t - 1] = (float(Lt["prev/mstar"][idx]), idx)
     return out
 
 
@@ -590,7 +591,9 @@ def starid_mergers(sim, snap, gals=None, mu_minor=0.1, mu_major=0.25, peak_windo
     sim : run name (``starid_links`` product tag).
     gals : catalogue indices at ``snap`` to look at (default: every galaxy).
     mu_minor, mu_major : mass-ratio limits; ``mu >= mu_major`` major, ``mu_minor <= mu < mu_major`` minor,
-        below that ``"accretion"`` (returned too, so a different cut can be applied afterwards).
+        below that ``"accretion"`` (returned too, so a different cut can be applied afterwards);
+        ``"fragment"`` when the satellite's branch runs back into the main branch within ``peak_window``
+        (a clump split off the primary and re-accreted: not a merger; mu from its own snapshots only).
     peak_window : snapshots searched back for the satellite's peak mass (0: the mass at ``snap - 1``).
 
     Returns a DataFrame with :data:`MERGER_COLS`: the galaxy at ``snap``, its main progenitor and the
@@ -613,13 +616,23 @@ def starid_mergers(sim, snap, gals=None, mu_minor=0.1, mu_major=0.25, peak_windo
         m = int(main[j])
         Ms = _branch_masses(cache, int(snap) - 1, int(k), peak_window)
         Mm = _branch_masses(cache, int(snap) - 1, m, peak_window) if m >= 0 else {}
-        both = [t for t in Ms if t in Mm and np.isfinite(Ms[t]) and np.isfinite(Mm[t])]
-        tp = max(both, key=lambda t: Ms[t]) if both else int(snap) - 1
-        ms, mm = Ms.get(tp, np.nan), Mm.get(tp, np.nan)
+        # the satellite's own past only: where its branch runs into the main branch (same galaxy at the same
+        # snapshot) it was a FRAGMENT of the primary (a star clump caesar split off for a few snapshots), and
+        # every snapshot from there back is the primary's mass, not the satellite's (2026-11-30 fix: those
+        # gave mu = 1 "major mergers" by the thousand)
+        rejoin = [t for t in Ms if t in Mm and Ms[t][1] == Mm[t][1]]
+        t_join = max(rejoin) if rejoin else None
+        own = [t for t in Ms if t_join is None or t > t_join]
+        both = [t for t in own if t in Mm and np.isfinite(Ms[t][0]) and np.isfinite(Mm[t][0])]
+        tp = max(both, key=lambda t: Ms[t][0]) if both else int(snap) - 1
+        ms, mm = Ms.get(tp, (np.nan,))[0], Mm.get(tp, (np.nan,))[0]
         mu = ms / mm if mm > 0 else np.nan
         if mu > 1:                                    # the satellite outweighed the primary at its peak
             mu = 1.0 / mu
-        kind = ("major" if mu >= mu_major else "minor" if mu >= mu_minor else "accretion") if np.isfinite(mu) else "unknown"
+        if t_join is not None:
+            kind = "fragment"
+        else:
+            kind = ("major" if mu >= mu_major else "minor" if mu >= mu_minor else "accretion") if np.isfinite(mu) else "unknown"
         rows.append((int(snap), int(j), m, int(k), int(n), float(dfrac[k]), int(tp), ms, mm, mu, kind))
     return pd.DataFrame(rows, columns=list(MERGER_COLS))
 

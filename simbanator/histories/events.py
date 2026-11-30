@@ -737,3 +737,131 @@ def _output_root():
     # lazy: this module also loads standalone (numpy/scipy only, tests/test_ks_tracks.py)
     from ..io.paths import output_dir
     return output_dir()
+
+
+# ── G3 (process map 2026-11-28): THE critical points, one recipe ─────────────────────────────────
+# starburst_vs_aging Part 1 (the newest definition, the user's choice), with SFT / QT from the quench
+# finder as paper_ism_prediction_boxes Part 6a ran it.  Every analysis reads its event times from the
+# product this writes (``critical_points``), never from a recipe of its own.
+EVENTS = {
+    "first":  ("t_first",  "the branch's earliest existing snapshot"),
+    "acc":    ("t_acc",    "first accretion of any mode (radiative, choked or X-ray)"),
+    "ign":    ("t_ign",    "first radiative state (the AGN lights up before it meets the jet criterion)"),
+    "big":    ("t_big",    "M_BH first above the jet mass 10^jet_logmbh"),
+    "gate":   ("t_gate",   "f_gas = M_gas/M_* first below SIMBA's X-ray gate"),
+    "jet":    ("t_jet",    "SIMBA's jet criterion first met (M_BH > 10^jet_logmbh and f_Edd < jet_fedd)"),
+    "x1":     ("t_x1",     "the X-ray channel first on (full-speed jet and gas-poor)"),
+    "sft":    ("t_sft",    "start of the final transition (quench finder, last event)"),
+    "qt":     ("t_qt",     "quenching time: end of that transition"),
+    "anc":    ("t_anchor", "the anchor (the branch's latest snapshot)"),
+}
+"""Event key -> (column of the ``critical_points`` table [Gyr], definition)."""
+
+CRITICAL_POINT_DEFAULTS = dict(smooth_window=1, keep_zero=False, nmin=3, jump_dex=0.5,
+                               fingerprint_t=(0.8, 1.5, 2.5), fingerprint_decimals=2)
+
+
+def critical_points(t_yr, H, gal_ids, smooth_window=1, keep_zero=False, nmin=3, jump_dex=0.5,
+                    fingerprint_t=(0.8, 1.5, 2.5), fingerprint_decimals=2, **agn_kw):
+    """The critical points of every branch of one anchor's ``(n_t, n_gal)`` history block.
+
+    ``t_yr``: cosmic time of each row [yr] (any order); ``H``: dict with ``mstar``, ``sfr``,
+    ``mgas``, ``mbh``, ``fedd`` (``(n_t, n_gal)``, NaN where the galaxy does not exist; a missing
+    BH column counts as no BH); ``gal_ids``: the anchor galaxy of each column. ``agn_kw`` go to
+    :func:`simbanator.agn.agn_states` (``gate``, ``jet_logmbh``, ``jet_fedd``, ``w_full``).
+
+    Returns a DataFrame, one row per branch with at least ``nmin`` existing snapshots, times in
+    Gyr: the :data:`EVENTS` columns (first time the condition holds along the branch; NaN if
+    never), ``tau_q`` = t_qt - t_sft, ``t_sft_first`` / ``t_qt_first`` / ``n_events`` (the first
+    of several quench events), ``n_step``, ``t_span``, ``lms_jump`` / ``t_jump`` (the largest
+    one-step fall of log M* and when), ``broken`` (that fall exceeds ``jump_dex``: the main
+    progenitor link jumped to another object) and ``fp`` (log M* at ``fingerprint_t`` [Gyr], the
+    key :func:`dedup_branches` collapses repeated anchors of one galaxy on).
+    """
+    import pandas as pd
+    from ..agn import agn_states
+
+    t_yr = np.asarray(t_yr, float)
+    o = np.argsort(t_yr)
+    t = t_yr[o] / 1e9
+    shape = (len(t), len(gal_ids))
+    B = {k: (np.asarray(H[k], float)[o] if k in H and H[k] is not None else np.full(shape, np.nan))
+         for k in ("mstar", "sfr", "mgas", "mbh", "fedd")}
+    S, D, X = agn_states(B["mstar"], B["mgas"], B["mbh"], B["fedd"], **agn_kw)
+    ex = X["exist"]
+    acc = (np.nan_to_num(S["radiative"]) + np.nan_to_num(S["choked"]) + np.nan_to_num(S["xray"])) > 0
+    masks = {"jet": D["jet"] > 0, "x1": S["xray"] > 0, "gate": D["gate"] > 0, "big": D["big"] > 0,
+             "ign": S["radiative"] > 0, "acc": acc}
+    with np.errstate(all="ignore"):
+        lms = np.log10(np.where(ex, B["mstar"], np.nan))
+    rows = []
+    for j, gid in enumerate(np.asarray(gal_ids).astype(int)):
+        e = ex[:, j]
+        if e.sum() < nmin:
+            continue
+        te = t[e]
+        r = dict(gal_id=int(gid), t_first=float(te[0]), t_anchor=float(te[-1]))
+        for k, m in masks.items():
+            mm = m[:, j] & e
+            r[EVENTS[k][0]] = float(t[mm][0]) if mm.any() else np.nan
+        ev = quench_event(t * 1e9, B["mstar"][:, j], B["sfr"][:, j], keep_zero=keep_zero, galaxy_id=int(gid),
+                          smooth_window=smooth_window)
+        r.update(t_sft=ev["t_sft"] / 1e9, t_qt=ev["t_qt"] / 1e9, tau_q=ev["tau_q"] / 1e9,
+                 t_sft_first=ev["t_sft_first"] / 1e9, t_qt_first=ev["t_qt_first"] / 1e9, n_events=ev["n_events"],
+                 n_step=int(e.sum()), t_span=float(te[-1] - te[0]))
+        d = np.diff(lms[e, j])
+        fin = np.isfinite(d)
+        r["lms_jump"] = float(np.min(d[fin])) if fin.any() else np.nan
+        r["t_jump"] = float(te[1:][fin][int(np.argmin(d[fin]))]) if fin.any() else np.nan
+        r["broken"] = bool(np.isfinite(r["lms_jump"]) and r["lms_jump"] < -float(jump_dex))
+        fp = np.interp(fingerprint_t, te, lms[e, j], left=np.nan, right=np.nan)
+        r["fp"] = "|".join("nan" if not np.isfinite(v) else f"{v:.{fingerprint_decimals}f}" for v in fp)
+        rows.append(r)
+    cols = (["gal_id"] + [EVENTS[k][0] for k in EVENTS] + ["tau_q", "t_sft_first", "t_qt_first", "n_events",
+            "n_step", "t_span", "lms_jump", "t_jump", "broken", "fp"])
+    return pd.DataFrame(rows, columns=cols)
+
+
+def dedup_branches(df, by=("box",)):
+    """Mark one row per physical galaxy (``uniq``): the same galaxy is an anchor at several redshifts,
+    and its branches share log M* at the fingerprint times to the rounding; the LATEST anchor is kept.
+
+    Adds ``gid`` (``<box>:<fp>``; a branch with two or more undefined fingerprint points is too short
+    to match and keeps its own key) and ``uniq``. Apply it AFTER any selection: the latest anchor of
+    the selected rows is not the latest anchor of the whole table.
+    """
+    out = df.copy()
+    pre = out[list(by)].astype(str).agg(":".join, axis=1) if by else ""
+    out["gid"] = pre + ":" + out["fp"].astype(str)
+    bad = out["fp"].astype(str).str.count("nan") >= 2
+    own = pre + ":" + out["snap"].astype(str) + ":" + out["gal_id"].astype(str) if "snap" in out else pre + ":row" + out.index.astype(str)
+    out.loc[bad, "gid"] = own[bad]
+    keep = out.sort_values(["gid", "t_anchor"]).groupby("gid").tail(1).index
+    out["uniq"] = False
+    out.loc[keep, "uniq"] = True
+    return out
+
+
+def events_table(hist_file, box=None, anchors=None, **kw):
+    """:func:`critical_points` for every anchor group (``snapNNN``) of an anchor-histories file
+    (``ism_prediction_histories``: ``t_yr``, ``gal_ids`` and ``(n_t, n_gal)`` columns per group).
+
+    Returns one DataFrame with ``box`` (when given) and ``snap`` in front. ``anchors`` restricts the
+    groups; ``kw`` go to :func:`critical_points`.
+    """
+    import h5py
+    import pandas as pd
+    out = []
+    with h5py.File(hist_file, "r") as f:
+        for gk in sorted(k for k in f if k.startswith("snap")):
+            a = int(gk[4:])
+            if anchors is not None and a not in set(int(x) for x in anchors):
+                continue
+            g = f[gk]
+            H = {k: g[k][:] for k in ("mstar", "sfr", "mgas", "mbh", "fedd") if k in g}
+            T = critical_points(g["t_yr"][:], H, g["gal_ids"][:], **kw)
+            T.insert(0, "snap", a)
+            if box is not None:
+                T.insert(0, "box", box)
+            out.append(T)
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()

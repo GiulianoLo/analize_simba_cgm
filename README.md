@@ -70,7 +70,9 @@ simbanator/
 │   │                     #   dependents; stamp / provenance / check (git, version, conventions -> ok / stale /
 │   │                     #   unstamped / missing); table() -> docs/products.md; need, read_frame, read_selection
 │   ├── registry.py       # PRODUCTS (path template, producer, depends_on, params, known staleness) + CONVENTIONS
-│   │                     #   (keep_zero, smooth_window, require_accretion, frame, h2_recipe)
+│   │                     #   (keep_zero, smooth_window, require_accretion, frame, h2_recipe, tree_links)
+│   │                     #   + TREE_LINKS_BY_BOX / tree_links_for(box): progen for cis50 / cis50nox (no
+│   │                     #   particle files on the cluster), starid elsewhere
 │   ├── qc.py             # hdf5_status: ok / missing / no-perm / empty / no-keys / no:<grp> / corrupt:<Err>
 │   ├── sysinfo.py        # print_ram_usage
 │   └── tables.py         # as_str (explicit byte decoding: no silent '== "AGN"' failures), read_table (decodes
@@ -78,9 +80,13 @@ simbanator/
 │                         #   float_column, to_frame (native byte order), align_to_rows, galaxy_keys, tagged_path;
 │                         #   convert_hdf5_fits – Caesar HDF5 → FITS (legacy)
 ├── histories/            # everything along a galaxy's branch through time
-│   ├── links.py          # star-ID merger-tree links (the default, CONVENTIONS tree_links = "starid"):
-│   │                     #   galaxy_star_ids, starid_contributions, build_links, write_links /
-│   │                     #   read_links (product starid_links), progenitor_links (starid | progen)
+│   ├── links.py          # star-ID merger-tree links (the default, registry.tree_links_for(box)):
+│   │                     #   galaxy_star_ids (an empty early catalogue = 0 galaxies), starid_contributions,
+│   │                     #   build_links, write_links / read_links (product starid_links), progenitor_links
+│   │                     #   (starid | progen), starid_floor (lowest snapshot a star-ID walk reaches; m25: 19)
+│   ├── continuity.py     # QC of the links: trace_posvel (branches with pos / vel / r_half), step_residuals
+│   │                     #   (each step vs the displacement its velocity predicts, periodic), continuity_table
+│   │                     #   (jumps = resid > max(floor, k r_half); breaks = massive chains that stop)
 │   ├── trees.py          # caesar_read_progen, read_progen – merger-tree track FITS
 │   │                     #   main_progenitors / main_descendants (links="starid" default, or "progen":
 │   │                     #   caesar tree_data / progen_links sidecar),
@@ -89,9 +95,13 @@ simbanator/
 │   │                     #   analyze_mergers – companion detection & classification
 │   │                     #   Units: positions Mpc/h, r_half kpc/h, masses M☉
 │   │                     #   starid_mergers / branch_mergers – mergers from the star-ID links (every
-│   │                     #   contributor whose stars end in the galaxy; mu at the satellite's peak mass)
+│   │                     #   contributor whose stars end in the galaxy; mu at the satellite's peak mass
+│   │                     #   over its OWN past; kind "fragment" = a clump split off the galaxy itself)
 │   ├── properties.py     # HDF5BuildHistory – property histories from Caesar catalogs
 │   │                     #   trace_main_branches (one pass over the snapshots, each catalogue read once),
+│   │                     #   G4 anchor histories: anchor_histories (main branches on the star-ID links, or
+│   │                     #   links="progen"), write_anchor_histories (one group snapNNN per anchor),
+│   │                     #   read_history_columns, ladder_missing, ANCHOR_HISTORY_COLUMNS, ANCHOR_END_SNAP,
 │   │                     #   safe_ratio, gas_oh12, dust_to_metal_devis (De Vis+19), time_derivative
 │   ├── sfh_fsps.py       # compute_sfh, bin_sfh, load_sfh_file – FSPS SFHs
 │   ├── sfh.py            # smooth_resample_sfh, recent_sfr – de-burst snapshot-cadence
@@ -118,6 +128,11 @@ simbanator/
 │                         #   snapshots: not measurable; True keeps them), track_start,
 │                         #   first_downward_crossing, values_at_rows, ratio_at_rows, regrid, log_track,
 │                         #   aligned_stack, binned_event_profile
+│                         #   THE CRITICAL POINTS (G3, one recipe = starburst_vs_aging Part 1): EVENTS (key ->
+│                         #   column + definition: first / acc / ign / big / gate / jet / x1 / sft / qt / anc),
+│                         #   critical_points (one anchor block -> one row per branch, Gyr, + broken-chain flag
+│                         #   and the de-duplication fingerprint), dedup_branches (latest anchor per galaxy,
+│                         #   apply after selecting), events_table (a whole anchor-histories file)
 ├── agn/                  # BH accretion and SIMBA's feedback modes (one module): JET_LOGMBH / JET_FEDD /
 │                         #   XRAY_FGAS_MAX / W_FULL / MDOT_PER_MBH; eddington_ratio, mdot_from_fedd,
 │                         #   bolometric_luminosity; jet_weight (require_accretion= / missing_bh= : the two
@@ -339,6 +354,25 @@ Repository-root cluster jobs and notebooks (the reduced-particle → Σ-profile 
 ├── submit_starid_links.sh          # sbatch wrapper: sbatch submit_starid_links.sh <sim> (4-task array)
 ├── build_starid_links_job.py       # star-ID tree links of one run -> output/<sim>/starid_links/
 │                                   #   links_<snap>.hdf5 (h5py + numpy, runs locally too; resumable)
+├── submit_anchor_histories.sh      # sbatch wrapper: sbatch submit_anchor_histories.sh <box> [--links progen ...]
+├── build_anchor_histories_job.py   # the anchor histories of one box (G4; product anchor_histories; replaces
+│                                   #   paper_ism_prediction_boxes Part 6a's build): main branches on the star-ID
+│                                   #   links -> output/box_resolution/histories/anchor_histories_<box>.hdf5;
+│                                   #   sample = the m25 quenched rule on the catalogue cache, or --galaxies csv
+├── plot_volume_tracks.py           # every galaxy in a sphere at one snapshot, followed back on each kind of links
+│                                   #   (one row per kind): projected tracks + a coordinate vs time; link jumps in
+│                                   #   orange with x, major mergers circled -> output/<box>/plots/galaxy_tracks/
+├── plot_galaxy_track.py            # one galaxy + its satellites (halo members at the anchor + what merged in)
+│                                   #   across redshift: projected comoving tracks + distance vs time, link jumps
+│                                   #   marked (QC of the links) -> output/<box>/plots/galaxy_tracks/
+├── submit_branch_continuity.sh     # sbatch wrapper: sbatch submit_branch_continuity.sh <box> [--links starid ...]
+├── check_branch_continuity_job.py  # spatial-continuity QC of a box's anchor histories on every kind of links it
+│                                   #   has -> continuity_<box>_<links>_{chains,jumps}.csv + summary (product
+│                                   #   branch_continuity)
+├── submit_critical_points.sh       # sbatch wrapper: sbatch submit_critical_points.sh <box> [--gate 0.6 ...]
+├── build_critical_points_job.py    # THE critical-points table of one box (G3; product critical_points) from
+│                                   #   its anchor histories -> output/box_resolution/events/
+│                                   #   critical_points_<box>.csv (stamped); also runs locally (--hist / --out)
 ├── submit_find_progen_m25.sh       # sbatch wrapper (4-task array over disjoint sidecar ranges)
 ├── find_progen_m25_job.py          # one-time cluster job: merger-tree links for the SIMBA_25
 │                                   #   catalogs (they ship WITHOUT tree_data, unlike cis50/100).
