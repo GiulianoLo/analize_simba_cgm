@@ -1,6 +1,7 @@
 """Radiative transfer with powderday.
 
 - ``makesed``  MakeSED: target selection files, job staging, SED reading (needs caesar + hyperion; loaded on first use)
+- ``campaign`` view R1: preflight, plan (reconcile / census), stage, verify and submit an RT campaign
 - ``outputs``  tree layout, completeness / job status, staged masters, SED readers (hyperion only inside the readers)
 - ``masters/``  the powderday parameter masters and the cluster setup scripts. MakeSED resolves a bare
   ``paramf`` name inside this folder.

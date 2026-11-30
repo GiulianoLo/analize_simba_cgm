@@ -211,6 +211,12 @@ simbanator/
 │   │                     #   extract_flux_* take aperture= (Hyperion SED aperture index) and
 │   │                     #   uncertainties= (MC errors → <filter>_err); list_sed_apertures QC;
 │   │                     #   read_selection_centers – Stage-1 selection h5 → RT-grid centres
+│   ├── campaign.py       # VIEW R1, an RT campaign (almac11_rt + cis100_rt_agn + m25_rt + multiscale §4):
+│   │                     #   arm(name, tag, who=, stage=, reuse=) on ARM_PRESETS; preflight (powderday front end,
+│   │                     #   BH field names, masters vs expect, CLUMPY / Hopkins round trip, arm homogeneity,
+│   │                     #   snapshots + PartType5); verify_bh_cutouts; plan_runs -> Plan (done / reused / to_run /
+│   │                     #   pending; .write = reuse or source map, .cost); stage_arms; verify_staged;
+│   │                     #   submit_commands; Campaign = the same with the settings bound
 │   └── masters/          # powderday parameter masters + cosmology_setup_all_{cluster.cis,local.pc39}.sh;
 │                         #   MakeSED resolves a bare paramf name here (simbanator.rt.MASTERS_DIR):
 │                         #   parameters_master.py / parameters_master-nodust.py / parameters_master-agn.py / parameters_master-agn-nenkova.py
