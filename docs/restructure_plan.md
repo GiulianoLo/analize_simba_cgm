@@ -237,6 +237,17 @@ notebook sections, copied functions, tests, legacy files, gaps and stale product
   mergers" in 24 steps; now kind = "fragment", mu from its own snapshots. Visual QC scripts:
   `plot_galaxy_track.py` (one galaxy + its satellites) and `plot_volume_tracks.py` (every galaxy in a
   sphere, both links, merged galaxies dashed).
+  2026-11-30 non-reciprocal links: `links.nonreciprocal` + `count_nonreciprocal_links_job.py`. cis100: 0.58 % of
+  main links (M* >= 1e9) non-reciprocal (satellites 1.96 % per step, centrals 0.03 %); 331 / 13,740 anchor chains
+  cross one, only 24 of them caught by the continuity check (the rest = blended near-equal pairs, mass ratio ~2,
+  too close to jump). FIX (opt-in, links="starid_skip"): `links.skip_links` matches each flagged galaxy 2..kmax
+  (3) snapshots back, accepted only if reciprocal over the gap (k = -1: born here, the branch ends; 0: untestable,
+  one-step link kept); `build_starid_skip_links_job.py` writes `skip_<snap>.hdf5` next to the links;
+  `trace_main_branches` jumps over the blended rows (NaN), `continuity.step_residuals` measures across the gap.
+  VALIDATED 2026-11-30 on cis25 + cis100 (continuity: ~0 mislinked chains; the one cis25 flag was a satellite
+  at pericentre -> continuity now needs |dlog M*| >= 0.3 for a mislink, else "off-track"; volume plots clean)
+  and made THE DEFAULT: CONVENTIONS tree_links = "starid_skip" (cis50 / cis50nox stay progen). Products built
+  on plain starid (anchor_histories cis25 / cis100) now read stale -> rebuild, then critical_points.
   Old item: the star-ID links do not exist yet for any box (0 files on 2026-11-28) -> `sbatch submit_starid_links.sh
   <box>` for cis25 / cis50 / cis100 / cis50nox, then the default (`starid`) build and the starid-vs-progen diff.
 - Next: the G4 checks above, then the views.

@@ -640,7 +640,9 @@ def trace_main_branches(anchors, snap_max, snap_min, read_columns, main_progenit
     snap_max, snap_min : the snapshot range to walk (``snap_max`` >= every anchor).
     read_columns : callable ``snap -> (dict name -> array over that catalogue's galaxies, redshift)``.
     main_progenitors : callable ``snap -> array`` of the main-progenitor index at ``snap - 1`` (or None),
-        e.g. ``lambda s: main_progenitors(sb, s)``.
+        e.g. ``lambda s: main_progenitors(sb, s)``; it may also return ``(array, skips)`` with
+        ``skips = {galaxy at snap: (k, index at snap - k)}`` (:func:`.links.main_progenitor_steps`): that
+        galaxy's branch continues at ``snap - k`` (the rows in between are NaN; k = -1 ends it).
     end_snap : optional ``{anchor_snap: last snapshot to keep}`` (the chain stops there).
 
     Returns ``{anchor_snap: dict(ids, snaps, z, data={name: (n_snap, n_gal)})}`` with the rows
@@ -652,15 +654,20 @@ def trace_main_branches(anchors, snap_max, snap_min, read_columns, main_progenit
     for s in range(int(snap_max), int(snap_min) - 1, -1):
         cols, z = read_columns(s)
         prog = main_progenitors(s)
+        skips = {}
+        if isinstance(prog, tuple):
+            prog, skips = prog
         n_here = len(next(iter(cols.values()))) if cols else 0
         for a, ids in anchors.items():
             if s == a:
                 ids = np.sort(np.asarray(ids, np.int64))
-                state[a] = dict(ids=ids, idx=ids.astype(float), snaps=[], z=[], data={k: [] for k in cols})
+                state[a] = dict(ids=ids, idx=ids.astype(float), at=np.full(len(ids), s, np.int64),
+                                snaps=[], z=[], data={k: [] for k in cols})
             st = state.get(a)
             if st is None or s < end_snap.get(a, snap_min):
                 continue
-            idx = st["idx"]; ok = np.isfinite(idx) & (idx >= 0) & (idx < n_here)
+            idx, at = st["idx"], st["at"]
+            ok = np.isfinite(idx) & (idx >= 0) & (idx < n_here) & (at == s)
             ii = idx[ok].astype(int)
             for k in st["data"]:
                 arr = np.full(len(idx), np.nan)
@@ -668,10 +675,19 @@ def trace_main_branches(anchors, snap_max, snap_min, read_columns, main_progenit
                     arr[ok] = np.asarray(cols[k], float)[ii]
                 st["data"][k].append(arr)
             st["snaps"].append(s); st["z"].append(z)
-            nxt = np.full(len(idx), np.nan)
+            waiting = np.isfinite(idx) & (at < s)        # skipping over a blended snapshot: keep as is
+            nxt = np.where(waiting, idx, np.nan)
+            nat = np.where(waiting, at, s - 1)
             if prog is not None:
                 p = prog[ii]; nxt[ok] = np.where(p >= 0, p, np.nan)
-            st["idx"] = nxt
+            for jj, g in zip(np.where(ok)[0], ii):
+                if int(g) in skips:
+                    kk, q = skips[int(g)]
+                    if kk < 0 or q < 0:
+                        nxt[jj] = np.nan                # born here: the branch ends
+                    else:
+                        nxt[jj], nat[jj] = q, s - kk
+            st["idx"], st["at"] = nxt, nat
         if verbose and ((snap_max - s) % 10 == 9 or s == snap_min):
             print(f"    snap {s:3d} (z = {z:.2f}) done, {_time.time() - t0:5.0f} s", flush=True)
     return {a: dict(ids=st["ids"], snaps=np.array(st["snaps"], np.int32), z=np.array(st["z"], float),
@@ -725,13 +741,12 @@ def anchor_histories(sb, anchors, end_snap=None, columns=None, links=None, verbo
     ``tree_links`` per anchor) and ``{column: snapshots lacking it}``.
     """
     from ..io.registry import tree_links_for
-    from .links import starid_floor
-    from .trees import main_progenitors
+    from .links import main_progenitor_steps, starid_floor
     links = links or tree_links_for(sb.name)
     requested = {int(a): int((end_snap or ANCHOR_END_SNAP)[int(a)]) for a in anchors}
     end_snap = dict(requested)
     hi = max(anchors)
-    if links == "starid":                     # no links below the earliest particle files: the walk stops there
+    if links in ("starid", "starid_skip"):    # no links below the earliest particle files: the walk stops there
         floor = starid_floor(sb.name, hi)
         end_snap = {a: max(e, floor) for a, e in requested.items()}
         if verbose and any(end_snap[a] != requested[a] for a in end_snap):
@@ -748,7 +763,7 @@ def anchor_histories(sb, anchors, end_snap=None, columns=None, links=None, verbo
         return cols, z
 
     # the last snapshot walked needs no links further back (and a run's first pair has none)
-    prog = lambda s: None if s <= lo else main_progenitors(sb, s, links=links)
+    prog = lambda s: None if s <= lo else main_progenitor_steps(sb, s, links=links)
     state = trace_main_branches({int(a): np.asarray(v, np.int64) for a, v in anchors.items()}, hi, lo, _read, prog,
                                 end_snap=end_snap, verbose=verbose)
     for a, st in state.items():

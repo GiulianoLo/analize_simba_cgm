@@ -23,12 +23,15 @@ CONVENTIONS = {
     "require_accretion": True,     # D2: an f_Edd = 0 BH is dormant, jet weight 0
     "frame": "pos@evecs",          # principal-frame coordinates = pos @ evecs (columns = axes)
     "h2_recipe": "caesar-v1",      # build_profiles_job.H2_RECIPE (2026-08-27 fix)
-    "tree_links": "starid",        # G1 (process map 2026-11-28): main branches from star-ID links, not caesar progen
+    "tree_links": "starid_skip",   # G1 (2026-11-28) star-ID links, not caesar progen; 2026-11-30 + the skip links over
+                                   # the non-reciprocal steps (blended satellites / pairs; validated on cis25 + cis100)
 }
 
 # Runs whose particle files are not on the cluster (no space): star-ID links cannot be built there, so their
 # main branches use caesar's tree_data (user decision 2026-11-28). Every product stamps the links it used.
 TREE_LINKS_BY_BOX = {"cis50": "progen", "cis50nox": "progen"}
+# links kinds: "starid_skip" (the default: star-ID links + the skip links over the non-reciprocal steps),
+# "starid" (one-step star-ID links only), "progen" (caesar tree_data)
 
 
 def tree_links_for(box):
@@ -54,6 +57,13 @@ PRODUCTS = {
         producer="build_starid_links_job.py (submit_starid_links.sh; also runs locally)",
         note="pair snap-1 -> snap: every shared-star contributor, main / second progenitor, descendant "
              "(histories.links); the mergers are read from it (histories.mergers.starid_mergers)"),
+    "starid_skip_links": dict(
+        path="{sim}/starid_links/skip_{snap}.hdf5",
+        producer="build_starid_skip_links_job.py (submit_starid_skip_links.sh; also runs locally)",
+        depends_on=("starid_links",),
+        note="the non-reciprocal main links of snapshot snap (a satellite blended into its host, a blended "
+             "near-equal pair) matched 2..kmax snapshots back (histories.links.skip_links); used by the walk "
+             "with links='starid_skip'"),
     "progenitors_anchor": dict(
         path="{sim}/progenitors/progenitors_anchor_{tag}.fits",
         producer="histories.trees (anchor progenitor index; powderday_flux / quench_mode / residual_dust Part 1)",

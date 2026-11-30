@@ -55,7 +55,7 @@ def main(argv=None):
     ap.add_argument("box")
     ap.add_argument("--anchors", default=None, help="comma-separated anchor snapshots (default: the ladder)")
     ap.add_argument("--galaxies", default=None, help="CSV with box, snap, gal_id (default: the quenched rule)")
-    ap.add_argument("--links", default=None, choices=("starid", "progen"),
+    ap.add_argument("--links", default=None, choices=("starid", "starid_skip", "progen"),
                     help="progenitor links (default: registry.tree_links_for(box): progen for cis50 / cis50nox)")
     ap.add_argument("--out", default=None, help="output HDF5 (default: the registry path)")
     ap.add_argument("--keep", action="store_true", help="keep anchor groups already in the file")

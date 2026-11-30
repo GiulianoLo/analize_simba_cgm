@@ -57,7 +57,10 @@ def run(tmp_path, monkeypatch):
         p0 = LK.galaxy_star_ids(sb.get_caesar_file(s - 1), sb.get_snapshot_file(s - 1))
         p1 = LK.galaxy_star_ids(sb.get_caesar_file(s), sb.get_snapshot_file(s))
         m0 = [m for _, m in RUN[s - 1]]; m1 = [m for _, m in RUN[s]]
-        LK.write_links(LK.links_path("toy", s), LK.build_links(p0, p1, m0, m1), s)
+        L = LK.build_links(p0, p1, m0, m1)
+        LK.write_links(LK.links_path("toy", s), L, s)
+        LK.write_skips(LK.skip_path("toy", s), LK.skip_links(s, p1, lambda q: None,
+                                                             np.where(LK.nonreciprocal(L))[0]), s)
     return sb
 
 
@@ -151,10 +154,10 @@ def test_starid_walk_stops_at_the_earliest_links(run, tmp_path):
 
 
 def test_tree_links_per_box():
-    """cis50 / cis50nox have no particle files: caesar progen by default; every other run star-ID."""
+    """cis50 / cis50nox have no particle files: caesar progen by default; every other run star-ID + skips."""
     from simbanator.io.registry import tree_links_for
     assert tree_links_for("cis50") == tree_links_for("cis50nox") == "progen"
-    assert tree_links_for("cis25") == tree_links_for("cis100") == "starid"
+    assert tree_links_for("cis25") == tree_links_for("cis100") == "starid_skip"
 
 
 def test_fragment_is_not_a_merger():
@@ -172,3 +175,70 @@ def test_fragment_is_not_a_merger():
     M = MG.starid_mergers("toy", 102, cache=cache)
     assert len(M) == 1 and M.iloc[0].kind == "fragment"
     assert M.iloc[0].mu == pytest.approx(4e7 / 1e11)
+
+
+def test_nonreciprocal_flags_the_satellite_blended_into_its_host():
+    """Snapshot s: host H (0) and satellite S (1); at s-1 S was inside H, so S's main progenitor is H, whose
+    main descendant is H: S's link is non-reciprocal, H's is not; a galaxy without progenitor is never flagged."""
+    L = {"cur/main": np.array([0, 0, -1]), "prev/desc": np.array([0])}
+    assert LK.nonreciprocal(L).tolist() == [False, True, False]
+
+
+def test_toy_links_are_reciprocal(run):
+    """In the toy run every main link is reciprocal (the merger at 102 is the satellite's, not the main link)."""
+    for s in (100, 101, 102):
+        assert not LK.nonreciprocal(LK.read_links("toy", s)).any()
+
+
+def _ids(*gals):
+    """galaxy_star_ids-like tuple from a list of star-ID arrays (one per galaxy)."""
+    ids = np.concatenate(gals).astype(np.int64)
+    own = np.concatenate([np.full(len(g), i) for i, g in enumerate(gals)])
+    o = np.argsort(ids)
+    return ids[o], own[o], len(gals)
+
+
+H, S, F = np.arange(0, 1000), np.arange(1000, 1100), np.arange(2000, 2010)
+SNAPS = {98: _ids(np.r_[H, F], S), 99: _ids(np.r_[H, S, F]), 100: _ids(H, S, F)}
+
+
+def test_skip_links_relink_the_blended_satellite_and_end_the_fragment():
+    """98: host (+ clump F) and satellite S apart; 99: all blended; 100: H, S, F apart again.
+    S is re-linked to itself at 98 (k = 2); F was never a galaxy of its own: born at 100 (k = -1)."""
+    L = LK.build_links(SNAPS[99], SNAPS[100])
+    flagged = np.where(LK.nonreciprocal(L))[0]
+    assert flagged.tolist() == [1, 2]
+    K = LK.skip_links(100, SNAPS[100], SNAPS.get, flagged, kmax=2)
+    assert K["k"].tolist() == [2, -1] and K["prog"].tolist() == [1, -1]
+    assert K["n_shared"][0] == 100 and K["frac"][0] == 1.0
+    K0 = LK.skip_links(100, SNAPS[100], lambda s: None, flagged, kmax=2)
+    assert K0["k"].tolist() == [0, 0]                       # untestable: keep the one-step link
+
+
+def test_walk_jumps_over_the_blended_snapshot():
+    """trace_main_branches with a skip: the satellite's row at 99 is empty, at 98 it is the satellite again."""
+    mass = {100: np.array([1000.0, 100.0, 10.0]), 99: np.array([1110.0]), 98: np.array([1010.0, 100.0])}
+    steps = {100: (np.array([0, 0, 0]), {1: (2, 1), 2: (-1, -1)}), 99: np.array([0]), 98: None}
+    st = PR.trace_main_branches({100: [0, 1, 2]}, 100, 98, lambda s: ({"m": mass[s]}, 0.0), steps.get,
+                                verbose=False)[100]
+    m = st["data"]["m"]
+    np.testing.assert_array_equal(m[:, 0], [1000, 1110, 1010])          # the host: unchanged
+    np.testing.assert_array_equal(m[:, 1], [100, np.nan, 100])          # S: gap, then itself
+    np.testing.assert_array_equal(m[:, 2], [10, np.nan, np.nan])        # F: born at 100
+
+
+def test_skip_links_job_writes_a_file_per_snapshot(run, monkeypatch):
+    """build_starid_skip_links_job on the toy run (every main link reciprocal): one empty file per links file."""
+    import importlib.util
+    for s in (100, 101, 102):
+        LK.skip_path("toy", s).unlink()                    # the fixture wrote them; the job must write them again
+    spec = importlib.util.spec_from_file_location("skipjob", str(__import__("pathlib").Path(__file__).parents[1]
+                                                                  / "build_starid_skip_links_job.py"))
+    job = importlib.util.module_from_spec(spec); spec.loader.exec_module(job)
+    run.get_catalog_file = run.get_caesar_file
+    monkeypatch.setattr(job, "Simulation", lambda sim: run)
+    job.main(["toy"])
+    for s in (100, 101, 102):
+        with h5py.File(LK.skip_path("toy", s), "r") as f:
+            assert len(f["gal"]) == 0 and f.attrs["kmax"] == LK.SKIP_KMAX
+        assert LK.read_skips("toy", s) == {}

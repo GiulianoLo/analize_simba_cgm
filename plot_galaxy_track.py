@@ -73,7 +73,7 @@ def main(argv=None):
     ap.add_argument("box")
     ap.add_argument("--snap", type=int, required=True, help="anchor snapshot")
     ap.add_argument("--gal", type=int, required=True, help="catalogue index of the galaxy at the anchor")
-    ap.add_argument("--links", default=None, choices=("starid", "progen"), help="default: tree_links_for(box)")
+    ap.add_argument("--links", default=None, choices=("starid", "starid_skip", "progen"), help="default: tree_links_for(box)")
     ap.add_argument("--end", type=int, default=None, help="earliest snapshot (default: the ladder's end / the links floor)")
     ap.add_argument("--sat-mmin", type=float, default=1e9, help="satellite stellar-mass floor [Msun]")
     ap.add_argument("--max-sat", type=int, default=10, help="at most this many satellites of each kind")
@@ -86,7 +86,7 @@ def main(argv=None):
     links = a.links or tree_links_for(a.box)
     A = int(a.snap)
     end = a.end if a.end is not None else ANCHOR_END_SNAP.get(A, max(A - 60, 0))
-    if links == "starid":
+    if links in ("starid", "starid_skip"):
         end = max(end, starid_floor(a.box, A))
     sats, m_gal, is_cen = anchor_members(sb.get_caesar_file(A), a.gal, a.sat_mmin, a.max_sat)
     if not is_cen:
@@ -100,7 +100,7 @@ def main(argv=None):
 
     # pass 2: what merged into the main branch (star-ID links only), each followed back from just before the merger
     merged = []
-    if links == "starid" and not a.no_mergers:
+    if links in ("starid", "starid_skip") and not a.no_mergers:
         from simbanator.histories.mergers import branch_mergers
         M = branch_mergers(a.box, snaps[:-1], idx_g[:-1], mu_minor=0.0, mu_major=0.25)   # the last step has no links below
         M = M[(M["kind"] != "fragment") & (M["m_sat"] >= a.sat_mmin) & (M["snap"] - 1 >= end)]
@@ -119,7 +119,7 @@ def main(argv=None):
     flags = {}
     def _jumps(stt, key):
         _, J = continuity_table({0: stt}, box)
-        flags[key] = J
+        flags[key] = J[J.mislink]                      # off-track steps (same mass: pericentres) are not errors
 
     _jumps(st, "anchor")
     for k, (ms, j, _, _) in enumerate(merged):

@@ -68,7 +68,7 @@ def main(argv=None):
     ap.add_argument("--radius", type=float, default=1.0, help="sphere radius [comoving Mpc]")
     ap.add_argument("--mmin", type=float, default=1e9, help="stellar-mass floor [Msun]")
     ap.add_argument("--max-gal", type=int, default=60, help="at most this many galaxies (most massive first)")
-    ap.add_argument("--links", default=None, help="comma-separated starid,progen (default: every kind the box has)")
+    ap.add_argument("--links", default=None, help="comma-separated starid,starid_skip,progen (default: the box's links + progen)")
     ap.add_argument("--end", type=int, default=None, help="earliest snapshot (default: the ladder's end / the links floor)")
     ap.add_argument("--mergers", default="major", choices=("major", "minor"),
                     help="mergers drawn (star-ID links): major only, or major + minor")
@@ -80,10 +80,10 @@ def main(argv=None):
 
     sb = Simulation(a.box)
     A = int(a.snap)
-    kinds = a.links.split(",") if a.links else (["starid", "progen"] if tree_links_for(a.box) == "starid"
+    kinds = a.links.split(",") if a.links else ([tree_links_for(a.box), "progen"] if tree_links_for(a.box) != "progen"
                                                 else ["progen"])
     end = a.end if a.end is not None else ANCHOR_END_SNAP.get(A, max(A - 60, 0))
-    if "starid" in kinds:                              # the same snapshot range for every kind of links
+    if "starid" in kinds or "starid_skip" in kinds:    # the same snapshot range for every kind of links
         end = max(end, starid_floor(a.box, A))
     cat = sb.get_caesar_file(A)
     if a.around is not None:
@@ -104,8 +104,9 @@ def main(argv=None):
         state, _ = trace_posvel(sb, {A: gals}, {A: end}, links=links, verbose=False)
         st = state[A]
         chains, jumps = continuity_table({A: st}, box)
+        jumps = jumps[jumps.mislink]                   # off-track steps (same mass: pericentres) are not errors
         mergers = []                                   # (galaxy column, snapshot, satellite, kind) per merger (star-ID only)
-        if links == "starid":
+        if links in ("starid", "starid_skip"):
             from simbanator.histories.mergers import _LinkCache, branch_mergers
             cache = _LinkCache(a.box)
             snaps = np.asarray(st["snaps"])
@@ -127,7 +128,7 @@ def main(argv=None):
         print(f"  {links:6s}: {len(gals)} galaxies, {int((chains.n_jump > 0).sum())} with a jump "
               f"({len(jumps)} flagged steps), {int(chains.broken.sum())} broken"
               + (f", {sum(m[3] == 'major' for m in mergers)} major / {sum(m[3] == 'minor' for m in mergers)} minor "
-                 f"mergers drawn" if links == "starid" else ""))
+                 f"mergers drawn" if links in ("starid", "starid_skip") else ""))
 
     p0, p1 = AXES[a.proj[0]], AXES[a.proj[1]]
     with paper_style():
@@ -198,7 +199,8 @@ def main(argv=None):
                 h.append(plt.Line2D([], [], color=C_MRG, lw=1.4, ls=":", marker="o", mfc="none", mec=INK, ms=8,
                                     mew=1.8, label=f"minor merger ({a.mu_minor:g} <= mu < {a.mu_major:g})"))
             ax.legend(handles=h, loc="best", fontsize=14, frameon=False,
-                      title=f"{RUN_NAME.get(a.box, a.box)}, {'star-ID' if links == 'starid' else 'caesar progen'} links",
+                      title=f"{RUN_NAME.get(a.box, a.box)}, " + {"starid": "star-ID", "starid_skip": "star-ID + skip",
+                                                                   "progen": "caesar progen"}[links] + " links",
                       title_fontsize=15)
 
         out = Path(a.out) if a.out else output_dir(a.box, "plots", "galaxy_tracks", create=True)

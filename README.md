@@ -72,7 +72,7 @@ simbanator/
 │   ├── registry.py       # PRODUCTS (path template, producer, depends_on, params, known staleness) + CONVENTIONS
 │   │                     #   (keep_zero, smooth_window, require_accretion, frame, h2_recipe, tree_links)
 │   │                     #   + TREE_LINKS_BY_BOX / tree_links_for(box): progen for cis50 / cis50nox (no
-│   │                     #   particle files on the cluster), starid elsewhere
+│   │                     #   particle files on the cluster), starid_skip (star-ID links + skip links) elsewhere
 │   ├── qc.py             # hdf5_status: ok / missing / no-perm / empty / no-keys / no:<grp> / corrupt:<Err>
 │   ├── sysinfo.py        # print_ram_usage
 │   └── tables.py         # as_str (explicit byte decoding: no silent '== "AGN"' failures), read_table (decodes
@@ -84,9 +84,14 @@ simbanator/
 │   │                     #   galaxy_star_ids (an empty early catalogue = 0 galaxies), starid_contributions,
 │   │                     #   build_links, write_links / read_links (product starid_links), progenitor_links
 │   │                     #   (starid | progen), starid_floor (lowest snapshot a star-ID walk reaches; m25: 19)
+│   │                     #   nonreciprocal (main progenitor whose main descendant is another galaxy)
+│   │                     #   skip links (links='starid_skip'): skip_links (a non-reciprocal step matched 2..kmax
+│   │                     #   snapshots back, reciprocal over the gap; k=-1 born here), write_skips / read_skips
+│   │                     #   (product starid_skip_links), main_progenitor_steps (the walk's step + skips)
 │   ├── continuity.py     # QC of the links: trace_posvel (branches with pos / vel / r_half), step_residuals
 │   │                     #   (each step vs the displacement its velocity predicts, periodic), continuity_table
-│   │                     #   (jumps = resid > max(floor, k r_half); breaks = massive chains that stop)
+│   │                     #   (jumps = resid > max(floor, k r_half) AND |dlog M*| >= 0.3; same mass = off-track;
+│   │                     #   breaks = massive chains that stop)
 │   ├── trees.py          # caesar_read_progen, read_progen – merger-tree track FITS
 │   │                     #   main_progenitors / main_descendants (links="starid" default, or "progen":
 │   │                     #   caesar tree_data / progen_links sidecar),
@@ -359,6 +364,13 @@ Repository-root cluster jobs and notebooks (the reduced-particle → Σ-profile 
 │                                   #   paper_ism_prediction_boxes Part 6a's build): main branches on the star-ID
 │                                   #   links -> output/box_resolution/histories/anchor_histories_<box>.hdf5;
 │                                   #   sample = the m25 quenched rule on the catalogue cache, or --galaxies csv
+├── submit_starid_skip_links.sh    # sbatch wrapper: sbatch submit_starid_skip_links.sh <sim> (4-task array)
+├── build_starid_skip_links_job.py # skip links over the non-reciprocal star-ID main links of one run ->
+│                                   #   output/<sim>/starid_links/skip_<snap>.hdf5 (resumable)
+├── submit_nonreciprocal_links.sh   # sbatch wrapper: sbatch submit_nonreciprocal_links.sh <box> [--mmin 1e8 ...]
+├── count_nonreciprocal_links_job.py # how many star-ID main links are non-reciprocal (satellite blended into its
+│                                   #   host), per snapshot / redshift / central-satellite, and per anchor chain
+│                                   #   (vs the continuity jumps) -> nonreciprocal_<box>_{snaps,chains}.csv
 ├── plot_volume_tracks.py           # every galaxy in a sphere at one snapshot, followed back on each kind of links
 │                                   #   (one row per kind): projected tracks + a coordinate vs time; link jumps in
 │                                   #   orange with x, major mergers circled -> output/<box>/plots/galaxy_tracks/
