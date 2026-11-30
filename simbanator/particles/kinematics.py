@@ -5,6 +5,24 @@ import numpy as np
 import h5py
 
 
+# ── kappa_rot against the isotropic null (starburst_vs_aging / dusty_qgs_kappa_selection Part 0) ──
+# For an isotropic velocity field E[kappa] = 1/3 and Var(v_phi^2/v^2) = 4/45; the v^2 weighting of the
+# denominator gives N_eff = 0.6 N for a Maxwellian, so s_iso(N) = sqrt(4/45 / 0.6 N) = 0.385 / sqrt(N).
+KAPPA_ISO, KAPPA_VARF, KAPPA_WEFF = 1.0 / 3.0, 4.0 / 45.0, 0.6
+KAPPA_C = float(np.sqrt(KAPPA_VARF / KAPPA_WEFF))
+
+
+def kappa_sigma_iso(n):
+    """The scatter of kappa_rot measured on ``n`` particles of an isotropic system (NaN for n <= 0)."""
+    n = np.asarray(n, float)
+    return KAPPA_C / np.sqrt(np.where(n > 0, n, np.nan))
+
+
+def kappa_significance(kappa, n):
+    """``(kappa - 1/3) / s_iso(n)``: how many isotropic sigmas a measured kappa_rot sits above the null."""
+    return (np.asarray(kappa, float) - KAPPA_ISO) / kappa_sigma_iso(n)
+
+
 # ═════════════════════════════════════════════════════════════════════════════
 # Moved from ks_tracks_lib.py (the K-S track measurements), unchanged
 # ═════════════════════════════════════════════════════════════════════════════

@@ -1,0 +1,278 @@
+"""View V4 (process map, step 7): a gallery's epochs - where each chosen galaxy is at each column of the picture.
+
+starburst_vs_aging Part 8 (the canonical member; dusty_qgs_kappa_selection Part 8 and agn_states_dusty_vs_pure
+Part 24, its older copies, merged into it), out of the notebook. User decision 2026-11-28: the gallery is GENERIC,
+the caller picks the galaxies (any display, any grouping); the rendering is :mod:`simbanator.plotting.gallery`.
+
+- :func:`gallery_epochs`      per galaxy of V1's branch pass (``F``, ``R``) and per column (the SF peak, the critical
+                              points, z = 0): the snapshot of its OWN chain and its catalogue index there (the
+                              chain's ``cat_idx``: what names a reduced cutout), no two columns of a row on one
+                              snapshot (a colliding point is stepped forward, Part 8's rule);
+- :func:`z0_descendants`      the z = 0 galaxy each anchor ends up in (the lowest-index z = 0 galaxy whose main branch
+                              passes through it, walked on the run's default links);
+- :func:`formation_redshifts` z_form three ways (the chain's first snapshot, the mass-weighted age, half-mass);
+- :func:`windows` / :func:`pick_pairs` / :func:`distinct_rows`: optional pickers (Part 8's windows, its "pairs"
+                              order, its no-shared-history rule) - the caller may also just name the rows;
+- :func:`cutout_plan`         the reduced-particle plan for the (snap, gx) of a gallery that have no cutout yet.
+
+Deviations from Part 8:
+- the (snap, gx) of a critical point is read on the star-ID chain of the anchor histories (``cat_idx``), not on
+  the ``kappa_m25_branch_ids`` map (caesar progen); the z = 0 descendant walks the run's default links too;
+- the pickers "median" / "random" / "res" + P8_MATCH (seeded partners) are not ported: a ranking is a sort the
+  caller does, and :func:`pick_pairs` is the "pairs" order Part 8 ran with;
+- the event times are V1's (the G3 critical points, D1).
+"""
+import numpy as np
+
+__all__ = ["GALLERY_STAGES", "STAGE_TIME", "gallery_epochs", "z0_descendants", "formation_redshifts", "windows",
+           "pick_pairs", "distinct_rows", "cutout_path", "cutout_plan"]
+
+GALLERY_STAGES = ("sfr_peak", "jet_on", "sft", "qt", "anchor", "z0")
+"""Part 8's P8_STAGES: the columns, in time order (any subset in any order is valid)."""
+
+STAGE_TIME = {"jet_on": "t_jet", "sft": "t_sft", "qt": "t_qt", "anchor": "t_anchor", "agn_ign": "t_ign",
+              "x_ray": "t_x1"}
+"""Column -> the ``F`` event time it sits at (``sfr_peak`` and ``z0`` are computed)."""
+
+
+def _series(R, ri):
+    s = R[int(ri)]
+    o = np.argsort(np.asarray(s["snap"], int))
+    return s, o
+
+
+def _peak_time(F_row, s, o, kind):
+    """The SF peak of one branch: ``"sfr_max"`` (max SFR over the chain), ``"ssfr_max"`` or ``"ssfr_pre"`` (F's t_pk)."""
+    if kind == "ssfr_pre":
+        return float(F_row.get("t_pk", np.nan))
+    if "lssfr" not in s:
+        return np.nan
+    with np.errstate(all="ignore"):
+        y = np.asarray(s["lssfr"], float)[o]
+        if kind == "sfr_max":
+            if "lms" not in s:
+                return np.nan
+            y = y + np.asarray(s["lms"], float)[o]               # log SFR = log sSFR + log M*
+    t = np.asarray(s["t"], float)[o]
+    return float(t[int(np.nanargmax(y))]) if np.isfinite(y).any() else np.nan
+
+
+def gallery_epochs(F, R, stages=GALLERY_STAGES, sfpeak="sfr_max", descendants=None, z0snap=None):
+    """Where every row of ``F`` is at every column -> long DataFrame ``snap, gal_id`` (the anchor = the row's key),
+    ``stage, t, esnap, gx`` (the epoch's snapshot and the catalogue index there), ``moved`` (stepped off a
+    collision).
+
+    Each event time goes to the nearest snapshot of the galaxy's own chain; in the galaxy's time order a point
+    that lands on or before the previous one's snapshot is pushed forward to the next one, and if that runs off
+    the end of the chain they are pushed back from the anchor (Part 8's rule: no picture twice in a row). ``z0``
+    needs ``descendants`` (:func:`z0_descendants`) and ``z0snap``; a galaxy without a descendant has no row there.
+    A point whose snapshot has no catalogue index on the chain (a skipped, blended snapshot) gets ``gx = -1``.
+    """
+    import pandas as pd
+    rows = []
+    for _, r in F.iterrows():
+        key = (int(r["snap"]), int(r["gal_id"]))
+        s, o = _series(R, r["ridx"])
+        tt, ss = np.asarray(s["t"], float)[o], np.asarray(s["snap"], int)[o]
+        ci = np.asarray(s.get("cat_idx", np.full(len(o), np.nan)), float)[o]
+        if not len(tt):
+            continue
+        tv = {}
+        for st in stages:
+            if st == "sfr_peak":
+                tv[st] = _peak_time(r, s, o, sfpeak)
+            elif st in STAGE_TIME:
+                tv[st] = float(r.get(STAGE_TIME[st], np.nan))
+        order = sorted([st for st, v in tv.items() if np.isfinite(v)], key=lambda st: tv[st])
+        raw = {st: int(np.argmin(np.abs(tt - tv[st]))) for st in order}
+        ix, top = dict(raw), len(ss) - 1
+        for a, b in zip(order[:-1], order[1:]):
+            ix[b] = max(ix[b], ix[a] + 1)
+        if order and ix[order[-1]] > top:
+            ix[order[-1]] = top
+            for a, b in zip(order[-2::-1], order[::-1][:-1]):
+                ix[a] = min(ix[a], ix[b] - 1)
+        for st in order:
+            i = int(np.clip(ix[st], 0, top))
+            rows.append(dict(snap=key[0], gal_id=key[1], stage=st, t=tv[st], esnap=int(ss[i]),
+                             gx=int(ci[i]) if np.isfinite(ci[i]) else -1, moved=bool(i != raw[st])))
+        if "z0" in stages and descendants is not None and z0snap is not None and descendants.get(key) is not None:
+            rows.append(dict(snap=key[0], gal_id=key[1], stage="z0", t=np.nan, esnap=int(z0snap),
+                             gx=int(descendants[key]), moved=False))
+    E = pd.DataFrame(rows, columns=["snap", "gal_id", "stage", "t", "esnap", "gx", "moved"])
+    E.attrs.update(stages=tuple(stages), sfpeak=sfpeak, z0snap=z0snap)
+    return E
+
+
+def z0_descendants(sb, keys, z0snap, links=None, verbose=False):
+    """``{(anchor snap, gal_id): index at z0snap or None}``: every z0 galaxy's main branch is walked down
+    (:func:`properties.trace_main_branches` on :func:`links.main_progenitor_steps`, the run's default links), and
+    at each anchor snapshot the descendant of a key is the LOWEST-index (= most massive) z0 galaxy whose branch
+    passes through it. None = no branch does (merged into a bigger galaxy as the minor partner, or lost)."""
+    import os
+    import h5py
+    from .links import main_progenitor_steps
+    from .properties import trace_main_branches
+    keys = [(int(a), int(g)) for a, g in keys]
+    if not keys:
+        return {}
+    lo = min(a for a, _ in keys)
+
+    def _cols(s):
+        p = sb.get_caesar_file(s)
+        n = 0
+        if os.path.exists(p):
+            with h5py.File(p, "r") as f:
+                n = int(f["galaxy_data/GroupID"].shape[0]) if "galaxy_data/GroupID" in f else (
+                    int(f["galaxy_data/dicts/masses.stellar"].shape[0]) if "galaxy_data/dicts/masses.stellar" in f else 0)
+        return {"_n": np.zeros(n)}, np.nan
+
+    with h5py.File(sb.get_caesar_file(int(z0snap)), "r") as f:
+        n0 = int(f["galaxy_data/dicts/masses.stellar"].shape[0])
+    T = trace_main_branches({int(z0snap): np.arange(n0)}, int(z0snap), lo, _cols,
+                            lambda s: main_progenitor_steps(sb, s, links=links), verbose=verbose, keep_index=True)
+    br = T[int(z0snap)]
+    row = {int(s): i for i, s in enumerate(br["snaps"])}
+    out = {}
+    for a, g in keys:
+        if a not in row:
+            out[(a, g)] = None
+            continue
+        idx = br["data"]["cat_idx"][row[a]]
+        hit = np.flatnonzero(np.isfinite(idx) & (idx == g))
+        out[(a, g)] = int(br["ids"][hit[0]]) if len(hit) else None      # ids are sorted: the lowest index first
+    return out
+
+
+def _z_of_t(t, tt, zz):
+    if not np.isfinite(t):
+        return np.nan
+    ok = np.isfinite(tt) & np.isfinite(zz)
+    if ok.sum() >= 2 and tt[ok].min() <= t <= tt[ok].max():
+        o = np.argsort(tt[ok])
+        return float(np.interp(t, tt[ok][o], zz[ok][o]))
+    from astropy.cosmology import Planck15, z_at_value
+    import astropy.units as u
+    return float(z_at_value(Planck15.age, max(t, 0.05) * u.Gyr, zmax=30.0))
+
+
+def formation_redshifts(F, R, age_col="age_anc"):
+    """Per row of ``F`` -> DataFrame ``zform_first`` (the chain's first snapshot), ``zform_age`` (the redshift of
+    t_anchor - the mass-weighted age ``age_col``), ``zform_half`` (the branch first at half its last M*), same index."""
+    import pandas as pd
+    out = []
+    for _, r in F.iterrows():
+        s, o = _series(R, r["ridx"])
+        tt, zz = np.asarray(s["t"], float)[o], np.asarray(s["z"], float)[o]
+        zf = float(zz[np.isfinite(zz)][0]) if np.isfinite(zz).any() else np.nan
+        age = float(r.get(age_col, np.nan))
+        za = _z_of_t(float(r["t_anchor"]) - age, tt, zz) if np.isfinite(age) else np.nan
+        zh = np.nan
+        if "lms" in s:
+            lm = np.asarray(s["lms"], float)[o]
+            if np.isfinite(lm).sum() >= 2 and np.isfinite(lm[-1]):
+                half = lm[-1] - np.log10(2.0)
+                hit = np.flatnonzero(np.isfinite(lm) & (lm >= half))
+                if len(hit):
+                    i = int(hit[0])
+                    th = (tt[i] if i == 0 or not np.isfinite(lm[i - 1]) else
+                          float(np.interp(half, [lm[i - 1], lm[i]], [tt[i - 1], tt[i]])))
+                    zh = _z_of_t(th, tt, zz)
+        out.append(dict(zform_first=zf, zform_age=za, zform_half=zh))
+    return pd.DataFrame(out, index=F.index)
+
+
+# ── optional pickers ─────────────────────────────────────────────────────────────────────────────
+
+def windows(df, verbose=True, **ranges):
+    """Rows of ``df`` inside every window ``col=(lo, hi)`` (None = no bound; a missing value fails a window) ->
+    ``(the rows, [(col, rows it removed)])``."""
+    keep, tolls = np.ones(len(df), bool), []
+    for c, rng in ranges.items():
+        if rng is None or all(v is None for v in rng):
+            continue
+        v = df[c].to_numpy(float)
+        m = np.isfinite(v)
+        if rng[0] is not None:
+            m &= v >= float(rng[0])
+        if rng[1] is not None:
+            m &= v <= float(rng[1])
+        tolls.append((c, int((keep & ~m).sum())))
+        keep &= m
+    if verbose:
+        print(f"  windows: {len(df)} -> {int(keep.sum())}" + "".join(f";  {c}: -{n}" for c, n in tolls if n))
+    return df[keep], tolls
+
+
+def _live(E, key):
+    """The (snap, gx) a galaxy's columns draw."""
+    d = E[(E["snap"] == key[0]) & (E["gal_id"] == key[1]) & (E["gx"] >= 0)]
+    return set(zip(d["esnap"].astype(int), d["gx"].astype(int)))
+
+
+def distinct_rows(keys, E):
+    """``keys`` with every galaxy whose columns share a (snapshot, index) with one already kept dropped (the same
+    object twice under two anchors), in order -> (kept, dropped)."""
+    kept, used, drop = [], set(), []
+    for k in keys:
+        lv = _live(E, k)
+        if lv & used:
+            drop.append(k)
+            continue
+        kept.append(k)
+        used |= lv
+    return kept, drop
+
+
+def pick_pairs(A, B, E, n=2, skip=0, cols=("lms", "age", "z"), tol=(0.25, 0.75, 0.15)):
+    """Part 8's "pairs" order: every (A row, B row) pair ranked by ``sum |d col| / tol`` (None tol = the axis is
+    not used) at the observation, the ``n`` tightest taken (after ``skip``), no galaxy twice and no two drawn
+    galaxies sharing a (snapshot, index) of their columns (``E`` = :func:`gallery_epochs`). ``A`` / ``B`` need
+    ``snap``, ``gal_id`` and ``cols`` -> DataFrame ``a_snap, a_gal, b_snap, b_gal, dist, d_<col>, inside``."""
+    import pandas as pd
+    D = np.zeros((len(A), len(B)))
+    for c, t in zip(cols, tol):
+        if t:
+            D = D + np.abs(A[c].to_numpy(float)[:, None] - B[c].to_numpy(float)[None, :]) / float(t)
+    D = np.where(np.isfinite(D), D, np.inf)
+    ka = list(zip(A["snap"].astype(int), A["gal_id"].astype(int)))
+    kb = list(zip(B["snap"].astype(int), B["gal_id"].astype(int)))
+    rows, ua, ub, live = [], set(), set(), set()
+    for f in np.argsort(D, axis=None):
+        if len(rows) >= n + skip or not np.isfinite(D.flat[f]):
+            break
+        i, j = np.unravel_index(f, D.shape)
+        if ka[i] in ua or kb[j] in ub:
+            continue
+        la, lb = _live(E, ka[i]), _live(E, kb[j])
+        if (la & lb) or (la & live) or (lb & live):
+            continue
+        ua.add(ka[i]); ub.add(kb[j]); live |= la | lb
+        d = {f"d_{c}": float(B[c].iloc[j]) - float(A[c].iloc[i]) for c in cols}
+        rows.append(dict(a_snap=ka[i][0], a_gal=ka[i][1], b_snap=kb[j][0], b_gal=kb[j][1], dist=float(D[i, j]), **d,
+                         inside=all((not t) or abs(d[f"d_{c}"]) <= t for c, t in zip(cols, tol))))
+    return pd.DataFrame(rows[skip:])
+
+
+def cutout_path(reduced_dir, snap, gx, prefix="m25n512"):
+    """The reduced cutout of (snap, gx): ``<dir>/snap_NNN/<prefix>_snapNNN_galGGGGGG.h5`` (= ReducedRender.epoch_path,
+    without importing the renderer)."""
+    import os
+    return os.path.join(str(reduced_dir), "snap_%03d" % int(snap), "%s_snap%03d_gal%06d.h5" % (prefix, int(snap), int(gx)))
+
+
+def cutout_plan(E, path, reduced_dir, prefix, sim, stages=("z0",), rmax_kpc=100.0, note=""):
+    """Write the reduced-particle plan (``build_reduced_particles_job.py`` format) for every (esnap, gx) of ``E`` at
+    ``stages`` whose cutout is not on disk -> the list of them (nothing written when none is missing)."""
+    import os
+    import h5py
+    want = sorted({(int(s), int(g)) for s, g, st in zip(E["esnap"], E["gx"], E["stage"]) if st in stages and g >= 0})
+    miss = [sg for sg in want if not os.path.exists(cutout_path(reduced_dir, *sg, prefix))]
+    if miss:
+        with h5py.File(path, "w") as f:
+            f.attrs["sim_name"] = sim
+            f.attrs["note"] = note or f"gallery cutouts of {'/'.join(stages)}"
+            f.attrs["rmax_kpc"] = float(rmax_kpc)
+            f.create_dataset("entry_snap", data=np.array([s for s, _ in miss], np.int32))
+            f.create_dataset("entry_gx", data=np.array([g for _, g in miss], np.int64))
+    return miss

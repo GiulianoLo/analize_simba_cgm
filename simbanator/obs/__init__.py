@@ -193,3 +193,77 @@ def mahalanobis_d2(X, mean, inv_cov):
     """Squared Mahalanobis distance of every row of ``X`` to a cloud (:func:`mahalanobis_cloud`)."""
     d = np.asarray(X, float) - mean
     return np.einsum("ij,jk,ik->i", d, inv_cov, d)
+
+
+# ── View V7: the observed quiescent galaxies of the ISM grid (paper_ism_prediction_boxes Part 2) ──
+
+UMEHATA25 = dict(name="ADF22-QG1", ref="Umehata+25", z=3.0922, logM=11.11, re_kpc=1.01, av=0.5, logage=8.79, logMH2=10.26,
+                 logMd_ul=8.02, ssfr_ul=1.8e-12)
+"""ADF22-QG1 (Umehata+25): FAST++ values, the dust mass and the sSFR upper limits."""
+
+ISM_OBS_EDGE = "#3b0f2a"
+
+
+def ism_observations(re_kind="maj", controls=True, umehata=UMEHATA25, paths=None, verbose=True):
+    """The observed points of the ISM grid -> DataFrame, one row per galaxy: ``sample, id, z, av, logM, re_kpc, sig_e,
+    age`` [Gyr], ``ssfr``, ``fdust``, ``fh2`` (alpha_CO masses incl. He over M*) with ``<q>_censor`` = det / ul / none,
+    and the drawing columns ``marker, size, edge``.
+
+    ALMA-C11 QGs (fiducial CIGALE; ``controls`` adds the six controls, small circles), Spilker+18 LEGA-C passive
+    galaxies (CO only; LEGA-C structure from the literature table) and ADF22-QG1 (``umehata``). ``re_kind``: "maj" =
+    semi-major (van der Wel+14) | "circ" = circularised. ``paths``: overrides of ``gas_dust`` / ``struct`` / ``lit`` /
+    ``spilker`` (data files)."""
+    import pandas as pd
+    from ..io.paths import data_file
+    p = dict(gas_dust=data_file("almac11/almac11_gas_dust.csv"), struct=data_file("almac11/age_sersic_sigma.csv"),
+             lit=data_file("literature/av_re_literature.csv"), spilker=data_file("literature/spilker18_legac.csv"))
+    p.update(paths or {})
+    sig = lambda m, r: 0.5 * m / (np.pi * r ** 2) if (np.isfinite(m) and np.isfinite(r) and r > 0) else np.nan
+    tf = lambda v: str(v).strip().lower() in ("true", "1")
+    out = []
+    gd = pd.read_csv(p["gas_dust"]).set_index("id")
+    st = pd.read_csv(p["struct"]).set_index("id")
+    for sid, r in gd.iterrows():
+        if sid not in st.index:
+            if verbose:
+                print(f"  ALMA-C11 {sid}: no structure row -> skipped")
+            continue
+        s = st.loc[sid]
+        re_ = float(s["re_kpc"]) if re_kind == "maj" else float(
+            s["re_cosmosweb_kpc"] if np.isfinite(s["re_cosmosweb_kpc"]) else s["re_acs_kpc"])
+        ctrl = str(sid).startswith("ctrl")
+        if ctrl and not controls:
+            continue
+        M = 10 ** float(r["logMstar"])
+        out.append(dict(sample="ALMA-C11 controls" if ctrl else "ALMA-C11", id=sid, z=float(r["z"]),
+                        av=float(r["AV_" + str(r["fid_run"]).strip()]), logM=float(r["logMstar"]), re_kpc=re_,
+                        sig_e=float(sig(M, re_)), age=10 ** float(r["logage"]) / 1e9, ssfr=float(r["SFR"]) / M,
+                        ssfr_censor="det", fdust=10 ** float(r["log_fdust"]),
+                        fdust_censor="ul" if tf(r["dust_ul"]) else "det", fh2=10 ** float(r["logMH2"]) / M,
+                        fh2_censor="ul" if tf(r["co_ul"]) else "det", marker="o", size=42 if ctrl else 120,
+                        edge="0.35" if ctrl else ISM_OBS_EDGE))
+    lit = pd.read_csv(p["lit"])
+    lit["re_use"] = lit["re_5000_kpc"] if re_kind == "maj" else lit["re_5000_kpc"] * np.sqrt(lit["q"].clip(lower=0.05))
+    lit["sig_e"] = [sig(10 ** m, r) for m, r in zip(lit["logM"].to_numpy(float), lit["re_use"].to_numpy(float))]
+    lit["ssfr"] = np.where(lit["logssfr"] > -50, 10 ** lit["logssfr"].to_numpy(float), 0.0)
+    lit["age"] = 10 ** lit["logage_fit"].to_numpy(float)
+    legac = lit[lit["sample"] == "LEGA-C"].drop_duplicates("id").set_index("id")
+    for _, r in pd.read_csv(p["spilker"]).iterrows():
+        lid = int(str(r["galaxy"]).replace("LEGA-C", "").strip())
+        if lid not in legac.index:
+            if verbose:
+                print(f"  Spilker+18 {r['galaxy']}: not in the LEGA-C literature rows -> skipped")
+            continue
+        L = legac.loc[lid]
+        out.append(dict(sample="Spilker+18", id=f"LEGA-C {lid}", z=float(L["z"]), av=float(L["av"]), logM=float(L["logM"]),
+                        re_kpc=float(L["re_use"]), sig_e=float(L["sig_e"]), age=float(L["age"]), ssfr=float(L["ssfr"]),
+                        ssfr_censor="det", fdust=np.nan, fdust_censor="none",
+                        fh2=10 ** float(r["logMH2_h"]) / 10 ** float(L["logM"]), fh2_censor="det", marker="D", size=64,
+                        edge="0.2"))
+    if umehata:
+        U = umehata
+        out.append(dict(sample=f"{U['name']} ({U['ref']})", id=U["name"], z=U["z"], av=U["av"], logM=U["logM"],
+                        re_kpc=U["re_kpc"], sig_e=float(sig(10 ** U["logM"], U["re_kpc"])), age=10 ** U["logage"] / 1e9,
+                        ssfr=U["ssfr_ul"], ssfr_censor="ul", fdust=10 ** (U["logMd_ul"] - U["logM"]), fdust_censor="ul",
+                        fh2=10 ** (U["logMH2"] - U["logM"]), fh2_censor="det", marker="*", size=300, edge="k"))
+    return pd.DataFrame(out)

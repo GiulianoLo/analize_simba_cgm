@@ -115,6 +115,8 @@ def test_anchor_histories_on_starid_links(run, tmp_path):
     np.testing.assert_array_equal(st["data"]["mstar"][:, 0], [145, 130, 100, 100])     # AB+C -> A+B -> A -> A
     np.testing.assert_array_equal(st["data"]["mstar"][:, 1], [37, 37, 40, np.nan])     # D, born at 100
     assert set(absent) >= {"sfr", "mbh"} and np.isnan(st["data"]["sfr"]).all()
+    np.testing.assert_array_equal(st["data"]["cat_idx"][:3, 1], st["data"]["cat_idx"][:3, 1].round())  # the chain's own index
+    assert np.isnan(st["data"]["cat_idx"][3, 1]) and np.isfinite(st["data"]["cat_idx"][:, 0]).all()
     out = tmp_path / "hist.hdf5"
     PR.write_anchor_histories(out, state)
     with h5py.File(out, "r") as f:

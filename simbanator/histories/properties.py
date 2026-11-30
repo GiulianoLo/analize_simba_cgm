@@ -631,7 +631,8 @@ def time_derivative(arr, t):
     return d[inv]
 
 
-def trace_main_branches(anchors, snap_max, snap_min, read_columns, main_progenitors, end_snap=None, verbose=True):
+def trace_main_branches(anchors, snap_max, snap_min, read_columns, main_progenitors, end_snap=None, verbose=True,
+                        keep_index=False):
     """Follow the main branch of every anchor galaxy back through the snapshots, reading each catalogue once.
 
     Parameters
@@ -644,6 +645,8 @@ def trace_main_branches(anchors, snap_max, snap_min, read_columns, main_progenit
         ``skips = {galaxy at snap: (k, index at snap - k)}`` (:func:`.links.main_progenitor_steps`): that
         galaxy's branch continues at ``snap - k`` (the rows in between are NaN; k = -1 ends it).
     end_snap : optional ``{anchor_snap: last snapshot to keep}`` (the chain stops there).
+    keep_index : also return ``data["cat_idx"]``, the catalogue index the chain sits on at each row
+        (NaN where it has ended or skips a snapshot), so any later column can be read on the same chain.
 
     Returns ``{anchor_snap: dict(ids, snaps, z, data={name: (n_snap, n_gal)})}`` with the rows
     ordered from the anchor backwards; a broken chain is NaN from there on.
@@ -663,6 +666,8 @@ def trace_main_branches(anchors, snap_max, snap_min, read_columns, main_progenit
                 ids = np.sort(np.asarray(ids, np.int64))
                 state[a] = dict(ids=ids, idx=ids.astype(float), at=np.full(len(ids), s, np.int64),
                                 snaps=[], z=[], data={k: [] for k in cols})
+                if keep_index:
+                    state[a]["data"]["cat_idx"] = []
             st = state.get(a)
             if st is None or s < end_snap.get(a, snap_min):
                 continue
@@ -671,7 +676,9 @@ def trace_main_branches(anchors, snap_max, snap_min, read_columns, main_progenit
             ii = idx[ok].astype(int)
             for k in st["data"]:
                 arr = np.full(len(idx), np.nan)
-                if k in cols:
+                if k == "cat_idx":
+                    arr[ok] = ii
+                elif k in cols:
                     arr[ok] = np.asarray(cols[k], float)[ii]
                 st["data"][k].append(arr)
             st["snaps"].append(s); st["z"].append(z)
@@ -702,8 +709,16 @@ ANCHOR_HISTORY_COLUMNS = {
     "mstar": "galaxy_data/dicts/masses.stellar", "sfr": "galaxy_data/sfr", "mgas": "galaxy_data/dicts/masses.gas",
     "mbh": "galaxy_data/dicts/masses.bh", "fedd": "galaxy_data/bh_fedd", "mdust": "galaxy_data/dicts/masses.dust",
     "mh2": "galaxy_data/dicts/masses.H2", "zgas": "galaxy_data/dicts/metallicities.mass_weighted",
-    "age": "galaxy_data/dicts/ages.mass_weighted"}
-"""History column -> caesar dataset (Part 6a's HIST_COLS)."""
+    "age": "galaxy_data/dicts/ages.mass_weighted",
+    # the kinematics and sizes ON THE SAME CHAIN (view V1, 2026-11-30): before, a separate sidecar
+    # (agn_states_kin_histories) walked caesar progen on its own and was joined by (snap, anchor id)
+    "kappa_gas": "galaxy_data/dicts/rotation.gas_kappa_rot", "kappa_star": "galaxy_data/dicts/rotation.stellar_kappa_rot",
+    "r_gas": "galaxy_data/dicts/radii.gas_half_mass", "r_star": "galaxy_data/dicts/radii.stellar_half_mass",
+    "mhi": "galaxy_data/dicts/masses.HI", "ngas": "galaxy_data/ngas", "nstar": "galaxy_data/nstar"}
+"""History column -> caesar dataset (Part 6a's HIST_COLS + the kinematic sidecar's columns)."""
+
+COMOVING_UNITS = ("kpccm",)
+"""Dataset ``unit`` attributes that are comoving: :func:`read_history_columns` returns them physical (x a)."""
 
 ANCHOR_END_SNAP = {134: 36, 125: 31, 116: 27, 110: 24, 105: 22, 100: 20, 95: 17, 90: 15, 83: 12, 78: 10}
 """The shared anchor ladder -> the last snapshot tracked (m25 TRACK_AGE_FRAC = 0.09)."""
@@ -713,7 +728,8 @@ def read_history_columns(cat_path, columns=None):
     """One catalogue -> (``{column: array over its galaxies}``, redshift, missing columns).
 
     A dataset the catalogue lacks (no BH yet at early snapshots) is NaN; an empty catalogue gives
-    zero-length columns and ``["(no galaxies)"]`` as missing.
+    zero-length columns and ``["(no galaxies)"]`` as missing. A comoving length (``unit`` in
+    :data:`COMOVING_UNITS`, caesar's radii are ``kpccm``) is returned in physical units.
     """
     columns = columns or ANCHOR_HISTORY_COLUMNS
     with h5py.File(cat_path, "r") as f:
@@ -721,6 +737,10 @@ def read_history_columns(cat_path, columns=None):
         n = f[ms].shape[0] if ms in f else 0
         cols = {k: (f[p][:].astype(float) if p in f else np.full(n, np.nan)) for k, p in columns.items()}
         z = float(f["simulation_attributes"].attrs["redshift"])
+        for k, p in columns.items():
+            u = f[p].attrs.get("unit", "") if p in f else ""
+            if (u.decode() if isinstance(u, bytes) else str(u)) in COMOVING_UNITS:
+                cols[k] = cols[k] / (1.0 + z)
         miss = [k for k, p in columns.items() if p not in f] if n else ["(no galaxies)"]
     return cols, z, miss
 
@@ -765,7 +785,7 @@ def anchor_histories(sb, anchors, end_snap=None, columns=None, links=None, verbo
     # the last snapshot walked needs no links further back (and a run's first pair has none)
     prog = lambda s: None if s <= lo else main_progenitor_steps(sb, s, links=links)
     state = trace_main_branches({int(a): np.asarray(v, np.int64) for a, v in anchors.items()}, hi, lo, _read, prog,
-                                end_snap=end_snap, verbose=verbose)
+                                end_snap=end_snap, verbose=verbose, keep_index=True)
     for a, st in state.items():
         st.update(end_snap=end_snap[a], end_snap_requested=requested[a], tree_links=links)
     return state, absent

@@ -202,7 +202,10 @@ PRODUCTS = {
         producer="build_anchor_histories_job.py (submit_anchor_histories.sh; also runs locally)",
         depends_on=("ism_prediction_catalogue", "starid_links"), params=("tree_links",),
         note="G4: replaces ism_prediction_histories (same layout, one group snapNNN per anchor); main branches "
-             "on the star-ID links; default sample = the m25 quenched rule on the catalogue cache"),
+             "on the star-ID links; default sample = the m25 quenched rule on the catalogue cache. Since V1 "
+             "(2026-11-30) it also carries the kinematics / sizes on the same chain (kappa_gas, kappa_star, "
+             "r_gas, r_star [physical kpc], mhi, ngas, nstar) and cat_idx (the catalogue index of the chain); "
+             "files built before that lack them -> histories.branch_pass reports NaN kinematics"),
     "branch_continuity": dict(
         path="box_resolution/histories/continuity_{box}_{links}_chains.csv",
         producer="check_branch_continuity_job.py (submit_branch_continuity.sh; also runs locally)",
@@ -228,7 +231,8 @@ PRODUCTS = {
     "agn_states_kin_histories": dict(
         path="box_resolution/agn_states/agn_states_kin_histories_{box}.hdf5",
         producer="agn_states_dusty_vs_pure Part 36 (kinematic sidecar)",
-        depends_on=("ism_prediction_agn_classes",), params=("frame",)),
+        depends_on=("ism_prediction_agn_classes",), params=("frame",),
+        stale=f"{_G1}; superseded by the kinematic columns of anchor_histories (view V1, the same chain)"),
     "kappa_m25_branch_ids": dict(
         path="box_resolution/kappa_selection/kappa_m25_branch_ids.csv",
         producer="dusty_qgs_kappa_selection Part 9",

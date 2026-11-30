@@ -7,6 +7,9 @@
 - ``sfh``         star-formation histories: smoothing, archaeological / region SFHs, delayed-bq fits
 - ``sfh_fsps``    FSPS-based SFH recovery (needs yt + fsps; import it explicitly)
 - ``events``      quenching events (SFT / QT), THE critical points (critical_points / events_table) and clocks
+- ``branches``    view V1: the branch pass (event reads, raw series, window statistics, event-clock tracks)
+- ``division``    view V2: the division picture's numbers (fan, axis profile, event points, walked planes)
+- ``gallery``     view V4: a gallery's epochs (each chosen galaxy's (snap, index) per column, z = 0 descendants, pickers)
 """
 from .trees import (caesar_read_progen, read_progen, progen_tree_file, main_progenitors, main_descendants,
                     load_anchor_history, progenitor_index_matrix, align_by_ids)
@@ -25,6 +28,12 @@ from .sfh import (smooth_resample_sfh, recent_sfr, sfr_delayed_bq, fit_delayed_b
 from .events import (find_quenching_times, load_quenching_events, ssfr_track, quench_event, quench_records,
                      track_start, first_downward_crossing, values_at_rows, ratio_at_rows, regrid, log_track,
                      aligned_stack, binned_event_profile, EVENTS, critical_points, dedup_branches, events_table)
+from .branches import (BRANCH_QUANTITIES, BRANCH_DEFAULTS, TRACKED, EPOCHS, derived_quantities, branch_pass,
+                       read_at, window_stats, tracks, clock_grid)
+from .division import (V2_QUANTITIES, V2_DEFAULTS, TQT_EDGES, split_groups, boot_point, division_fan, axis_profile,
+                       event_points, plane_walk, rejuvenation_walk, division_summary)
+from .gallery import (GALLERY_STAGES, gallery_epochs, z0_descendants, formation_redshifts, windows, pick_pairs,
+                      distinct_rows, cutout_path, cutout_plan)
 
 __all__ = [
     "caesar_read_progen", "read_progen", "progen_tree_file", "main_progenitors", "main_descendants",
@@ -44,4 +53,10 @@ __all__ = [
     "find_quenching_times", "load_quenching_events", "ssfr_track", "quench_event", "quench_records",
     "track_start", "first_downward_crossing", "values_at_rows", "ratio_at_rows", "regrid", "log_track",
     "aligned_stack", "binned_event_profile", "EVENTS", "critical_points", "dedup_branches", "events_table",
+    "BRANCH_QUANTITIES", "BRANCH_DEFAULTS", "TRACKED", "EPOCHS", "derived_quantities", "branch_pass",
+    "read_at", "window_stats", "tracks", "clock_grid",
+    "V2_QUANTITIES", "V2_DEFAULTS", "TQT_EDGES", "split_groups", "boot_point", "division_fan", "axis_profile",
+    "event_points", "plane_walk", "rejuvenation_walk", "division_summary",
+    "GALLERY_STAGES", "gallery_epochs", "z0_descendants", "formation_redshifts", "windows", "pick_pairs",
+    "distinct_rows", "cutout_path", "cutout_plan",
 ]

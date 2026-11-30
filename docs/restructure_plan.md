@@ -252,6 +252,115 @@ notebook sections, copied functions, tests, legacy files, gaps and stale product
   <box>` for cis25 / cis50 / cis100 / cis50nox, then the default (`starid`) build and the starid-vs-progen diff.
 - Next: the G4 checks above, then the views.
 
+### Views (step 7) — progress 2026-11-30 (branch omega-feasibility, uncommitted, not deployed)
+
+- H1 (anchor progenitor tables + histories) = G4, done: `anchor_histories` + `critical_points` are the producers.
+- V1 (sample, census, branch pass; canonical starburst_vs_aging Part 1) DONE in the library, no new product:
+  `selection.anchor_sample` (Part 0's QM: the quenched rule + mass / z / age cuts, anchor columns, the dust
+  label `pop`), `histories.branch_pass(box, sample)` -> (F, R) reading `anchor_histories` + `critical_points`
+  (events never recomputed), `histories.window_stats` (the P1_WIN / P1_WOFF window + C, computed on request
+  instead of baked in), `histories.tracks` (any quantity on any event clock; replaces the T[q][clock] stacks),
+  `particles.kinematics.kappa_significance` (the isotropic null). The members kap:P1 / kap:P3 / agn:P1 read the
+  same functions (kap:P3's ldtm is the same budget, clipped at the floor there).
+- The kinematics now live IN the anchor histories (`ANCHOR_HISTORY_COLUMNS` + kappa_gas / kappa_star / r_gas /
+  r_star / mhi / ngas / nstar, radii converted to physical kpc; `cat_idx` = the chain's catalogue index), so they
+  sit on the same star-ID chain. The old sidecar `agn_states_kin_histories` walked caesar progen by itself and was
+  joined by (snap, anchor id): flagged stale. -> REBUILD anchor_histories for all four boxes (they are stale
+  anyway: built on plain starid, the default is now starid_skip), then critical_points.
+- Checked against the cluster's `burst_aging/ba_galaxies.csv` (Part 1 run of 2026-10-12) on cis25 + cis50, with
+  the old histories + sidecar merged the way Part 1 joined them and its SFT / QT from `ism_prediction_agn_classes`:
+  same 154 / 481 branches, 225 of 226 columns identical (rtol 1e-9, NaN = NaN); only `gid` of branches with an
+  unmatchable fingerprint differs by name (library `box:snap:gal_id`, notebook `box:row<i>`), `uniq` identical.
+  Harness: scratchpad v1/harness.py (not durable). Tests: tests/test_branches.py (160 pass).
+- Deviation from Part 1: no P1_FALLBACK (Sigma_H2 never silently becomes f_H2; NaN + a printed warning instead).
+- REBUILT 2026-11-30 on the cluster (staging_g4 = local V1 library; old files in
+  output/box_resolution/histories/pre_v1_2026-11-30/): anchor_histories for the 4 boxes (cis25 / cis100 on
+  starid_skip, cis50 / cis50nox on progen; kinematic columns present everywhere, only mbh / fedd absent at
+  early snapshots as before), then critical_points (broken chains: cis25 0 (was 6 on progen), cis100 7, cis50 3,
+  cis50nox 5). Checks: cis50 kappa / R50 / N_gas equal the old sidecar on 429,268 / 429,268 cells (the
+  comoving -> physical conversion is right); cis25 on 94 % (the rest = chains the star-ID links re-route).
+  branch_pass on the new products vs the Oct-12 Part 1: cis25 162 branches (154 before, all 154 still there),
+  cis50 481 / 481; lfd_anc identical everywhere; every lsig_h2 / kappa_gas difference at the SFT is a row whose
+  t_SFT moved under D1 (median 1-2 Myr) and is therefore read at the neighbouring snapshot.
+
+- V2 (the division picture; canonical dusty_qgs_kappa_selection Part 6, agn:P22 merged, agn:P33 deleted) DONE
+  2026-11-30 in the library, no new product: `histories.division` (split_groups / division_fan / axis_profile /
+  event_points / plane_walk / rejuvenation_walk / division_summary, `V2_QUANTITIES` = TRACKED + lsig_dust +
+  lsig_sfr, both new in `derived_quantities`) + `plotting.division.view_division(runs, label, axis=, cut=, by=)`
+  (Fig 1 per box, Figs 2-3 per box in `detail`, paper style, numbers printed). User decisions 2026-11-30: Figs 2-3
+  on the branch pass in EVERY box (galaxy-wide Sigma inside R50_gas, kz walked through the events; the 3 kpc core
+  versions of the stale KS-track products go to V3), and the axis panel takes label + axis + by.
+  Checked locally on the rebuilt cis25 / cis50 products vs the cluster's Part 6 (Sep 9) per-galaxy CSV: label,
+  kz_cat and the anchor dust (ldh2 + log 1.36 = Part 6's dh2) identical on 100 % of the common galaxies; gap
+  cis50 +1.83 dex (Part 6 +1.88), cis25 +1.59 (+1.70); rho(kz, dust) +0.19 / +0.31 (+0.21 / +0.33).
+  FINDING: Part 6's own de-duplication (fingerprint to 5 decimals) kept 79 duplicate cis50 chains (451 vs 372
+  galaxies; all 109 V1 merges are the same catalogue chain at every common snapshot): V1's dedup_branches is right.
+  Deviations listed in the `histories.division` docstring. Tests: tests/test_division.py (169 pass).
+  Not deployed; the notebook still draws its own Part 6 (step 7 replaces the cell).
+
+- V3 (a division in the resolved products; canonical dusty_qgs_kappa_selection Part 7, agn:P23 merged) DONE
+  2026-11-30 in the library, no new product: `particles.resolved` (annulus_table, radial_profiles, beam_match = the
+  two-tier ALMA-C11 rule, ks_table with the core `lsig_dust`, ks_walk, ks_tail, ks_offsets, burst_contrast on V1's
+  F/R) + `plotting.resolved.view_resolved(labels, label, box=, F=, R=)` ((A) radial anatomy, (B) K-S plane, (C)
+  printed). The label is a TABLE keyed on (anchor snap, gal_id) - label the quenched anchors only (the view warns
+  when a labelled galaxy is also an SF control).
+  Checked locally on the cluster's cis25 products vs Part 7's Sep-9 CSV (kz_cat > 5, ROT_MASS off, every quenched
+  anchor of powderday_selection): SF controls + rotating side identical on 100 % of the profile cells; the K-S
+  walk, the unresolved fractions and the offsets identical except 'end' of the non-rotating side (187 vs 185);
+  tail 9 = 9. The only difference: 4 non-rotating anchors ((134,70), (100,11), (100,33), (78,32)) had no event
+  under the old finder, so Part 6's chains skipped them; under G3 they have an SFT and V3 labels them (dropping
+  them gives 100 % identical profiles). Tests: tests/test_resolved.py (173 pass).
+  Open: the resolved products are the m25 notebook's (powderday_selection, flagged D1/D2; the K-S stages are
+  ks_track_epochs' own epochs, D1), so a rebuild of the K-S measurements at the G3 critical points changes the
+  stage times, not the view. tau_q per side in (C) now reads the G3 events (rotating 0.19, non-rotating 0.06 Gyr).
+
+- V4 (the gallery; canonical starburst_vs_aging Part 8, kap:P8 / agn:P24 merged) DONE 2026-11-30 in the library, no
+  new product, GENERIC (the caller picks the rows): `histories.gallery` (gallery_epochs on V1's F/R - the chain's
+  own snapshots and `cat_idx`, now carried in R by branch_pass; z0_descendants on the default links through
+  trace_main_branches; formation_redshifts; optional pickers windows / pick_pairs (Part 8's "pairs") /
+  distinct_rows; cutout_plan for the missing cutouts) + `plotting.gallery.view_gallery(rows, epochs, reduced_dir,
+  **P8 knobs)` (composite + maps grids, singles + tables). Not ported: the "median" / "random" / "res"+P8_MATCH
+  orders (a sort the caller does).
+  Checked locally: the 4 galaxies of the Oct-12 Part 8 gallery get the SAME (snap, gx) at all 20 critical-point
+  panels on the star-ID chains + G3 events; zform_age / zform_half identical; zform_first differs for 2 (it is
+  the first snapshot of the chain, so bounded by ANCHOR_END_SNAP). Rendering checked only with a stub renderer (no
+  sphviewer locally): layout, soft empty panel, singles, tables. Real renders + z0_descendants on star-ID links:
+  cluster (not yet run). Tests: tests/test_gallery.py (177 pass).
+
+- V5 (the m25 close-up; canonical starburst_vs_aging Part 7, kap:P5 / agn:P13 / nox:P7 merged) DONE 2026-11-30 in
+  the library, no new product: (A) `particles.resolved.zone_stages` (per galaxy x critical point x core / outskirt
+  zone; the table V6 will reuse) + `stage_sequences` + `almac11_bands`, drawn by `plotting.resolved.view_sequences`;
+  (B) + (C) are V3's `view_resolved` (new options galaxy_tracks / faint / regions, + `ks_regions`);
+  `view_closeup(labels, label, box)` = both with Part 7's settings. Walk arrows are now clipped to the axes (V3 too).
+  Checked locally on the cluster's cis25 products with the Oct-12 peel labels (ba_peel_members.csv; 12 dusty / 8
+  dust-poor are in the K-S tracks), against Part 7's OWN code exec'd on the same inputs: (A) 120 / 120 cells
+  identical (medians and bands), (B) 72 / 72 cells identical in N and median (bands differ, up to 0.22 dex: Part 7
+  drew one shared bootstrap stream), (C) the track medians and the end-region counts identical. Deviation: V3's
+  stage markers (SFT square, QT diamond) instead of Part 7's (triangle, square). Tests: 178 pass.
+
+- V6 (critical-point sequences as a grid; canonical paper_figures Part 5, nox:P8 / pxr:P4 merged) DONE 2026-11-30 in
+  the library, no new product, on V5's `zone_stages` (now carries `t_gyr`, the event time): `particles.resolved`
+  sequence_grid / interval_changes / kappa_age_tracks + `plotting.sequences.view_sequence_grid(K, lines, columns)`.
+  D4: lines and columns are ANY two label maps (Part 5 drew the rejected AGN coupling classes x anchor-A_V terciles,
+  per mass sample; the mass samples are now the caller's filter). Checked locally against the cluster's Aug-29 CSVs
+  (paper_m25_pt: paper_kappa_sequence / _intervals / _vs_age) with the pt classes of ks_galaxies + A_V terciles:
+  1080 / 1080, 432 / 432, 360 / 360 cells identical (medians AND bands); the only difference: frac_negative is now
+  computed for the Delta t / t_cosmic rows (Part 5 wrote NaN). Figures paper-style (captions printed); figure B
+  no longer shares x between the stage rows and the interval row (fixed a cut-off 'end' point), the Delta t row and
+  figure C share y per row. Tests: 179 pass.
+
+- V7 (the ISM grid; canonical paper_ism_prediction_boxes Part 2, nox:P10 / pfig:P6 / pxr:P5b merged) DONE 2026-11-30
+  in the library, no new product: `selection.ism_columns` (Part 1's derive without the rejected jet proxy),
+  `obs.ism_observations` (ALMA-C11 + controls, Spilker+18 LEGA-C, ADF22-QG1) and
+  `plotting.ism_grid.view_ism_grid(groups, refs, obs, grid=, gas_row=, points_max=)`: any groups (boxes, classes,
+  sides), references with their own binning, figure G = a one-panel grid; pxr 5b's small groups as points kept.
+  Checked locally on the Aug-30 catalogue cache + the m25 pt selection against the cluster's Sep-2
+  paper_ism_prediction_boxes.csv: 108 / 108 box-track points, 24 / 24 m25-reference points (medians AND bands,
+  once the catalogue is sorted by box/snap/gal_id as Part 1 does - the row order sets the bootstrap draws), 179 /
+  179 obs - track offsets identical. Deviation: the reference rows' n_gal is the bin count (Part 2 wrote the group
+  size there). Not ported: paper_figures Part 6's model assembly (the m25 CIGALE / particle-aperture rows): that
+  frame is the caller's (step 7). Tests: 181 pass.
+
 ## Step 6: the divisions project
 
 - D4: `projects/divisions/` defines named schemes (X-ray injection, AGN activation, ...; the

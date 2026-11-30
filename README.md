@@ -106,7 +106,9 @@ simbanator/
 │   │                     #   trace_main_branches (one pass over the snapshots, each catalogue read once),
 │   │                     #   G4 anchor histories: anchor_histories (main branches on the star-ID links, or
 │   │                     #   links="progen"), write_anchor_histories (one group snapNNN per anchor),
-│   │                     #   read_history_columns, ladder_missing, ANCHOR_HISTORY_COLUMNS, ANCHOR_END_SNAP,
+│   │                     #   read_history_columns (comoving radii -> physical), ladder_missing,
+│   │                     #   ANCHOR_HISTORY_COLUMNS (masses, BH, Z, age + kappa / R50 / N on the same chain,
+│   │                     #   and cat_idx = the chain's catalogue index), ANCHOR_END_SNAP,
 │   │                     #   safe_ratio, gas_oh12, dust_to_metal_devis (De Vis+19), time_derivative
 │   ├── sfh_fsps.py       # compute_sfh, bin_sfh, load_sfh_file – FSPS SFHs
 │   ├── sfh.py            # smooth_resample_sfh, recent_sfr – de-burst snapshot-cadence
@@ -121,23 +123,36 @@ simbanator/
 │   │                     #   sightline (Hyperion aperture geometry, nstar_min skip)
 │   │                     #   formed_mass_sfh (unsmoothed), cumulative_ssfr, load_sfh_archive,
 │   │                     #   sfh_archive_attrs, sfh_shape_stats
-│   └── events.py         # find_quenching_times, load_quenching_events. SFT = crossing below 1/t,
-│                         #   QT = the next crossing below 0.2/t, with the persistence rule.
-│                         #   smooth_window DEFAULT 3 -> 1 (2026-09-02): a 3-snapshot boxcar on log sSFR is
-│                         #   ~0.2 Gyr at SIMBA's cadence — the fast-quenching timescale — and it merged the
-│                         #   fast quenchers into the slow mode (log10(tau_q/t_H) unimodal, BIC(1)-BIC(2)
-│                         #   = -14 in m100n1024; at 1 it is bimodal, +693, trough -1.68). sSFR = 0 samples
-│                         #   are not measurable: callers drop them (ssfr_track keep_zero=False; bimodality kept).
-│                         #   Pass smooth_window=3 to reproduce products built before that date.
-│                         #   ssfr_track / quench_event / quench_records (keep_zero=False default drops SFR = 0
-│                         #   snapshots: not measurable; True keeps them), track_start,
-│                         #   first_downward_crossing, values_at_rows, ratio_at_rows, regrid, log_track,
-│                         #   aligned_stack, binned_event_profile
-│                         #   THE CRITICAL POINTS (G3, one recipe = starburst_vs_aging Part 1): EVENTS (key ->
-│                         #   column + definition: first / acc / ign / big / gate / jet / x1 / sft / qt / anc),
-│                         #   critical_points (one anchor block -> one row per branch, Gyr, + broken-chain flag
-│                         #   and the de-duplication fingerprint), dedup_branches (latest anchor per galaxy,
-│                         #   apply after selecting), events_table (a whole anchor-histories file)
+│   ├── events.py         # find_quenching_times, load_quenching_events. SFT = crossing below 1/t,
+│   │                     #   QT = the next crossing below 0.2/t, with the persistence rule.
+│   │                     #   smooth_window DEFAULT 3 -> 1 (2026-09-02): a 3-snapshot boxcar on log sSFR is
+│   │                     #   ~0.2 Gyr at SIMBA's cadence — the fast-quenching timescale — and it merged the
+│   │                     #   fast quenchers into the slow mode (log10(tau_q/t_H) unimodal, BIC(1)-BIC(2)
+│   │                     #   = -14 in m100n1024; at 1 it is bimodal, +693, trough -1.68). sSFR = 0 samples
+│   │                     #   are not measurable: callers drop them (ssfr_track keep_zero=False; bimodality kept).
+│   │                     #   Pass smooth_window=3 to reproduce products built before that date.
+│   │                     #   ssfr_track / quench_event / quench_records (keep_zero=False default drops SFR = 0
+│   │                     #   snapshots: not measurable; True keeps them), track_start,
+│   │                     #   first_downward_crossing, values_at_rows, ratio_at_rows, regrid, log_track,
+│   │                     #   aligned_stack, binned_event_profile
+│   │                     #   THE CRITICAL POINTS (G3, one recipe = starburst_vs_aging Part 1): EVENTS (key ->
+│   │                     #   column + definition: first / acc / ign / big / gate / jet / x1 / sft / qt / anc),
+│   │                     #   critical_points (one anchor block -> one row per branch, Gyr, + broken-chain flag
+│   │                     #   and the de-duplication fingerprint), dedup_branches (latest anchor per galaxy,
+│   │                     #   apply after selecting), events_table (a whole anchor-histories file)
+│   ├── branches.py       # VIEW V1, the branch pass (starburst_vs_aging Part 1): branch_pass(box, sample) ->
+│   │                     #   (F one row per branch: critical_points events + every TRACKED quantity at each
+│   │                     #   EPOCH + burst diagnostics + dedup; R the raw series), derived_quantities
+│   │                     #   (BRANCH_QUANTITIES), window_stats (the _pk/_mn/_w0/_w1/_dw window + C, on
+│   │                     #   request), tracks (a quantity on an event clock), clock_grid, read_at
+│   └── division.py       # VIEW V2, the division picture's numbers (dusty_qgs_kappa_selection Part 6) on (F, R)
+│                         #   and a caller's label column: division_fan, axis_profile, event_points, plane_walk,
+│                         #   rejuvenation_walk, division_summary, split_groups, V2_QUANTITIES (drawn by
+│                         #   plotting.division.view_division)
+│   ├── gallery.py        # VIEW V4, a gallery's epochs (starburst_vs_aging Part 8): gallery_epochs (each chosen
+│   │                     #   galaxy's (snap, cat_idx) per column on its own chain, collisions stepped forward),
+│   │                     #   z0_descendants, formation_redshifts, pickers windows / pick_pairs / distinct_rows,
+│   │                     #   cutout_path / cutout_plan (drawn by plotting.gallery.view_gallery)
 ├── agn/                  # BH accretion and SIMBA's feedback modes (one module): JET_LOGMBH / JET_FEDD /
 │                         #   XRAY_FGAS_MAX / W_FULL / MDOT_PER_MBH; eddington_ratio, mdot_from_fedd,
 │                         #   bolometric_luminosity; jet_weight (require_accretion= / missing_bh= : the two
@@ -156,9 +171,18 @@ simbanator/
 │   │                     #   reduced-file Σ(R) of gas components / phases / stars, Σ and mass in apertures,
 │   │                     #   temperature profile, member_radii, half_mass_radius, enclosed_radii,
 │   │                     #   radius_from_curve_of_growth, annulus_surface_densities, the profile cache
-│   ├── kinematics.py     # kappa_rot (Sales+12 K_rot/K), measure_zone_kinematics, KIN_ZONES
+│   ├── kinematics.py     # kappa_rot (Sales+12 K_rot/K), measure_zone_kinematics, KIN_ZONES, the isotropic
+│   │                     #   null: KAPPA_ISO, kappa_sigma_iso (0.385/sqrt N), kappa_significance
 │   ├── ks.py             # apertures, HE_FACTOR, sfr_window, measure_ks, ks_columns, ks_region,
 │   │                     #   select_tracks, measure_files, sf_law_depletion_time_gyr
+│   ├── resolved.py       # VIEW V3, a division in the m25 resolved products (dusty_qgs Part 7, agn_states
+│   │                     #   Part 23 merged): annulus_table, radial_profiles, beam_match (the two-tier ALMA-C11
+│   │                     #   rule), ks_table (+ core lsig_dust), ks_walk, ks_tail, ks_offsets, burst_contrast,
+│   │                     #   label_map (labels keyed on anchor snap + gal_id; drawn by plotting.resolved)
+│   │                     #   + VIEW V5 (starburst Part 7): zone_stages (core / outskirt per critical point, shared with
+│   │                     #   V6), stage_sequences, almac11_bands, ks_regions
+│   │                     #   + VIEW V6 (paper_figures Part 5): sequence_grid, interval_changes, kappa_age_tracks
+│   │                     #   (any two splits: lines x columns)
 │   ├── frames.py         # shrink_center, principal_axes, rotate_to_frame,
 │   │                     #   sightline_unit_vectors, projected_radius (image-plane R)
 │   │                     #   face_on_R / reduced_radius (pos @ evecs: the axes are the COLUMNS), select_gas,
@@ -270,8 +294,9 @@ simbanator/
 │                         #   relation_y (shift_dex= for an IMF), IMF_TO_CHABRIER, tdep_ms_gyr (Tacconi+18);
 │                         #   draw_relation, draw_ks_relations, overlay_ks_observations, draw_observed_points;
 │                         #   read_cigale_best_model, read_observed_photometry; mahalanobis_cloud / _d2
-├── selection/            # M25_RULE + quenched_sample (mask + individual cuts), dust_label, dusty_from_av,
-│                         #   mass_bins, sf_controls. The candidate divisions live in projects/divisions.
+├── selection/            # M25_RULE + quenched_sample (mask + individual cuts), anchor_sample (view V1: the
+│                         #   rule + mass / z / age cuts, anchor columns, the dust label), dust_label, dusty_from_av,
+│                         #   mass_bins, sf_controls, ism_columns (V7: fdust / fh2 / fgas / ssfr / re / sig_e). The candidate divisions live in projects/divisions.
 ├── stats/                # statistics used across projects (one module, plain arrays, seeds for bootstraps):
 │                         #   mw_auc, auc_rank, stratified_auc, cell_rank / auc_within_cells, auc_per_column, fdr_bh,
 │                         #   cramers_v(_corrected), fisher_2x2; spearman, partial_spearman, partial_corr, theil_sen_ci;
@@ -296,6 +321,22 @@ simbanator/
 │   │                     # plot_all_galaxy_tracks – all galaxy tracks overlaid (unwrapped)
 │   │                     #   All track plots: positions in Mpc/h, radius param in Mpc/h
 │   ├── animation.py      # create_animation – GIF from x/y frame sequence
+│   ├── division.py       # VIEW V2: view_division(runs, label, axis=, cut=, by=) – Fig 1 per box (the fan on
+│   │                     #   t - t_QT + the quantity vs the division's axis), Figs 2-3 per box (the sides at the
+│   │                     #   critical points, the walked dust-gas plane, the rejuvenation test); draw_* pieces
+│   ├── gallery.py        # VIEW V4: view_gallery(rows, epochs, reduced_dir) – the caller's galaxies x columns from
+│   │                     #   the reduced cutouts: the composite + one map per field (streamlines, R50 circle, ISM
+│   │                     #   edge), every panel alone + tables (singles); render_cell, grid_white_points
+│   ├── resolved.py       # VIEW V3: view_resolved(labels, label, box=, F=, R=) – (A) the radial anatomy per
+│   │                     #   annulus + SF controls, (B) the K-S plane with the beam-matched tracks, the tail and
+│   │                     #   ALMA-C11, (C) printed offsets / tau_q / burst; draw_profile, draw_ks_walk
+│   │                     #   + VIEW V5: view_closeup = view_sequences (draw_sequences) + view_resolved with
+│   │                     #   galaxy_tracks / faint / regions
+│   ├── ism_grid.py       # VIEW V7: view_ism_grid(groups, refs, obs) – M_dust/M* and M_H2 (M_gas)/M* against age,
+│   │                     #   Sigma_e, sSFR: a running median per group, references dotted, the observed QGs by A_V,
+│   │                     #   obs - track offsets; ISM_AXES, ISM_GRID, ism_track
+│   ├── sequences.py      # VIEW V6: view_sequence_grid(K, lines, columns) – A (kappa vs zone age), B (three
+│   │                     #   sequence figures + the elapsed-time row), C (paired interval changes); draw_seq_panel
 │   └── rendering.py      # ParticleProjectionRender, RenderRGB, SingleRender – from a snapshot;
 │                         #   make_camera, render_image, blend_gas_stars, project_mass_weighted (from the notebooks);
 │                         #   ReducedRender – from a reduced cutout; frame="H2_L" (2026-09-04) orients faceon /

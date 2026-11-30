@@ -4,6 +4,8 @@ The candidate divisions of the quenched population (coupling class, X-ray class,
 belong to projects/divisions, not here.
 
 - :func:`quenched_sample`  the quenched selection (the m25 rule by default) -> mask + the individual cuts
+- :func:`anchor_sample`    view V1: the quenched rule on the catalogue cache + mass / redshift / age cuts,
+                           with the anchor quantities and the dust label as columns
 - :func:`dust_label`       dusty / dust-poor on log M_dust/M* at a threshold
 - :func:`dusty_from_av`    1 / 0 / -1 (not measured) from an attenuation
 - :func:`mass_bins`        bin index of log M* on fixed edges
@@ -11,7 +13,7 @@ belong to projects/divisions, not here.
 """
 import numpy as np
 
-__all__ = ["M25_RULE", "quenched_sample", "dust_label", "dusty_from_av", "mass_bins", "sf_controls"]
+__all__ = ["M25_RULE", "quenched_sample", "anchor_sample", "dust_label", "dusty_from_av", "mass_bins", "sf_controls", "ism_columns"]
 
 # The m25 rule (powderday_flux_quenched_m25 Part 2, paper_ism_prediction_boxes Part 1).
 M25_RULE = dict(mass_floor=10.0, passive_factor=0.2, ngas_min=21, nstar_min=20, dust_to_h2_min=1e-4)
@@ -47,6 +49,55 @@ def quenched_sample(mstar, sfr, t_hubble_yr, ngas=None, nstar=None, mdust=None, 
     for m in cuts.values():
         mask &= m
     return mask, cuts
+
+
+def anchor_sample(cat, rule=None, mass_min=None, z_max=None, age_min=None, age_max=None, dusty_cut=-4.0,
+                  floor=-6.5, he=1.36, ssfr_floor=1e-19):
+    """View V1 (starburst_vs_aging Part 0): the quenched anchors of a catalogue table -> ``(QM, tolls)``.
+
+    ``cat``: the ``ism_prediction_catalogue`` rows (``mstar``, ``sfr``, ``t_H_gyr``, ``ngas``, ``nstar``,
+    ``mdust``, ``mh2``, ``mgas``, ``mbh``, ``kappa_gas``, ``z``, ``age`` ...). ``rule``: the
+    :func:`quenched_sample` keywords (default :data:`M25_RULE`). Then, in this order: log M* >
+    ``mass_min``, z <= ``z_max``, age >= ``age_min``, age <= ``age_max`` (None skips a cut).
+    Adds ``log_mstar``, ``lfd`` (zero dust at ``floor``, never dropped), ``lfgas``, ``lfh2`` (x ``he``),
+    ``lssfr``, ``log_mbh``, ``kz_cat`` (kappa_gas in isotropic sigmas) and ``pop`` = the dust LABEL
+    (``"dusty"`` at lfd >= ``dusty_cut``, else ``"pure"``): an observable, not a division.
+    ``tolls``: ``[(cut, rows it removed)]`` after the quenched rule, for the printout.
+    """
+    from ..particles.kinematics import kappa_significance
+    rule = dict(M25_RULE if rule is None else rule)
+    ok, _ = quenched_sample(cat["mstar"], cat["sfr"], np.asarray(cat["t_H_gyr"], float) * 1e9, ngas=cat["ngas"],
+                            nstar=cat["nstar"], mdust=cat["mdust"], mh2=cat["mh2"], **rule)
+    Q = cat[ok].copy()
+    col = lambda c: Q[c].to_numpy(float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ms = np.where(col("mstar") > 0, col("mstar"), np.nan)
+        Q["log_mstar"] = np.log10(ms)
+        fd = col("mdust") / ms
+        Q["lfd"] = np.where(fd > 0, np.log10(np.where(fd > 0, fd, 1.0)), floor)
+        Q["lfgas"] = np.log10(np.where(col("mgas") > 0, col("mgas") / ms, np.nan))
+        Q["lfh2"] = np.log10(np.where(col("mh2") > 0, he * col("mh2") / ms, np.nan))
+        Q["lssfr"] = np.log10(np.clip(np.maximum(col("sfr"), 0.0) / ms, ssfr_floor, None))
+        mbh = col("mbh") if "mbh" in Q else np.full(len(Q), np.nan)
+        Q["log_mbh"] = np.where(mbh > 0, np.log10(np.where(mbh > 0, mbh, 1.0)), np.nan)
+        if "kappa_gas" in Q:
+            Q["kz_cat"] = kappa_significance(col("kappa_gas"), col("ngas"))
+    cuts = []
+    if mass_min is not None:
+        cuts.append((f"log M* > {mass_min:g}", col("log_mstar") > mass_min))
+    if z_max is not None:
+        cuts.append((f"z <= {z_max:g}", col("z") <= float(z_max) + 1e-9))
+    if age_min is not None:
+        cuts.append((f"age >= {age_min:g} Gyr", col("age") >= float(age_min)))
+    if age_max is not None:
+        cuts.append((f"age <= {age_max:g} Gyr", col("age") <= float(age_max)))
+    keep, tolls = np.ones(len(Q), bool), []
+    for lab, m in cuts:
+        tolls.append((lab, int((keep & ~m).sum())))
+        keep &= m
+    Q = Q[keep].reset_index(drop=True)
+    Q["pop"] = np.where(Q["lfd"].to_numpy(float) >= dusty_cut, "dusty", "pure")
+    return Q, tolls
 
 
 def dust_label(mdust, mstar, log_threshold=-5.0):
@@ -96,3 +147,24 @@ def sf_controls(log_mstar, eligible, quenched_ids, quenched_logm, ratio=1):
             taken.add(c)
             out.append((c, int(np.asarray(quenched_ids)[qi]), float(lm[c] - qlm[qi])))
     return out
+
+
+def ism_columns(cat, he=1.36, sfr_col="sfr", mstar_col="mstar", r_proj=0.75):
+    """View V7 (paper_ism_prediction_boxes Part 1 ``derive``): the ISM-grid axes of catalogue rows -> a copy with
+    ``log_mstar`` (whole galaxy), ``fdust`` = M_dust / M*, ``fh2`` = he x M_H2 / M*, ``fgas`` = M_gas / M*, ``ssfr`` =
+    max(``sfr_col``, 0) / M* (zero kept: drawn at the floor), ``re`` = ``r_proj`` x the 3-D stellar half-mass radius
+    [kpc, physical], ``sig_e`` = 0.5 M* / pi re^2. ``mstar_col`` is the M* behind the ratios ("mstar" | "mstar_30").
+    Zero dust / H2 stay zero (dropped on a log axis, never floored). The jet-mode proxy of ``derive`` is not ported
+    (the AGN-state division was rejected, 2026-11-27)."""
+    G = cat.copy()
+    ms = G[mstar_col].to_numpy(float)
+    ms = np.where(ms > 0, ms, np.nan)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        G["log_mstar"] = np.log10(G["mstar"].to_numpy(float))
+        G["fdust"] = G["mdust"].to_numpy(float) / ms
+        G["fh2"] = he * G["mh2"].to_numpy(float) / ms
+        G["fgas"] = G["mgas"].to_numpy(float) / ms
+        G["ssfr"] = np.maximum(G[sfr_col].to_numpy(float), 0.0) / ms
+        G["re"] = r_proj * G["r_half_star"].to_numpy(float)
+        G["sig_e"] = np.where(G["re"] > 0, 0.5 * ms / (np.pi * G["re"] ** 2), np.nan)
+    return G
