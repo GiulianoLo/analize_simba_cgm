@@ -310,6 +310,10 @@ simbanator/
 │                         #   relation_y (shift_dex= for an IMF), IMF_TO_CHABRIER, tdep_ms_gyr (Tacconi+18);
 │                         #   draw_relation, draw_ks_relations, overlay_ks_observations, draw_observed_points;
 │                         #   read_cigale_best_model, read_observed_photometry; mahalanobis_cloud / _d2
+│   └── analogues.py      # VIEW A1 compute: CEERS_BANDS / ALMAC11_BEST_BANDS, observed_sed, almac11_logmdust;
+│                         #   tree / map / dict_resolver + sed_reader (cached, any sightline); stack_group (rest
+│                         #   frame, mass rescale, per-sightline curves), sed_ratio, group_summary, av_of_pair,
+│                         #   lbol_only_class, analogue_census
 ├── selection/            # M25_RULE + quenched_sample (mask + individual cuts), anchor_sample (view V1: the
 │                         #   rule + mass / z / age cuts, anchor columns, the dust label), dust_label, dusty_from_av,
 │                         #   mass_bins, sf_controls, ism_columns (V7: fdust / fh2 / fgas / ssfr / re / sig_e). The candidate divisions live in projects/divisions.
@@ -342,6 +346,9 @@ simbanator/
 │   │                     #   critical points, the walked dust-gas plane, the rejuvenation test); draw_* pieces
 │   ├── feedback.py       # VIEW V10: view_feedback(runs, label, a=, b=) – per box the event ladder + the feedback
 │   │                     #   tracks with the values at the critical points and the a-vs-b strip; the scorecard
+│   ├── analogues.py      # VIEW A1: view_analogues(targets, analogues, observed, read, grid=, figures=, twins=,
+│   │                     #   av_pair=) – one survey's sanity / SED stacks vs CIGALE / dust / A_V figures (per-target
+│   │                     #   panels for few targets, one strip for many); draw_sed_panel / _group_strip / _target_strip
 │   ├── quench_clock.py   # VIEW V11: view_quench_clock(runs, label, figures=, by=, controls=) – per box the figures
 │   │                     #   timing / agn / dust / kinematics / extent (rows = panels, columns = anchor-z ranges);
 │   │                     #   prepare, draw_* pieces, KS_REGIONS (Part 5's names / colours)

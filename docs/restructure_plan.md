@@ -467,3 +467,23 @@ notebook sections, copied functions, tests, legacy files, gaps and stale product
 - Tests: the existing `tests/` run in one command; a small CI job for the parts that need no
   cluster data.
 - Merge `restructure` into `main` (D6).
+
+- R1 (RT campaign staging; canonical analogues_specphot_almac11_rt Parts 1/3/5/5c/6, cis100_rt_agn Parts 1/3/4b/5,
+  powderday_flux_quenched_m25_rt Parts 1-4, multiscale_figure section 4 merged) DONE 2026-11-30, commit 554290d:
+  `rt.campaign` (arm presets + arm(); preflight -> Preflight with per-arm checks only where an arm needs them;
+  verify_bh_cutouts; plan_runs -> Plan, statuses done / reused / to_run / pending, the same call is the census after
+  the RT; stage_arms (refuses without a passed preflight); verify_staged (ids compared, not only counted);
+  submit_commands; Campaign). Deviations in the module docstring (own tree checked first, reuse by sed_is_complete
+  everywhere, reuse map = reused rows only). FINDING: multiscale_figure section 4 stages its dust_off run with
+  parameters_master.py (the DUST-ON master) - the preflight now fails on that; check the cluster's multiscale
+  dust_off SEDs. Tests: tests/test_rt_campaign.py. Real-data check vs almac11_source_map.fits / reuse_map.fits
+  (scratchpad r1/cmp_almac11.py over the mount) - see the next entry when it finishes. Notebooks not edited.
+- A1 (the analogue comparison; canonical analogues_specphot_almac11, members analogues_specphot_cis100 / _cis25;
+  each survey KEEPS its own notebook, user decision) DONE 2026-11-30 (uncommitted, not deployed):
+  `obs.analogues` (observed_sed, resolvers + sed_reader, stack_group, group_summary, av_of_pair, ...) +
+  `plotting.analogues.view_analogues` (sanity / sed / dust / av; per-target panels for <= 4 targets, one strip for
+  more). Survey-specific parts stay in their notebooks (almac11 Parts 4, 6-9; cis100 Part 6c/6g). Checks: the stacks
+  equal cis100 Part 5 / almac11 Part 2 to rtol 1e-12 and cis25 Part 4 (observed-frame grid, per sightline) to 1e-6
+  on synthetic SEDs (no hyperion locally); dust-mass summary = the cluster's cis100 dust_mass_summary.fits on 4/4
+  rows. The cis25 cluster outputs (2026-07-30) predate the current notebook (restframe figures, AGN rows absent from
+  the saved table) and cannot serve as a reference. Tests: tests/test_analogues.py (209 pass).
