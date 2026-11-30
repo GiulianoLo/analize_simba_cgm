@@ -397,8 +397,8 @@ def as_str(col, strip=True):
     if arr.dtype.kind == "S":
         out = np.char.decode(arr, "utf-8")
     elif arr.dtype.kind == "O":
-        out = np.array([x.decode("utf-8") if isinstance(x, (bytes, np.bytes_)) else str(x) for x in arr.ravel()]
-                       ).reshape(arr.shape)
+        out = np.array([x.decode("utf-8") if isinstance(x, (bytes, np.bytes_)) else str(x) for x in arr.ravel()],
+                       dtype=str).reshape(arr.shape)                 # dtype: an empty column stays a str array
     else:
         out = arr.astype(str)
     return np.char.strip(out) if strip else out

@@ -361,6 +361,51 @@ notebook sections, copied functions, tests, legacy files, gaps and stale product
   size there). Not ported: paper_figures Part 6's model assembly (the m25 CIGALE / particle-aperture rows): that
   frame is the caller's (step 7). Tests: 181 pass.
 
+- V8 (the A_V test on the K-S plane; canonical paper_figures Part 3, paper_xray Sections 2 + 6 merged) DONE 2026-11-30
+  in the library, no new product: `particles.resolved` ks_sample (the quenched galaxies of `ks_table`; has_clock = an
+  `sft` row, identical to ks_galaxies' column), value_bins (Part 3's terciles, the same edges in every column),
+  ks_panel_keys, ks_stage_medians (Part 3's `paper_ks_av_bins.csv`), column_tests (KS + Mann-Whitney, pairs or vs a
+  reference), ks_regions(censored="floor") (Section 6's rule: a censored SFR whose floor is below the band counts as
+  below) + `plotting.ks_plane.view_ks_plane(K, columns, lines= | values=, split_min=, rows=, regions=)`. D4: the columns
+  are ANY label map (Part 3 drew the rejected AGN coupling classes, Section 2 / 6 the rejected X-ray classes).
+  Checked locally on the cluster's cis25 ks_tracks_pt + annulus_av_allincl: Part 3 = the Aug-29 CSV on 252 / 252 cells
+  with the K-S run's own class labels (with powderday_selection's agn_class_pt the class columns differ: the selection
+  was rebuilt on Sep 2, after the CSV); Sections 2 and 6 = their OWN cells exec'd on the same inputs with stand-in
+  classes (one class below split_min): 273 / 273 and 75 / 75 cells, region counts per column and of ALMA-C11
+  identical. Deviations: V3's stage markers; the long legend / caption of Part 3 replaced by a compact legend + the
+  printout; Section 6's in-panel region text printed instead. Fixes on the way: `io.tables.as_str` of an EMPTY object
+  column returned floats (an empty panel crashed the stage medians); `plotting.figures.draw_median_track` takes
+  `ul_col` (it always read `is_ul`, wrong for the sfr25 / inst columns). Tests: tests/test_ks_plane.py (186 pass).
+
+- V9 (dust and rotation across the annuli; canonical paper_figures Part 4, paper_xray Section 3 merged) DONE 2026-11-30
+  in the library, no new product, on V3's `annulus_table` (now also `fgas_ap`, `sig_dust` with the ngas floor,
+  `kappa_gas`, `gkey`, `av_join`): `particles.resolved` anchor_values (the anchor M* for the mass samples), age_tracks
+  (figure D), zone_ladder (figure E + the per-galaxy core - outskirt contrast), radial_profiles(boot_order="gkey",
+  `n_dropped`) = figure F, + `plotting.radial.view_radial(labels, label, box, mass=, mass_samples=)`. D4: any division
+  (Part 4 drew the rejected AGN coupling classes, Section 3 the rejected X-ray classes).
+  Checked locally on the cluster's cis25 products against the Aug-29 CSVs with the K-S run's own class labels
+  (ks_galaxies; the Sep-2 selection relabelled them): paper_radial_profiles 1280 / 1280, paper_dust_vs_age_annuli
+  1260 / 1260, paper_core_vs_outskirt 360 / 360 cells identical (medians AND bands, n_gal, n_dropped); Section 3's
+  OWN cell exec'd with stand-in classes (one below F_NMIN): 1280 / 1280. Deviations: the kappa reference lines are
+  V3's (dashed 1/3, dotted 0.5) instead of Part 4d's 0.3; the long captions printed, not drawn. Tests:
+  tests/test_radial.py (189 pass).
+
+- V10 (the feedback around the quenching event; canonical powderday_flux Part 2d, its Part 2e, paper_figures Part 1 and
+  paper_xray Section 1 merged) DONE 2026-11-30 as a GENERIC view (user choice 2026-11-30: any division, the rejected
+  AGN classifier is one possible label), on V1's branch pass, every box, no new product: `histories.branches.FEEDBACK`
+  (wjet, xcoup, lmbh, lfedd floored at 1e-5 added to `derived_quantities`; lfgas, lmdot as before; V1 / V2 outputs
+  unchanged), `histories.feedback` (event_ladder, event_track, clock_contrast, bin_means, side_contrasts, V10_EVENTS =
+  ign / big / jet / sft / gate / x1 / qt / anc of G3) + `plotting.feedback.view_feedback(runs, label, a=, b=)`;
+  `division.division_fan` gained `stat=` (default median). Deviations from Part 2d: G3's events (ignition = the
+  first radiative state, ~1-4 Gyr before the SFT, not Part 2d's half-peak BHAR ~0.5 Gyr), D2 w_jet, star-ID chains;
+  w_jet / x_coup drawn as side MEANS (0/1-like: the median only steps); markers joined in time order; the six rules,
+  sweeps and purities not ported (a rule is now a label column). Not reproducible cell-for-cell (different events and
+  chains), so checked for consistency on cis25 with Part 2d's 238 galaxies (-> 135 de-duplicated branches): the
+  threshold rule rebuilt from V10's w_pre (mean w_jet over [SFT-1, SFT), 0.1 / 0.5) gives Part 2d's class for 107 /
+  135; w_pre Spearman 0.80, 45 of the 51 galaxies with |dw_pre| > 0.05 also moved tau_q (D1 / chains); the story is
+  Part 2d's (strong: jet criterion -2.3 Gyr before the SFT, weak -0.1; dw_jet before SFT +0.96, after 0.00; mass
+  confound +0.44 dex). Tests: tests/test_feedback.py (192 pass).
+
 ## Step 6: the divisions project
 
 - D4: `projects/divisions/` defines named schemes (X-ray injection, AGN activation, ...; the

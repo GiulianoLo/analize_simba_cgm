@@ -144,11 +144,14 @@ simbanator/
 │   │                     #   (F one row per branch: critical_points events + every TRACKED quantity at each
 │   │                     #   EPOCH + burst diagnostics + dedup; R the raw series), derived_quantities
 │   │                     #   (BRANCH_QUANTITIES), window_stats (the _pk/_mn/_w0/_w1/_dw window + C, on
-│   │                     #   request), tracks (a quantity on an event clock), clock_grid, read_at
+│   │                     #   request), tracks (a quantity on an event clock), clock_grid, read_at; FEEDBACK
+│   │                     #   (wjet, xcoup, lfgas, lfedd, lmdot, lmbh: V10's quantities)
 │   └── division.py       # VIEW V2, the division picture's numbers (dusty_qgs_kappa_selection Part 6) on (F, R)
 │                         #   and a caller's label column: division_fan, axis_profile, event_points, plane_walk,
 │                         #   rejuvenation_walk, division_summary, split_groups, V2_QUANTITIES (drawn by
 │                         #   plotting.division.view_division)
+│   ├── feedback.py       # VIEW V10, the feedback around the event (powderday_flux Part 2d) per side: event_ladder,
+│   │                     #   event_track (values at the critical points), clock_contrast, side_contrasts, bin_means
 │   ├── gallery.py        # VIEW V4, a gallery's epochs (starburst_vs_aging Part 8): gallery_epochs (each chosen
 │   │                     #   galaxy's (snap, cat_idx) per column on its own chain, collisions stepped forward),
 │   │                     #   z0_descendants, formation_redshifts, pickers windows / pick_pairs / distinct_rows,
@@ -183,6 +186,10 @@ simbanator/
 │   │                     #   V6), stage_sequences, almac11_bands, ks_regions
 │   │                     #   + VIEW V6 (paper_figures Part 5): sequence_grid, interval_changes, kappa_age_tracks
 │   │                     #   (any two splits: lines x columns)
+│   │                     #   + VIEW V8 (paper_figures Part 3, the A_V test): ks_sample, value_bins, ks_panel_keys,
+│   │                     #   ks_stage_medians, column_tests; ks_regions(censored="floor") = the K-S notebook's rule
+│   │                     #   + VIEW V9 (paper_figures Part 4, the annuli): anchor_values, age_tracks (D),
+│   │                     #   zone_ladder (E: zones + per-galaxy contrast), radial_profiles(boot_order=) (F)
 │   ├── frames.py         # shrink_center, principal_axes, rotate_to_frame,
 │   │                     #   sightline_unit_vectors, projected_radius (image-plane R)
 │   │                     #   face_on_R / reduced_radius (pos @ evecs: the axes are the COLUMNS), select_gas,
@@ -324,6 +331,8 @@ simbanator/
 │   ├── division.py       # VIEW V2: view_division(runs, label, axis=, cut=, by=) – Fig 1 per box (the fan on
 │   │                     #   t - t_QT + the quantity vs the division's axis), Figs 2-3 per box (the sides at the
 │   │                     #   critical points, the walked dust-gas plane, the rejuvenation test); draw_* pieces
+│   ├── feedback.py       # VIEW V10: view_feedback(runs, label, a=, b=) – per box the event ladder + the feedback
+│   │                     #   tracks with the values at the critical points and the a-vs-b strip; the scorecard
 │   ├── gallery.py        # VIEW V4: view_gallery(rows, epochs, reduced_dir) – the caller's galaxies x columns from
 │   │                     #   the reduced cutouts: the composite + one map per field (streamlines, R50 circle, ISM
 │   │                     #   edge), every panel alone + tables (singles); render_cell, grid_white_points
@@ -335,6 +344,11 @@ simbanator/
 │   ├── ism_grid.py       # VIEW V7: view_ism_grid(groups, refs, obs) – M_dust/M* and M_H2 (M_gas)/M* against age,
 │   │                     #   Sigma_e, sSFR: a running median per group, references dotted, the observed QGs by A_V,
 │   │                     #   obs - track offsets; ISM_AXES, ISM_GRID, ism_track
+│   ├── ks_plane.py       # VIEW V8: view_ks_plane(K, columns, lines= | values=) – the quenched K-S tracks per column,
+│   │                     #   one median track per line (value bins: the same edges in every column) + the value
+│   │                     #   ECDF row, split_min (small columns unsplit), regions vs ALMA-C11; draw_ks_tracks
+│   ├── radial.py         # VIEW V9: view_radial(labels, label, box) – D (dust vs the annulus age), E (core /
+│   │                     #   outskirt / 10-32 kpc ladder), F (the annuli, per mass sample); draw_age_tracks, draw_ladder
 │   ├── sequences.py      # VIEW V6: view_sequence_grid(K, lines, columns) – A (kappa vs zone age), B (three
 │   │                     #   sequence figures + the elapsed-time row), C (paired interval changes); draw_seq_panel
 │   └── rendering.py      # ParticleProjectionRender, RenderRGB, SingleRender – from a snapshot;

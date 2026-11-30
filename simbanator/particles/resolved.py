@@ -33,6 +33,18 @@ View V6 (paper_figures Part 5; noxray Part 8, paper_xray Section 4 merged), on t
 :func:`sequence_grid` (B), :func:`interval_changes` (C, paired per galaxy, optional Delta t / t_cosmic),
 :func:`kappa_age_tracks` (A), bootstrap :data:`V6_DEFAULTS` (Part 5's NMIN_BIN 4, NBOOT 500, seed 0).
 
+View V8 (paper_figures Part 3, the A_V test on the K-S plane; paper_xray Sections 2 and 6 merged), on :func:`ks_table`
+for ANY split into columns, optionally binned by a value (lines; Part 3: anchor A_V terciles, the same edges in every
+column): :func:`ks_sample` (the quenched galaxies with a track), :func:`value_bins`, :func:`ks_stage_medians` (the
+stage medians per panel and line, Part 3's ``paper_ks_av_bins.csv``), :func:`column_tests`, and :func:`ks_regions`
+with ``censored="floor"`` (Section 6's end-point regions).
+
+View V9 (paper_figures Part 4, dust and rotation across the annuli; paper_xray Section 3 merged), on
+:func:`annulus_table` (``av_join="inner"``) for ANY division (Part 4 drew the rejected AGN coupling classes, Section 3
+the rejected X-ray classes): :func:`radial_profiles` with :data:`V9_PROFILES` (figure F; the mass samples are the
+caller's filter of the keys, :func:`anchor_values`), :func:`age_tracks` (figure D, the quantity against the age of
+the same annulus) and :func:`zone_ladder` (figure E, core / outskirt / 10-32 kpc + the per-galaxy contrast).
+
 The division is the caller's (D4): a table with ``snap`` (the ANCHOR snapshot), ``gal_id`` (the catalogue index
 there) and one label column, for any set of anchors; the resolved tables are keyed on exactly that pair. Labels
 come with the same semantics as :func:`simbanator.histories.division.split_groups` (bool / int / str; a missing
@@ -54,7 +66,10 @@ __all__ = ["V3_DEFAULTS", "ANNULI", "KS_STAGES", "PROFILE_QUANTITIES", "label_ma
            "annulus_table", "sf_control_keys", "radial_profiles", "beam_match", "ks_table", "ks_walk", "ks_tail",
            "ks_offsets", "burst_contrast", "ZONES", "SEQ_STAGES", "SEQ_QUANTITIES", "SEQ_DEFAULTS",
            "zone_stages", "stage_sequences", "almac11_bands", "ks_regions", "V6_DEFAULTS", "V6_COMPONENTS",
-           "sequence_grid", "interval_changes", "kappa_age_tracks"]
+           "sequence_grid", "interval_changes", "kappa_age_tracks", "V8_STAGES", "V8_DEFAULTS", "ks_sample",
+           "value_bins", "ks_panel_keys", "ks_stage_medians", "column_tests", "V9_PROFILES", "V9_PROFILE_DEFAULTS",
+           "V9_AGE_QUANTITIES", "V9_AGE_DEFAULTS", "V9_ZONES", "V9_LADDER_QUANTITIES", "V9_LADDER_DEFAULTS",
+           "anchor_values", "age_tracks", "zone_ladder"]
 
 V3_DEFAULTS = dict(nmin=5, nboot=300, seed=23)
 """Part 7's P7_NMIN, Part 6's P6_NBOOT and the bootstrap seed of Part 7's ``_gband7``."""
@@ -128,7 +143,7 @@ def _optional(name, **tags):
 
 
 def annulus_table(box="cis25", sfr_col="sfr100", nstar_min=20, ssfr_min=1e-13, annuli=ANNULI, paths=None,
-                  verbose=True):
+                  ngas_min=10, av_join="left", verbose=True):
     """The radial anatomy, one row per (anchor snap, gal_id, sightline, annulus).
 
     Joins ``annulus_ism_truth`` (M_dust, M_H2, M_gas) and ``aperture_truth`` (M*, N*, age, ``sfr_col``), then
@@ -136,6 +151,10 @@ def annulus_table(box="cis25", sfr_col="sfr100", nstar_min=20, ssfr_min=1e-13, a
     ``fdust_ap`` / ``fH2_ap`` (over the annulus M*, which needs >= ``nstar_min`` star particles, Part 7e's
     floor), ``dh2_ann`` = M_dust / M_H2, ``age_ap`` [Gyr], ``ssfr_ap`` = the annulus SFR over its M*, clipped
     at ``ssfr_min`` (a dead annulus sits on the floor). ``paths``: ``{product name: file}`` overrides.
+    V9 adds ``fgas_ap`` (M_gas over the annulus M*), ``sig_dust`` (Sigma_dust, NaN below ``ngas_min`` gas
+    particles, m25 8c's floor), ``kappa_gas`` and ``gkey`` (``"<snap>_<gal_id>"``, the galaxy key of the m25
+    notebooks; its string order is the order their bootstraps drew in). ``av_join="inner"`` keeps only the rows
+    with an RT A_V row (paper_figures Part 4: one sample for every panel); ``"left"`` keeps them all (V3).
     """
     paths = dict(paths or {})
     pth = lambda n, opt=False: paths.get(n) or (_optional(n, sim=box) if opt else None)
@@ -148,13 +167,13 @@ def annulus_table(box="cis25", sfr_col="sfr100", nstar_min=20, ssfr_min=1e-13, a
     sfr = sfr_col if sfr_col in apcols else None
     if sfr is None and verbose:
         print(f"  V3 (A): {sfr_col!r} is not in {apt} — the sSFR panel is skipped")
-    RF = _frame(ann, _K4 + ["M_dust", "M_H2", "M_gas"]).merge(
+    RF = _frame(ann, _K4 + ["M_dust", "M_H2", "M_gas", "ngas", "Sigma_dust"]).merge(
         _frame(apt, _K4 + ["nstar_ap", "mstar", "age_m_star_myr"] + ([sfr] if sfr else [])), on=_K4, how="inner")
     if av is not None:
-        RF = RF.merge(_frame(av, _K4 + ["A_V"]), on=_K4, how="left")
+        RF = RF.merge(_frame(av, _K4 + ["A_V"]), on=_K4, how=av_join)
     RF = RF[RF["aperture"].isin([a for a, _ in annuli])].reset_index(drop=True)
     if kin is not None:
-        RF = RF.merge(_frame(kin, ["snap", "gal_id", "aperture", "kappa_H2", "kappa_star"]),
+        RF = RF.merge(_frame(kin, ["snap", "gal_id", "aperture", "kappa_gas", "kappa_H2", "kappa_star"]),
                       on=["snap", "gal_id", "aperture"], how="left")
     if verbose:
         for f, n in ((av, "A_V (annulus_av_allincl)"), (kin, "kappa (annulus_kinematics)")):
@@ -163,7 +182,7 @@ def annulus_table(box="cis25", sfr_col="sfr100", nstar_min=20, ssfr_min=1e-13, a
     f64 = lambda c: RF[c].to_numpy(float)
     ms = np.where(f64("nstar_ap") >= nstar_min, f64("mstar"), np.nan)
     with np.errstate(all="ignore"):
-        for c, num in (("fdust_ap", "M_dust"), ("fH2_ap", "M_H2")):
+        for c, num in (("fdust_ap", "M_dust"), ("fH2_ap", "M_H2"), ("fgas_ap", "M_gas")):
             v = f64(num)
             RF[c] = np.where(np.isfinite(v) & (v > 0) & (ms > 0), v / ms, np.nan)
         mh, md = f64("M_H2"), f64("M_dust")
@@ -176,7 +195,12 @@ def annulus_table(box="cis25", sfr_col="sfr100", nstar_min=20, ssfr_min=1e-13, a
         if "A_V" in RF.columns:
             a = f64("A_V")
             RF["A_V"] = np.where(np.isfinite(a) & (a > 0), a, np.nan)
-    RF.attrs.update(sfr_col=sfr, ssfr_min=ssfr_min, annuli=tuple(annuli), box=box)
+        if "Sigma_dust" in RF.columns:
+            sg = f64("Sigma_dust")
+            ok = (f64("ngas") >= ngas_min) if "ngas" in RF.columns else np.ones(len(RF), bool)
+            RF["sig_dust"] = np.where(ok & np.isfinite(sg) & (sg > 0), sg, np.nan)
+    RF["gkey"] = [f"{int(s)}_{int(g)}" for s, g in zip(RF["snap"], RF["gal_id"])]
+    RF.attrs.update(sfr_col=sfr, ssfr_min=ssfr_min, annuli=tuple(annuli), box=box, ngas_min=ngas_min)
     return RF
 
 
@@ -192,13 +216,16 @@ def sf_control_keys(box="cis25", path=None, variant=""):
 
 
 def radial_profiles(RF, keys, sf_keys=(), quantities=PROFILE_QUANTITIES, annuli=None, order=None, names=None,
-                    sf_name="star-forming controls", **kw):
+                    sf_name="star-forming controls", boot_order="numeric", **kw):
     """(A): per side of the division (+ the SF controls) and annulus, the median galaxy -> a long DataFrame
     ``quantity, group, name, x (aperture), x_label, n_gal, med, lo, hi``.
 
     ``keys``: :func:`label_map` of the division; ``sf_keys``: the controls (group :data:`SF_GROUP`, drawn first).
     Each galaxy contributes the median over its sightlines; the band is the bootstrap 16-84 % of the group
-    median (:func:`boot_band`). ``kw``: :data:`V3_DEFAULTS`.
+    median (:func:`boot_band`). ``kw``: :data:`V3_DEFAULTS`. ``n_dropped`` = galaxies of the group with a row
+    in the annulus but no finite value (a zero mass is dropped, never floored). ``boot_order``: the order of the
+    galaxies in the bootstrap draw, ``"numeric"`` ((snap, gal_id), Part 7) or ``"gkey"`` (the string key, paper_figures
+    Part 4d); it moves the 16-84 % band by the bootstrap noise only, never the median.
     """
     import pandas as pd
     o = dict(V3_DEFAULTS, **{k: v for k, v in kw.items() if k in V3_DEFAULTS})
@@ -215,10 +242,15 @@ def radial_profiles(RF, keys, sf_keys=(), quantities=PROFILE_QUANTITIES, annuli=
         for v, nm in sides:
             ing = np.array([g is not None and g == v for g in grp], bool)
             for a, alab in annuli:
-                m = ing & (RF["aperture"].to_numpy() == a) & np.isfinite(val)
-                per = pd.Series(val[m]).groupby([RF["snap"].to_numpy()[m], RF["gal_id"].to_numpy()[m]]).median()
+                mr = ing & (RF["aperture"].to_numpy() == a)
+                m = mr & np.isfinite(val)
+                by = ([RF["gkey"].to_numpy()[m]] if boot_order == "gkey"
+                      else [RF["snap"].to_numpy()[m], RF["gal_id"].to_numpy()[m]])
+                per = pd.Series(val[m]).groupby(by).median()
                 c, lo, hi, n = boot_band(per.to_numpy(), o["nmin"], o["nboot"], o["seed"])
-                rows.append(dict(quantity=q, group=v, name=nm, x=a, x_label=alab, n_gal=n, med=c, lo=lo, hi=hi))
+                n_row = len(set(zip(RF["snap"].to_numpy()[mr], RF["gal_id"].to_numpy()[mr])))
+                rows.append(dict(quantity=q, group=v, name=nm, x=a, x_label=alab, n_gal=n, n_dropped=n_row - n,
+                                 med=c, lo=lo, hi=hi))
     return pd.DataFrame(rows)
 
 
@@ -485,9 +517,11 @@ def almac11_bands(path=None, he=1.36):
     return B
 
 
-def ks_regions(T, keys, rel="B08", stage="end", order=None, names=None):
+def ks_regions(T, keys, rel="B08", stage="end", order=None, names=None, censored="apart"):
     """Where each side's tracks end w.r.t. relation ``rel`` +- its scatter -> DataFrame ``group, name, n, below,
-    within, above, censored`` (``n`` = galaxies with a track; censored = an upper-limit SFR or no Sigma)."""
+    within, above, censored`` (``n`` = galaxies with a track; censored = an upper-limit SFR or no Sigma).
+    ``censored="floor"``: the K-S notebook's rule (:func:`particles.ks.ks_region`, V8): an upper-limit SFR whose
+    one-particle floor is already below the band counts as below; ``"apart"`` (V5): every upper limit is censored."""
     import pandas as pd
     from ..obs import relation, relation_y
     band = float(relation(rel)["sig"])
@@ -501,6 +535,8 @@ def ks_regions(T, keys, rel="B08", stage="end", order=None, names=None):
         with np.errstate(invalid="ignore"):
             off = y[me] - relation_y(rel, x[me])
         fin = np.isfinite(off) & ~ul[me]
+        if censored == "floor":
+            fin |= np.isfinite(off) & ul[me] & (off < -band)
         rows.append(dict(group=v, name=nm, n=int(T.loc[ing, "gkey"].nunique()), below=int((fin & (off < -band)).sum()),
                          within=int((fin & (np.abs(off) <= band)).sum()), above=int((fin & (off > band)).sum()),
                          censored=int((~fin).sum())))
@@ -623,4 +659,241 @@ def kappa_age_tracks(K, lines, columns=None, kcol="kappa_H2", stages=None, zones
                                  kappa_boot84=km[2], kappa16=float(np.percentile(kv, 16)), kappa84=float(np.percentile(kv, 84)),
                                  t_gyr=float(np.median(r["t_gyr"])))
                     rows.append(d)
+    return pd.DataFrame(rows)
+
+
+# ── V8: the A_V test on the K-S plane (paper_figures_quenched_m25 Part 3; paper_xray Sections 2 and 6) ──
+
+V8_STAGES = ("sft", "qt", "end")
+"""Part 3's STAGES_DRAW: the quench start, the quench end, the track end."""
+
+V8_DEFAULTS = dict(nmin=4)
+"""Part 3's NMIN_BIN: uncensored galaxies needed for a stage median (else the all-rows median, an upper limit)."""
+
+
+def ks_sample(K, mass=None, need_clock=True):
+    """One row per quenched galaxy of :func:`ks_table` -> DataFrame ``snap`` (the ANCHOR snapshot), ``gal_id``,
+    ``gkey``, ``anchor_z``, ``log_mstar`` (the selection's catalogue mass at the anchor), ``has_clock`` (the K-S
+    notebook found its quench event: the galaxy has an ``sft`` row = ks_galaxies' ``has_clock``), ``agn_class``
+    (the K-S run's own label; never used here). ``mass`` = (lo, hi), both exclusive; ``need_clock`` keeps only the
+    galaxies with a track. The label table of V8: add a column and pass it through :func:`label_map`."""
+    q = K[K["pop"] == "Q"]
+    clock = set(q.loc[q["stage"] == "sft", "gkey"])
+    S = (q.drop_duplicates("gkey")[["anchor_snap", "gal_id", "gkey", "anchor_z", "log_mstar_anchor", "agn_class"]]
+         .rename(columns={"anchor_snap": "snap", "log_mstar_anchor": "log_mstar"}).reset_index(drop=True))
+    S["snap"], S["gal_id"] = S["snap"].astype(int), S["gal_id"].astype(int)
+    S["agn_class"] = S["agn_class"].astype(str)
+    S["has_clock"] = S["gkey"].isin(clock)
+    if mass is not None:
+        lm = S["log_mstar"].to_numpy(float)
+        S = S[(lm > mass[0]) & (lm < mass[1])]
+    if need_clock:
+        S = S[S["has_clock"]]
+    return S.reset_index(drop=True)
+
+
+def value_bins(values, keys, edges=None, nbins=3):
+    """Bin the galaxies ``keys`` by ``values`` ({key: value}) -> ``({key: bin 0..}, edges)``. ``edges`` None =
+    the quantiles of the keys' finite values (``nbins`` equal-count bins: Part 3's terciles, the same edges for
+    every column); a galaxy without a finite value gets no bin. Bin k = (edge[k-1], edge[k]] (Part 3's
+    ``searchsorted(side="right")``: a value equal to an edge goes up)."""
+    ks = [k for k in keys if np.isfinite(values.get(k, np.nan))]
+    v = np.array([values[k] for k in ks], float)
+    e = (np.quantile(v, np.arange(1, nbins) / nbins) if edges is None else np.asarray(edges, float))
+    return {k: int(b) for k, b in zip(ks, np.searchsorted(e, v, side="right"))}, e
+
+
+def ks_panel_keys(columns, lines=None, cv=None, lv=None, zr=None, anchor_z=None):
+    """The galaxies of one panel: column ``cv`` (None = every column) and line ``lv`` (None = every line), anchor z
+    in ``zr`` = (lo, hi] (None = every anchor). With ``lines`` a galaxy needs a line to be in any panel."""
+    out = []
+    for k, c in columns.items():
+        if cv is not None and c != cv:
+            continue
+        if lines is not None and (k not in lines or (lv is not None and lines[k] != lv)):
+            continue
+        if zr is not None and not (zr[0] < anchor_z.get(k, np.nan) <= zr[1]):
+            continue
+        out.append(k)
+    return out
+
+
+def ks_stage_medians(K, columns, lines=None, stages=V8_STAGES, column_order=None, line_order=None, all_column=True,
+                     split_min=None, rows=None, **kw):
+    """Per row x column x line the stage medians of the quenched tracks of :func:`ks_table` -> DataFrame ``z_row,
+    column, line, n_gal, stage, n_uncensored, n_censored, x, y, x_all, y_all`` (``x`` / ``y`` over the uncensored
+    rows, >= nmin; ``x_all`` / ``y_all`` over every finite row with the censored SFRs at their one-particle floor =
+    an upper limit on the median: :func:`plotting.figures.stage_medians`). ``columns`` / ``lines``:
+    :func:`label_map` dicts (``lines`` None = one track per column); ``all_column``: a first column (value None)
+    pooling every column; ``split_min``: a column with fewer galaxies is not split into lines (line None =
+    Section 2's unsplit class); ``rows``: [(z_lo, z_hi, name)] anchor-redshift rows (None = one row, every anchor).
+    ``kw``: :data:`V8_DEFAULTS`."""
+    import pandas as pd
+    from ..plotting.figures import stage_medians
+    o = dict(V8_DEFAULTS, **{k: v for k, v in kw.items() if k in V8_DEFAULTS})
+    Q = K[(K["pop"] == "Q") & K["stage"].isin(stages)]
+    az = dict(zip(K["key"], K["anchor_z"].astype(float)))
+    cv = ([None] if all_column else []) + _column_order(columns, column_order)
+    lv = [None] if lines is None else [v for v, _ in group_order(lines, line_order)]
+    out = []
+    for zlo, zhi, zname in (rows or [(-np.inf, np.inf, "all")]):
+        for c in cv:
+            split = lines is not None and (c is None or split_min is None
+                                           or len(ks_panel_keys(columns, lines, c, None, (zlo, zhi), az)) >= split_min)
+            for l_ in (lv if split else [None]):
+                ks = set(ks_panel_keys(columns, lines, c, l_, (zlo, zhi), az))
+                T = Q[Q["key"].isin(ks)]
+                for m in stage_medians(T, stages, xcol="x", ycol="y", nmin=o["nmin"], ul_col="ul"):
+                    out.append(dict(z_row=zname, column=c, line=l_, n_gal=len(ks), stage=m["stage"], n_uncensored=m["n"],
+                                    n_censored=m["n_ul"], x=m.get("x", np.nan), y=m.get("y", np.nan),
+                                    x_all=m.get("x_all", np.nan), y_all=m.get("y_all", np.nan)))
+    return pd.DataFrame(out)
+
+
+def column_tests(values, columns, ref=None, column_order=None, nmin=4):
+    """Two-sample tests of ``values`` between the columns -> DataFrame ``a, b, n_a, n_b, med_a, med_b, p_ks,
+    p_mw`` (Kolmogorov-Smirnov and Mann-Whitney); ``ref`` None = every pair, else each column against ``ref``.
+    Pairs with fewer than ``nmin`` finite values on a side are skipped."""
+    import pandas as pd
+    from itertools import combinations
+    from scipy.stats import ks_2samp, mannwhitneyu
+    cv = _column_order(columns, column_order)
+    val = {c: np.array([values.get(k, np.nan) for k, x in columns.items() if x == c], float) for c in cv}
+    val = {c: v[np.isfinite(v)] for c, v in val.items()}
+    pairs = list(combinations(cv, 2)) if ref is None else [(c, ref) for c in cv if c != ref]
+    rows = []
+    for a, b in pairs:
+        va, vb = val[a], val[b]
+        if len(va) >= nmin and len(vb) >= nmin:
+            rows.append(dict(a=a, b=b, n_a=len(va), n_b=len(vb), med_a=float(np.median(va)), med_b=float(np.median(vb)),
+                             p_ks=float(ks_2samp(va, vb).pvalue), p_mw=float(mannwhitneyu(va, vb).pvalue)))
+    return pd.DataFrame(rows)
+
+
+# ── V9: dust and rotation across the annuli (paper_figures_quenched_m25 Part 4; paper_xray Section 3 merged) ──
+
+V9_PROFILES = ("A_V", "fdust_ap", "fgas_ap", "fH2_ap", "age_ap", "kappa_gas", "kappa_H2", "kappa_star")
+"""Figure F's panels (Part 4d's F_QUANT), in its order: the 2 x 4 grid."""
+
+V9_PROFILE_DEFAULTS = dict(nmin=4, nboot=500, seed=0)
+"""Part 4d's F_NMIN, F_NBOOT and the seed of its ``grouped_bootstrap_median``."""
+
+V9_AGE_QUANTITIES = (("A_V", True), ("fdust_ap", True), ("sig_dust", True))
+"""Figure D's rows: (column, median in dex). Part 4b's Y4."""
+
+V9_AGE_DEFAULTS = dict(nbins=5, nmin=10, nboot=500, seed=0)
+"""Part 4b's N_AGE_BINS, NMIN_TRACK, NBOOT_TRACK."""
+
+V9_ZONES = (("ap3kpc", "core 0-3.2"), ("ann10kpc", "outskirt 3.2-10"), ("ann32kpc", "10-32"))
+"""Figure E's zones down the y axis, inside -> out (Part 4c's E_ZONES; the contrast = first minus second)."""
+
+V9_LADDER_QUANTITIES = (("A_V", True), ("fdust_ap", True), ("sig_dust", True), ("age_ap", False), ("kappa_gas", False))
+"""Figure E's panels (Part 4c's Q4 with KIN_VAR = kappa_gas): (column, median in dex)."""
+
+V9_LADDER_DEFAULTS = dict(nboot=1000, seed=0, nmin=1)
+"""Part 4c's ``gboot`` (``grouped_bootstrap_median`` defaults)."""
+
+
+def anchor_values(box="cis25", column="log_mstar", path=None, variant=""):
+    """``{(anchor snap, gal_id): value}`` of one column of the m25 sample table (``powderday_selection``): the
+    anchor stellar mass by default, which Part 4 used to split its mass samples."""
+    from ..io import products
+    p = path or products.require("powderday_selection", sim=box, variant=variant)
+    S = _frame(p, ["snap", "gal_id", column])
+    return {(int(s), int(g)): float(v) for s, g, v in zip(S["snap"], S["gal_id"], S[column])}
+
+
+def _groups_of(RF, keys, sf_keys=(), order=None, names=None, sf_name="star-forming controls"):
+    """(group per row, [(value, name)] with the SF controls first)."""
+    sf_keys = set(sf_keys)
+    grp = np.array([keys.get((int(s), int(g)), SF_GROUP if (int(s), int(g)) in sf_keys else None)
+                    for s, g in zip(RF["snap"], RF["gal_id"])], dtype=object)
+    sides = ([(SF_GROUP, sf_name)] if sf_keys else []) + group_order(keys, order, names)
+    return grp, sides
+
+
+def _logv(v, log):
+    v = np.asarray(v, float)
+    if not log:
+        return v
+    with np.errstate(all="ignore"):
+        return np.where(np.isfinite(v) & (v > 0), np.log10(v), np.nan)
+
+
+def age_tracks(RF, keys, sf_keys=(), quantities=V9_AGE_QUANTITIES, x="age_ap", annuli=None, order=None, names=None,
+               sf_name="star-forming controls", **kw):
+    """Figure D: per group (+ the SF controls), annulus and quantity, the running median of the quantity against
+    the stellar age of the SAME annulus -> DataFrame ``quantity, group, name, annulus, x_label, x, med, lo, hi,
+    n_gal, n_rows``.
+
+    Rows are (galaxy, sightline, annulus): equal-count bins in ``x`` over the rows, the band a bootstrap over
+    galaxies (all rows of a galaxy together; :func:`stats.running_median` with ``keys`` = ``gkey``). A log
+    quantity is binned in dex and returned linear. No track below ``2 * nmin`` galaxies. ``kw``:
+    :data:`V9_AGE_DEFAULTS`.
+    """
+    import pandas as pd
+    from .. import stats
+    o = dict(V9_AGE_DEFAULTS, **{k: v for k, v in kw.items() if k in V9_AGE_DEFAULTS})
+    annuli = annuli or RF.attrs.get("annuli", ANNULI)
+    grp, sides = _groups_of(RF, keys, sf_keys, order, names, sf_name)
+    xv, ap, gk = RF[x].to_numpy(float), RF["aperture"].to_numpy(), RF["gkey"].to_numpy()
+    rows = []
+    for q, log in quantities:
+        if q not in RF.columns:
+            continue
+        yv = _logv(RF[q], log)
+        back = (lambda v: 10 ** np.asarray(v, float)) if log else (lambda v: np.asarray(v, float))
+        for v, nm in sides:
+            ing = np.array([g is not None and g == v for g in grp], bool) & np.isfinite(xv)
+            for a, alab in annuli:
+                m = ing & (ap == a) & np.isfinite(yv)
+                tr = stats.running_median(xv[m], yv[m], nbins=o["nbins"], nmin=o["nmin"], nboot=o["nboot"],
+                                          seed=o["seed"], keys=gk[m])
+                for _, r in tr.iterrows():
+                    rows.append(dict(quantity=q, group=v, name=nm, annulus=a, x_label=alab, x=r.x, med=float(back(r.y)),
+                                     lo=float(back(r.lo)), hi=float(back(r.hi)), n_gal=int(r.n_gal), n_rows=int(r.n)))
+    cols = ["quantity", "group", "name", "annulus", "x_label", "x", "med", "lo", "hi", "n_gal", "n_rows"]
+    return pd.DataFrame(rows, columns=cols)
+
+
+def zone_ladder(RF, keys, sf_keys=(), quantities=V9_LADDER_QUANTITIES, zones=V9_ZONES, contrast=(0, 1), order=None,
+                names=None, sf_name="star-forming controls", **kw):
+    """Figure E: per group, quantity and zone the median galaxy (each galaxy = the median of its sightlines) with
+    its bootstrap 16-84 %, and the per-galaxy contrast zone ``contrast[0]`` minus zone ``contrast[1]`` (dex for a
+    log quantity) -> DataFrame ``quantity, group, name, zone, x_label, med, lo, hi, n_gal, contrast_med,
+    contrast_lo, contrast_hi, n_contrast, contrast_unit`` (the contrast repeated on every zone row).
+
+    ``RF`` must hold the zones' apertures (:func:`annulus_table` with ``annuli=zones``). Part 4c drew the quenched
+    classes only: pass ``sf_keys=()`` for that. ``kw``: :data:`V9_LADDER_DEFAULTS`.
+    """
+    import pandas as pd
+    from .. import stats
+    o = dict(V9_LADDER_DEFAULTS, **{k: v for k, v in kw.items() if k in V9_LADDER_DEFAULTS})
+    gb = lambda vals, k: stats.grouped_bootstrap_median(vals, k, n=o["nboot"], seed=o["seed"], nmin=o["nmin"])
+    grp, sides = _groups_of(RF, keys, sf_keys, order, names, sf_name)
+    ap, gk = RF["aperture"].to_numpy(), RF["gkey"].to_numpy()
+    za, zb = zones[contrast[0]][0], zones[contrast[1]][0]
+    rows = []
+    for q, log in quantities:
+        if q not in RF.columns:
+            continue
+        vv = _logv(RF[q], log)
+        back = (lambda v: 10 ** np.asarray(v, float)) if log else (lambda v: np.asarray(v, float))
+        for v, nm in sides:
+            ing = np.array([g is not None and g == v for g in grp], bool)
+            pts = {z: gb(vv[ing & (ap == z)], gk[ing & (ap == z)]) for z, _ in zones}
+            per = {}
+            for z in (za, zb):
+                m = ing & (ap == z) & np.isfinite(vv)
+                s = pd.Series(vv[m]).groupby(gk[m]).median()
+                per[z] = dict(zip(s.index, s.to_numpy()))
+            both = sorted(set(per[za]) & set(per[zb]))
+            d = np.array([per[za][g] - per[zb][g] for g in both])
+            dm = gb(d, np.arange(len(d))) if len(d) else (np.nan, np.nan, np.nan, 0)
+            for z, zlab in zones:
+                med, lo, hi, n = pts[z]
+                rows.append(dict(quantity=q, group=v, name=nm, zone=z, x_label=zlab, med=float(back(med)),
+                                 lo=float(back(lo)), hi=float(back(hi)), n_gal=int(n), contrast_med=dm[0],
+                                 contrast_lo=dm[1], contrast_hi=dm[2], n_contrast=int(dm[3]),
+                                 contrast_unit="dex" if log else "native"))
     return pd.DataFrame(rows)

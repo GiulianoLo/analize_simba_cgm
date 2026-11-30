@@ -355,14 +355,14 @@ def stage_medians(T, stages, xcol="logSigmaH2", ycol="logSigmaSFR", nmin=5, stag
 
 
 def draw_median_track(ax, T, color, stages, markers, end_stages=(), xcol="logSigmaH2", ycol="logSigmaSFR",
-                      nmin=5, lw=2.2, ls="-", zorder=6, ms=1.0):
+                      nmin=5, lw=2.2, ls="-", zorder=6, ms=1.0, ul_col="is_ul"):
     """The :func:`stage_medians` of ``T`` joined in stage order, one marker per stage (``markers[stage]``).
 
     A stage with too few uncensored rows but enough in total is drawn at its all-rows median as
     an open marker with a down arrow (an upper limit). ``end_stages`` get larger, black-edged
     markers. Returns the medians.
     """
-    meds = stage_medians(T, stages, xcol=xcol, ycol=ycol, nmin=nmin)
+    meds = stage_medians(T, stages, xcol=xcol, ycol=ycol, nmin=nmin, ul_col=ul_col)
     pts = [(m["x"], m["y"], m["stage"], False) if "x" in m else (m["x_all"], m["y_all"], m["stage"], True)
            for m in meds if ("x" in m) or ("x_all" in m)]
     if len(pts) >= 2:

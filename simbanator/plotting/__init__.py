@@ -8,6 +8,9 @@
 - ``ism_grid``   view V7: the ISM fractions against the cheap observables, a track per group (view_ism_grid)
 - ``sequences``  view V6: the critical-point sequences of a division as a grid (view_sequence_grid)
 - ``resolved``   view V3: a division in the resolved products (view_resolved + its draw_* pieces)
+- ``radial``     view V9: dust and rotation across the annuli per side (view_radial: the age clock, the ladder, the profiles)
+- ``feedback``   view V10: the feedback around the quenching event per side (view_feedback)
+- ``ks_plane``   view V8: the quenched K-S tracks per column, binned into lines (the A_V test; view_ks_plane)
 - ``rendering``  particle images (needs sphviewer, yt for some classes; loaded on first use)
 """
 from .plots import HistoryPlots, plot_merger_rate_by_phase, plot_main_galaxy_track, plot_neighborhood_track
@@ -16,6 +19,9 @@ from .division import view_division
 from .resolved import view_resolved, view_sequences, view_closeup
 from .sequences import view_sequence_grid
 from .ism_grid import view_ism_grid
+from .ks_plane import view_ks_plane
+from .radial import view_radial
+from .feedback import view_feedback
 from .gallery import view_gallery
 from .figures import *  # noqa: F401,F403  (the names listed in figures.__all__)
 from .figures import __all__ as _figures_all

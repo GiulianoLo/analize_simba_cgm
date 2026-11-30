@@ -20,9 +20,12 @@ PROFILE_LABEL = {
     "A_V": (r"$A_V$ [mag]", "log"),
     "fdust_ap": (r"$M_{\rm dust}/M_\star$", "log"),
     "fH2_ap": (r"$M_{\rm H_2}/M_\star$", "log"),
+    "fgas_ap": (r"$M_{\rm gas}/M_\star$", "log"),
+    "sig_dust": (r"$\Sigma_{\rm dust}$ [M$_\odot$ kpc$^{-2}$]", "log"),
     "ssfr_ap": (r"sSFR [yr$^{-1}$]", "log"),
     "dh2_ann": (r"$M_{\rm dust}/M_{\rm H_2}$", "log"),
     "age_ap": ("stellar age [Gyr]", "lin"),
+    "kappa_gas": (r"$\kappa_{\rm rot}^{\rm gas}$", "kappa"),
     "kappa_H2": (r"$\kappa_{\rm rot}^{\rm H_2}$", "kappa"),
     "kappa_star": (r"$\kappa_{\rm rot}^{\star}$", "kappa"),
 }

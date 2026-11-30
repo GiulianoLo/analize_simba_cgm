@@ -22,7 +22,7 @@ import numpy as np
 from .events import EVENTS, regrid
 
 __all__ = ["BRANCH_QUANTITIES", "BRANCH_DEFAULTS", "TRACKED", "EPOCHS", "derived_quantities", "branch_pass",
-           "read_at", "window_stats", "tracks", "clock_grid"]
+           "read_at", "window_stats", "tracks", "clock_grid", "FEEDBACK"]
 
 BRANCH_QUANTITIES = {
     "lms":       r"$\log M_\star$",
@@ -48,12 +48,20 @@ BRANCH_QUANTITIES = {
     "age":       r"mass-weighted stellar age [Gyr]",
     "lmdot":     r"$\log \dot M_{\rm BH}$ [$M_\odot$ yr$^{-1}$]",
     "xr":        "X-ray channel on (SIMBA's own branch)",
+    "wjet":      r"$w_{\rm jet}$: SIMBA's jet weight (0 below the jet mass or without accretion)",
+    "xcoup":     r"$x_{\rm coup} = w_{\rm jet}\,[f_{\rm gas} < {\rm gate}]$: the gated coupling",
+    "lmbh":      r"$\log M_{\rm BH}$ [$M_\odot$]",
+    "lfedd":     r"$\log f_{\rm Edd}$ (floored at ``fedd_floor``)",
 }
 """Every per-snapshot quantity :func:`derived_quantities` makes -> its definition."""
 
 TRACKED = ("lsig_h2", "lsig_gas", "lr_gas", "comp", "kappa_gas", "kz", "lfgas", "lfd", "lfh2", "ldh2",
            "ldg", "ldtm", "lssfr", "lms", "age", "lmdot", "xr")
 """starburst_vs_aging's P1_TRK: the default quantities read at the events and kept in the series."""
+
+FEEDBACK = ("wjet", "xcoup", "lfgas", "lfedd", "lmdot", "lmbh")
+"""V10's quantities: the jet weight, the gated coupling, SIMBA's gas gate, the Eddington ratio, the accretion rate and
+the BH mass (give them to :func:`branch_pass` with ``quantities=TRACKED + FEEDBACK``)."""
 
 EPOCHS = ("jet", "sft", "x1", "qt", "anc")
 """The events every tracked quantity is read at by default (keys of :data:`events.EVENTS`)."""
@@ -68,15 +76,17 @@ _HIST_COLS = ("mstar", "sfr", "mgas", "mbh", "fedd", "mdust", "mh2", "age", "zga
 
 
 def derived_quantities(t_gyr, H, he=1.36, floor=-6.5, ssfr_floor=1e-19, zdust=False, passive_factor=0.2,
-                       mass_floor=10.0, **agn_kw):
+                       mass_floor=10.0, fedd_floor=1e-5, **agn_kw):
     """Every :data:`BRANCH_QUANTITIES` of one ``(n_t, n_gal)`` history block, rows in time order.
 
     ``H``: ``{column: (n_t, n_gal)}`` as the anchor histories store them (a missing column is NaN, so a
     file without the kinematics gives NaN sizes, kappa and densities: there is no silent fallback).
-    ``agn_kw`` go to :func:`simbanator.agn.agn_states`. Returns ``(V, qflag, exist, ssfr)``: ``qflag`` is the
+    ``agn_kw`` go to :func:`simbanator.agn.agn_states`. The feedback quantities (:data:`FEEDBACK`): ``wjet`` (the jet
+    weight, 0 for a non-accreting BH), ``xcoup`` (w_jet x [f_gas < gate]), ``lmbh``, ``lfedd`` (log f_Edd floored at
+    ``fedd_floor``, so a dormant BH sits on the floor instead of leaving the median; Part 2d's P2D_FEDD_FLOOR). Returns ``(V, qflag, exist, ssfr)``: ``qflag`` is the
     catalogue's sSFR rule and mass floor at each snapshot (no particle-count cuts).
     """
-    from ..agn import agn_states
+    from ..agn import agn_states, XRAY_FGAS_MAX
     from ..particles.kinematics import kappa_significance
     t_gyr = np.asarray(t_gyr, float)
     shape = np.shape(H["mstar"])
@@ -114,6 +124,13 @@ def derived_quantities(t_gyr, H, he=1.36, floor=-6.5, ssfr_floor=1e-19, zdust=Fa
         V["kappa_star"] = np.where(ex, B["kappa_star"], np.nan)
         V["kz"] = kappa_significance(B["kappa_gas"], B["ngas"])
         V["xr"] = S["xray"]
+        # V10: the feedback itself (the D2 convention: a non-accreting BH has w_jet = 0)
+        gate = agn_kw.get("gate", XRAY_FGAS_MAX)
+        V["wjet"] = X["wjet"]
+        V["xcoup"] = np.where(ex & np.isfinite(X["fgas"]), X["wjet"] * (X["fgas"] < gate), np.nan)
+        bh = ex & np.isfinite(B["mbh"]) & (B["mbh"] > 0)
+        V["lmbh"] = np.log10(np.where(bh, B["mbh"], np.nan))
+        V["lfedd"] = np.log10(np.where(bh & np.isfinite(B["fedd"]), np.clip(B["fedd"], fedd_floor, None), np.nan))
         qflag = (ssfr < passive_factor / (t_gyr[:, None] * 1e9)) & (V["lms"] > mass_floor) & ex
     return V, qflag, ex, ssfr
 

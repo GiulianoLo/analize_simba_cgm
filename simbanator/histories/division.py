@@ -94,11 +94,12 @@ def _rows(F, unique):
 
 
 def division_fan(F, R, label, q="ldh2", clock="qt", grid=None, unique=True, track_nmin=3, order=None, names=None,
-                 **kw):
+                 stat="median", **kw):
     """Fig 1 (a): ``q`` on the clock ``t - t_<clock>`` per side of the division -> DataFrame
     (``group``, ``name``, ``x``, ``y``, ``lo``, ``hi``, ``n``, ``n_gal``): the median galaxy and the 16-84 %
     bootstrap band over GALAXIES (blank where fewer than ``nmin`` contribute). ``grid`` default: Part 6's
-    P6_TG, -2..2 Gyr in 0.2 Gyr steps. ``kw``: :data:`V2_DEFAULTS`."""
+    P6_TG, -2..2 Gyr in 0.2 Gyr steps. ``stat="mean"``: the mean galaxy instead (V10's 0/1-like quantities).
+    ``kw``: :data:`V2_DEFAULTS`."""
     import pandas as pd
     from ..stats import median_band
     o = {**V2_DEFAULTS, **kw}
@@ -107,7 +108,8 @@ def division_fan(F, R, label, q="ldh2", clock="qt", grid=None, unique=True, trac
     T = tracks(F, R, q, clock=clock, grid=grid, nmin=track_nmin)
     out = []
     for v, m, nm in split_groups(F, label, order, names):
-        cen, lo, hi, n = median_band(T[m], nmin=o["nmin"], nboot=o["nboot"], seed=o["seed"], n_columns=len(grid))
+        cen, lo, hi, n = median_band(T[m], nmin=o["nmin"], nboot=o["nboot"], seed=o["seed"], n_columns=len(grid),
+                                     stat=stat)
         out.append(pd.DataFrame(dict(group=[v] * len(grid), name=nm, x=grid, y=cen, lo=lo, hi=hi, n=n,
                                      n_gal=int(m.sum()))))
     return pd.concat(out, ignore_index=True)
