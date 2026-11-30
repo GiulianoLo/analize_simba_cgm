@@ -11,6 +11,8 @@
 - ``division``    view V2: the division picture's numbers (fan, axis profile, event points, walked planes)
 - ``feedback``    view V10: the feedback around the quenching event per side (event ladder, values at the events,
                   clock contrasts, the scorecard)
+- ``quench_clock`` view V11: the groups of a division on the quench clock (fans with the galaxy spread, values at
+                  the track end, KS tests, compositions, the plane track, the comparison sample)
 - ``gallery``     view V4: a gallery's epochs (each chosen galaxy's (snap, index) per column, z = 0 descendants, pickers)
 """
 from .trees import (caesar_read_progen, read_progen, progen_tree_file, main_progenitors, main_descendants,
@@ -36,6 +38,9 @@ from .division import (V2_QUANTITIES, V2_DEFAULTS, TQT_EDGES, split_groups, boot
                        event_points, plane_walk, rejuvenation_walk, division_summary)
 from .feedback import (V10_EVENTS, V10_DEFAULTS, event_ladder, event_track, clock_contrast, bin_means,
                        side_contrasts)
+from .quench_clock import (V11_DEFAULTS, V11_QUANTITIES, Z_COLUMNS, CLOCK_GRID, add_anchor_z, track_end,
+                           column_masks, clock_fan, values_at, group_tests, composition, plane_track, control_values,
+                           group_summary)
 from .gallery import (GALLERY_STAGES, gallery_epochs, z0_descendants, formation_redshifts, windows, pick_pairs,
                       distinct_rows, cutout_path, cutout_plan)
 

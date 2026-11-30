@@ -152,6 +152,9 @@ simbanator/
 │                         #   plotting.division.view_division)
 │   ├── feedback.py       # VIEW V10, the feedback around the event (powderday_flux Part 2d) per side: event_ladder,
 │   │                     #   event_track (values at the critical points), clock_contrast, side_contrasts, bin_means
+│   ├── quench_clock.py   # VIEW V11, a division's groups on the quench clock (ks_tracks Part 5 + paper_figures Part 2):
+│   │                     #   add_anchor_z, track_end, column_masks, clock_fan (galaxy spread), values_at, group_tests
+│   │                     #   (KS), composition, plane_track, control_values (comparison sample), group_summary
 │   ├── gallery.py        # VIEW V4, a gallery's epochs (starburst_vs_aging Part 8): gallery_epochs (each chosen
 │   │                     #   galaxy's (snap, cat_idx) per column on its own chain, collisions stepped forward),
 │   │                     #   z0_descendants, formation_redshifts, pickers windows / pick_pairs / distinct_rows,
@@ -333,6 +336,9 @@ simbanator/
 │   │                     #   critical points, the walked dust-gas plane, the rejuvenation test); draw_* pieces
 │   ├── feedback.py       # VIEW V10: view_feedback(runs, label, a=, b=) – per box the event ladder + the feedback
 │   │                     #   tracks with the values at the critical points and the a-vs-b strip; the scorecard
+│   ├── quench_clock.py   # VIEW V11: view_quench_clock(runs, label, figures=, by=, controls=) – per box the figures
+│   │                     #   timing / agn / dust / kinematics / extent (rows = panels, columns = anchor-z ranges);
+│   │                     #   prepare, draw_* pieces, KS_REGIONS (Part 5's names / colours)
 │   ├── gallery.py        # VIEW V4: view_gallery(rows, epochs, reduced_dir) – the caller's galaxies x columns from
 │   │                     #   the reduced cutouts: the composite + one map per field (streamlines, R50 circle, ISM
 │   │                     #   edge), every panel alone + tables (singles); render_cell, grid_white_points

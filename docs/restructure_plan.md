@@ -406,6 +406,25 @@ notebook sections, copied functions, tests, legacy files, gaps and stale product
   Part 2d's (strong: jet criterion -2.3 Gyr before the SFT, weak -0.1; dw_jet before SFT +0.96, after 0.00; mass
   confound +0.44 dex). Tests: tests/test_feedback.py (192 pass).
 
+- V11 (a division's groups on the quench clock; canonical ks_tracks Part 5 with its 5c, paper_figures Part 2 merged)
+  DONE 2026-11-30 as a GENERIC view on V1's branch pass (V10's precedent: any label, every box; the K-S region of the
+  track end is one label, read from `ks_galaxies`), no new product: `histories.quench_clock` (add_anchor_z, track_end
+  = the anchor or the last snapshot with lfh2 > -4, column_masks, clock_fan with Part 5's galaxy SPREAD or V2's
+  bootstrap, values_at "q@end" / "q@<event>" / "log:<col>", group_tests (KS), composition, plane_track,
+  control_values = the comparison sample from catalogue rows through derived_quantities, group_summary = Part 5's
+  ks_region_properties) + `plotting.quench_clock.view_quench_clock(runs, label, figures=, by=, controls=)`, figures
+  timing / agn / dust / kinematics / extent = Part 5's Figs 4-8 and 5c's A / B / C. New branch quantities: `bt_star`
+  (caesar stellar B/T, now in ANCHOR_HISTORY_COLUMNS: NaN until anchor_histories are REBUILT) and `lbhs` (log
+  M_BH/M*). Checked on the cluster's cis25 products with ks_galaxies (pt) labels, SF controls = the powderday
+  selection's SF rows from the catalogue: all 266 galaxies on V1 chains, track-end snapshot identical 266 / 266, the
+  track-end medians AND KS p-values of f_dust, kappa_gas, f_Edd, f_H2, R50_gas identical on 16 / 16 cells; with Part
+  5's own t_QT the f_dust-age clock tracks have median |d| = 0 (260 / 398 cells identical, the same counts; the rest
+  within ~0.07 dex where N > 20, up to 0.45 in the N <= 15 tails: star-ID vs caesar-progen chains). With G3's events
+  the timing moves: tau_q -0.44 dex (the same offset as paper_xray Part 0's failing assertion), no galaxy without a
+  clock (Part 5: 28), dt_end below vs above p 2e-4 -> 5e-10. Not ported: Fig 8 (d, e), the particle R50(H2) at the
+  stages (V8 / V9's products); the anchor kappa_H2 ECDF of annulus_kinematics (V3). unique=False by default (Part 5
+  counts each anchor galaxy). Tests: tests/test_quench_clock.py (198 pass).
+
 ## Step 6: the divisions project
 
 - D4: `projects/divisions/` defines named schemes (X-ray injection, AGN activation, ...; the

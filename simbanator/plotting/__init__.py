@@ -22,6 +22,7 @@ from .ism_grid import view_ism_grid
 from .ks_plane import view_ks_plane
 from .radial import view_radial
 from .feedback import view_feedback
+from .quench_clock import view_quench_clock
 from .gallery import view_gallery
 from .figures import *  # noqa: F401,F403  (the names listed in figures.__all__)
 from .figures import __all__ as _figures_all

@@ -40,6 +40,7 @@ BRANCH_QUANTITIES = {
     "comp":      r"$-\log R_{50,\rm gas}/R_{50,\star}$",
     "kappa_gas": r"$\kappa_{\rm rot}$(gas)",
     "kappa_star": r"$\kappa_{\rm rot}(\star)$",
+    "bt_star":   r"stellar B/T (caesar; NaN in anchor histories built before V11)",
     "kz":        r"$(\kappa_{\rm gas}-1/3)/s_{\rm iso}(N_{\rm gas})$",
     "ldh2":      r"$\log M_{\rm dust}/1.36 M_{\rm H_2}$",
     "ldg":       r"$\log M_{\rm dust}/M_{\rm gas}$",
@@ -51,6 +52,7 @@ BRANCH_QUANTITIES = {
     "wjet":      r"$w_{\rm jet}$: SIMBA's jet weight (0 below the jet mass or without accretion)",
     "xcoup":     r"$x_{\rm coup} = w_{\rm jet}\,[f_{\rm gas} < {\rm gate}]$: the gated coupling",
     "lmbh":      r"$\log M_{\rm BH}$ [$M_\odot$]",
+    "lbhs":      r"$\log M_{\rm BH}/M_\star$",
     "lfedd":     r"$\log f_{\rm Edd}$ (floored at ``fedd_floor``)",
 }
 """Every per-snapshot quantity :func:`derived_quantities` makes -> its definition."""
@@ -72,7 +74,7 @@ BRANCH_DEFAULTS = dict(he=1.36, floor=-6.5, ssfr_floor=1e-19, zdust=False, passi
 P1_BURST, P1_PKW, P1_NMIN)."""
 
 _HIST_COLS = ("mstar", "sfr", "mgas", "mbh", "fedd", "mdust", "mh2", "age", "zgas",
-              "kappa_gas", "kappa_star", "r_gas", "r_star", "ngas")
+              "kappa_gas", "kappa_star", "bt_star", "r_gas", "r_star", "ngas")
 
 
 def derived_quantities(t_gyr, H, he=1.36, floor=-6.5, ssfr_floor=1e-19, zdust=False, passive_factor=0.2,
@@ -122,6 +124,7 @@ def derived_quantities(t_gyr, H, he=1.36, floor=-6.5, ssfr_floor=1e-19, zdust=Fa
         V["lmdot"] = np.log10(np.where(X["mdot"] > 0, X["mdot"], np.nan))
         V["kappa_gas"] = np.where(ex, B["kappa_gas"], np.nan)
         V["kappa_star"] = np.where(ex, B["kappa_star"], np.nan)
+        V["bt_star"] = np.where(ex, B["bt_star"], np.nan)
         V["kz"] = kappa_significance(B["kappa_gas"], B["ngas"])
         V["xr"] = S["xray"]
         # V10: the feedback itself (the D2 convention: a non-accreting BH has w_jet = 0)
@@ -130,6 +133,7 @@ def derived_quantities(t_gyr, H, he=1.36, floor=-6.5, ssfr_floor=1e-19, zdust=Fa
         V["xcoup"] = np.where(ex & np.isfinite(X["fgas"]), X["wjet"] * (X["fgas"] < gate), np.nan)
         bh = ex & np.isfinite(B["mbh"]) & (B["mbh"] > 0)
         V["lmbh"] = np.log10(np.where(bh, B["mbh"], np.nan))
+        V["lbhs"] = V["lmbh"] - V["lms"]
         V["lfedd"] = np.log10(np.where(bh & np.isfinite(B["fedd"]), np.clip(B["fedd"], fedd_floor, None), np.nan))
         qflag = (ssfr < passive_factor / (t_gyr[:, None] * 1e9)) & (V["lms"] > mass_floor) & ex
     return V, qflag, ex, ssfr

@@ -203,7 +203,8 @@ PRODUCTS = {
         depends_on=("ism_prediction_catalogue", "starid_links"), params=("tree_links",),
         note="G4: replaces ism_prediction_histories (same layout, one group snapNNN per anchor); main branches "
              "on the star-ID links; default sample = the m25 quenched rule on the catalogue cache. Since V1 "
-             "(2026-11-30) it also carries the kinematics / sizes on the same chain (kappa_gas, kappa_star, "
+             "(2026-11-30) it also carries the kinematics / sizes on the same chain (kappa_gas, kappa_star, bt_star (V11, "
+             "files before it: NaN), "
              "r_gas, r_star [physical kpc], mhi, ngas, nstar) and cat_idx (the catalogue index of the chain); "
              "files built before that lack them -> histories.branch_pass reports NaN kinematics"),
     "branch_continuity": dict(

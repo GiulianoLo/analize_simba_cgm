@@ -713,6 +713,7 @@ ANCHOR_HISTORY_COLUMNS = {
     # the kinematics and sizes ON THE SAME CHAIN (view V1, 2026-11-30): before, a separate sidecar
     # (agn_states_kin_histories) walked caesar progen on its own and was joined by (snap, anchor id)
     "kappa_gas": "galaxy_data/dicts/rotation.gas_kappa_rot", "kappa_star": "galaxy_data/dicts/rotation.stellar_kappa_rot",
+    "bt_star": "galaxy_data/dicts/rotation.stellar_BoverT",            # V11 (2026-11-30): ks Part 5's stellar B/T
     "r_gas": "galaxy_data/dicts/radii.gas_half_mass", "r_star": "galaxy_data/dicts/radii.stellar_half_mass",
     "mhi": "galaxy_data/dicts/masses.HI", "ngas": "galaxy_data/ngas", "nstar": "galaxy_data/nstar"}
 """History column -> caesar dataset (Part 6a's HIST_COLS + the kinematic sidecar's columns)."""
