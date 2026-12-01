@@ -1,0 +1,216 @@
+# Knobs of the Q6 notebooks (G8): each notebook reads its own section (simbanator.io.params.load). Values carried
+# over from the source notebooks on 2026-12-01; tune them here, never in the cells. TOML has no null: "None" = None.
+
+
+[av_test]
+SIM_NAME = "cis25"
+# the K-S aperture of the tracks (ks_tracks ap_label) and the SFR column
+FIDUCIAL_AP = "R50_H2"
+KS_SFR = "logSigmaSFR"
+PEEL_GROUPS = ["dusty QGs", "dust-poor QGs"]
+# d7191c", "dust-poor QGs": "#2c7bb6"}
+PEEL_COLORS = { "dusty QGs" = "#d7191c", "dust-poor QGs" = "#2c7bb6" }
+# the quenched RT galaxies the peel does not place: their own column (True) or left out
+SHOW_OTHER = true
+OTHER_NAME = "other QGs"
+OTHER_COLOR = "0.55"
+# Part 1 (paper_figures Part 3): anchor log M* window, both exclusive
+MASS_RANGE = [10.5, 11.2]
+# the A_V aperture (any ap* / ann* label of annulus_av_allincl): the core r < 3.2 kpc
+AV_APERTURE = "ap3kpc"
+# None: AV_NBINS quantiles of the sample (the same edges in every column) | fixed edges [mag], e.g. [0.1, 0.5]
+AV_EDGES = "None"
+AV_NBINS = 3
+# [[z_lo, z_hi, name], ...] rows of anchor redshift; None = one row (all anchors)
+P1_ROWS = "None"
+SHOW_INDIVIDUAL = true
+# the ALMA-C11 points, faded in Part 1
+OBS_ALPHA = 0.35
+# uncensored galaxies needed for a stage median (else an upper limit)
+NMIN_BIN = 4
+# Part 2 (paper_xray Section 6): the mass window, the observed points at full strength, a column below SPLIT_MIN unsplit
+P2_MASS = [10.25, 99.0]
+P2_OBS_ALPHA = 1.0
+P2_SPLIT_MIN = "None"
+# Part 3 (paper_figures Part 4): an anchor log M* window for every figure (None = all) and the figure-F mass samples
+P3_MASS = "None"
+P3_MASS_SAMPLES = [["mgt10p25", [10.25, 99.0]], ["mlt10p25", [-99.0, 10.25]]]
+P3_FIGS = ["age", "ladder", "profiles"]
+
+[red_cores]
+PEEL_GROUPS = ["dusty QGs", "dust-poor QGs"]
+# d7191c", "dust-poor QGs": "#2c7bb6"}
+PEEL_COLORS = { "dusty QGs" = "#d7191c", "dust-poor QGs" = "#2c7bb6" }
+# bdc3c7"
+UNLABELLED_COLOR = "#bdc3c7"
+# 16a085"
+SF_COLOR = "#16a085"
+ATTEN_BANDS = { A_U = "Johnson2.U.U", A_V = "Johnson.V.V", A_J = "2MASS.J.J" }
+# H2-disk kappa_rot measured inside this proper radius
+R_KROT_KPC = 20.0
+GAS_KEYS = ["masses.H2", "masses.HI", "masses.gas", "masses.dust", "masses.stellar", "ages.mass_weighted"]
+STRUCT_KEYS = { Z_star = "metallicities.stellar", Z_gas = "metallicities.mass_weighted", BT_star = "rotation.stellar_BoverT", kappa_gas = "rotation.gas_kappa_rot" }
+ARMS_PLOT = ["dust_on", "agn_on"]
+ATTEN_BANDS_TRUE = { A_V_true = "Johnson.V.V", A_U_true = "Johnson2.U.U", A_J_true = "2MASS.J.J" }
+OVERWRITE_ANNULUS_AV = false
+# Sigma/DGR/f_cold need >= this many gas particles
+NGAS_ANN_MIN = 10
+# galaxy-level bootstrap resamples
+N_BOOT = 2000
+# headline core: the 0-3.16 kpc disc (best sampled)
+CORE_LABEL = "ap3kpc"
+# echo: the innermost disc (~3-4 softenings, noisy)
+CORE_ECHO = "ap1kpc"
+# outer reference annulus (10-31.6 kpc)
+OUT_REF_LABEL = "ann32kpc"
+# mag; a 'red core' must exceed this central excess
+RED_CORE_MIN = 0.05
+# 1 Msun/kpc^2 = 2.089e-10 g/cm^2
+MSUN_KPC2_TO_G_CM2 = 2.089e-10
+# hyperion's kmh94 dust files tabulate chi per gram of GAS (the KMH94 dust-to-gas
+# 0.00734 is baked in) — a V-band value of ~200 cm2/g betrays that convention;
+# per-dust-mass MW opacity is ~3e4. Convert, or the screen ceiling is x136 low
+# (2026-08-12 run: median measured/screen came out 144 for exactly this reason).
+KMH94_GDR = 0.00734
+# equal-count bins per subset (auto-reduced when thin)
+N_AGE_BINS = 4
+MIN_PER_BIN = 5
+# finite annuli (of 5) needed for a radial slope
+SLOPE_MIN_PTS = 3
+# = NSTAR_AP_MIN (7e): f_dust needs a sampled M* in the annulus
+NSTAR_T7_MIN = 20
+# "mstar" -> M_dust/M*   |   "mgas" -> M_dust/M_gas (the 8a DGR)
+FRAC_DEN = "mstar"
+# colour of the panel-(a) scatter: "dgr" -> M_dust/M_gas | "fh2" -> M_H2/M*
+A_COLOR = "dgr"
+# rows needed for a (redshift, tercile) point in panel (c)
+MIN_ZBIN_T7 = 5
+# floor of the panel-(a) colour scale (log; below it is negligible)
+A_COLOR_VMIN = -4.0
+# (d)/(e) axis limit [dex] for the sightline spread
+LOS_AXLIM_T7 = 0.5
+# running-median resolution for the residual tracks
+N_TRACK_BINS = 6
+# finite sightlines (of 4) needed for a LOS spread
+MIN_LOS_T7 = 3
+# rank the fractions within each anchor (bins are not a z trend)
+TERCILES_PER_ANCHOR = true
+OVERWRITE_ANNULUS_KIN = false
+# weighted particles needed for a kappa (= NGAS_ANN_MIN, 8c)
+NKIN_MIN = 10
+# the x axis and `kap`: kappa_gas | kappa_H2 | kappa_star
+KIN_COLOR = "kappa_H2"
+# Sales+12: above ~0.5 the aperture is rotation-supported
+KAPPA_DISC = 0.5
+CONC_IN = "ap1kpc"
+# concentration contrast: inner − outer label
+CONC_OUT = "ann10kpc"
+# galaxies needed for a track / a statistic
+MIN_ROWS8 = 8
+# requested redshift bin edges (snapped to the anchor grid)
+ZEDGES8L = [0.5, 0.9]
+# galaxies needed for a (class, z bin, annulus) point
+MIN_GAL8L = 5
+CORE9 = "ap3kpc"
+# the two facets: cumulative core, outer annulus
+OUT9 = "ann10kpc"
+# "rank_in_anchor" (default) | "none"
+Z_CONTROL9 = "rank_in_anchor"
+# galaxies needed for a correlation cell
+MIN_N9 = 15
+# Benjamini–Hochberg level, applied per panel
+FDR_Q9 = 0.05
+# bootstrap resamples for the partial-correlation bars
+N_BOOT9 = 400
+NX9 = 4
+# kappa bins x Sigma_H2 bins
+NY9 = 4
+# galaxies needed to colour a cell
+MIN_CELL9 = 4
+# x axis: kH2 (default) | kgas
+PLANE_X9 = "kH2"
+# y axis: lSH2 (the column) | lfH2 (the mass fraction)
+PLANE_Y9 = "lSH2"
+# draw the star-forming control as the grey background population
+HERO_SF = true
+# the one-line headline above each panel (drop it for a paper figure)
+HERO_TITLE = true
+# the single short statistic in the panel corner
+HERO_NOTE = true
+HERO_DPI = 170
+C_Q = "#b2182b"
+# b2182b", "#b6bcc4"        # quenched | star-forming control
+C_SF = "#b6bcc4"
+C_ROT = "#1f6fb2"
+# 1f6fb2", "#c0392b"       # rotation-supported core | dispersion-supported core
+C_DIS = "#c0392b"
+# 222222"                   # the pooled running median of 8p2
+C_LINE = "#222222"
+HERO1_NBINS = 5
+HERO2_NBINS = 6
+# galaxies needed to draw an annulus point
+HERO4_MINGAL = 5
+# mag; log-axis floor (below it A_V is not measured, only zero)
+HERO4_FLOOR = 0.001
+# the three inner shells (spherical, 8j0 labels)
+HERO5_SHELLS = ["ap1kpc", "ann3kpc", "ann10kpc"]
+# the split kinematics: kappa_H2 | kappa_gas
+HERO5_KIN = "kappa_H2"
+# "gas" | "H2"
+HERO6_GAS = "gas"
+# galaxies needed to draw a class centroid
+HERO6_MINCLS = 5
+# Gyr after QT; len-1 rows
+HERO7_DT_EDGES = [0.0, 0.25, 0.75, 1.25]
+HERO7_ROW_TX = ["at quench", "$\\sim$0.5 Gyr after", "$\\sim$1 Gyr after"]
+
+[analogues_av]
+OBS_PHOT_HOOK = "None"
+ARMS = ["dust_on", "dust_off", "nenkova_i90", "nenkova_i60", "nenkova_i30"]
+# b30000", "nenkova_i60": "#e34a33", "nenkova_i30": "#fc8d59"}
+COL = { no_AGN = "tab:blue", AGN = "tab:orange", obs = "k", nenkova_i90 = "#b30000", nenkova_i60 = "#e34a33", nenkova_i30 = "#fc8d59" }
+THETA8 = [0, 45, 90, 135]
+# findx0 — same convention as the Part 3 A_V
+SIGHTLINE_FINDX = 0
+# 9b fits only sources above this
+ALMA_MIN_UJY = 5.0
+# archaeological SFH bin width
+SFH_BIN_MYR = 100.0
+CORES_PER_TASK = 8
+PLOT_SEDS = true
+SKIP_IF_DONE = false
+LSUN_ERG_S = 3.828e+33
+# observational-like + isotropized
+SL_TAGS9B = ["findx0", "smean"]
+# the 19 fitted bands = exactly the observed information content (CIGALE names
+# verified against the installed 2025.1 DB; SVO 'r'/'i' map to CIGALE 'r+'/'i+')
+FIT_BANDS = ["cfht.megacam.u", "cfht.megacam.g", "subaru.suprime.B", "subaru.suprime.V", "subaru.suprime.r+", "subaru.suprime.i+", "subaru.suprime.IB427", "subaru.suprime.IB464", "paranal.vircam.J", "paranal.vircam.H", "paranal.vircam.Ks", "spitzer.irac.I1", "spitzer.irac.I2", "spitzer.irac.I3", "spitzer.irac.I4", "spitzer.mips.24mu", "herschel.pacs.green", "herschel.spire.PSW", "alma.band6"]
+SED_MODULES = ["sfhfromfile", "bc03", "nebular", "dustatt_modified_CF00", "dl2014", "restframe_parameters", "redshifting"]
+# attenuation is the measurand -> denser grid; slope_ISM freed (Av_ISM is
+# normalized at V, so bayes.attenuation.Av_ISM keeps the observed column's
+# V-band meaning)
+AV_ISM_GRID = [0.0, 0.02, 0.03, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.55, 0.7, 0.9, 1.1, 1.4, 1.7, 2.1, 2.6, 3.0]
+# 0.02/0.03 (2026-08-06d): the dust-poor chi2 tail was torn between Av=0
+# (dust luminosity ~0, FIR pulls -5) and Av=0.05 (FIR overshoot x1.8);
+# with mu=0.2 these nodes give Av_BC = Av_ISM*(1/mu-1) ~ 0.08-0.12 —
+# a little absorbed energy without diffuse optical reddening
+# CF00 default + greyer ISM curves
+SLOPE_ISM_GRID = [-0.7, -0.48, -0.3]
+# BC share freed (2026-08-06c): low mu lets
+# the fit power the FIR from birth clouds
+# without reddening the diffuse optical
+MU_GRID = [0.2, 0.44, 0.7]
+# CF00 default + a greyer BC curve
+SLOPE_BC_GRID = [-1.3, -0.7]
+# powderday PAH_frac['usg']=5.86% + one lower
+# node (pinned runs overshot rest ~17 um by ~30%)
+QPAH_GRID = [2.5, 5.95]
+# PDR fraction freed (MIPS24 = the
+# warm component the pin overshot)
+GAMMA_GRID = [0.01, 0.02, 0.05, 0.1]
+# 2026-08-06d generation (fine low-Av nodes);
+# _sfhfile2 (age cap + mu/slope_BC + smean) and
+# _sfhfile (freed-<U>) results stay untouched
+# for the generation-over-generation A/B
+RUN_SUFFIX = "_sfhfile3"
+ANALYSIS_PARAMS9 = { variables = ["stellar.m_star", "stellar.age_m_star", "stellar.metallicity", "sfh.sfr", "sfh.sfr100Myrs", "sfh.index", "attenuation.Av_ISM", "attenuation.Av_BC", "attenuation.generic.bessell.V", "attenuation.generic.bessell.B", "dust.luminosity", "dust.mass", "dust.umean", "param.restframe_generic.johnson.U-generic.johnson.V", "param.restframe_generic.johnson.V-generic.johnson.J"], save_best_sed = true }

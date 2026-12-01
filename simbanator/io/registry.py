@@ -145,27 +145,27 @@ PRODUCTS = {
              "COMPLETE SED (sed_is_complete), not only the file"),
     "attenuation_vs_ism": dict(
         path="{sim}/tables/attenuation_vs_ism.fits",
-        producer="powderday_flux_quenched_m25 Part 7a",
+        producer="projects/q6_radial_av/red_cores.ipynb Part 7a",
         depends_on=("powderday_selection", "filtered_particles")),
     "cigale_region_results": dict(
         path="{sim}/tables/cigale_region_results.fits",
-        producer="powderday_flux_quenched_m25 Part 7f",
+        producer="projects/q6_radial_av/red_cores.ipynb Part 7f",
         depends_on=("powderday_selection",)),
     "annulus_ism_truth": dict(
         path="{sim}/tables/annulus_ism_truth.fits",
-        producer="powderday_flux_quenched_m25 Part 8 (8a)",
+        producer="projects/pipeline/m25_cigale.ipynb Part 8a",
         depends_on=("powderday_selection", "filtered_particles")),
     "annulus_av_allincl": dict(
         path="{sim}/tables/annulus_av_allincl.fits",
-        producer="powderday_flux_quenched_m25 Part 8",
+        producer="projects/q6_radial_av/red_cores.ipynb Part 8b",
         depends_on=("powderday_selection",)),
     "annulus_kinematics": dict(
         path="{sim}/tables/annulus_kinematics.fits",
-        producer="powderday_flux_quenched_m25 Part 8h",
+        producer="projects/q6_radial_av/red_cores.ipynb Part 8j0",
         depends_on=("powderday_selection", "filtered_particles"), params=("frame",)),
     "aperture_truth": dict(
         path="{sim}/tables/aperture_truth.fits",
-        producer="powderday_flux_quenched_m25 Part 7e",
+        producer="projects/pipeline/m25_cigale.ipynb Part 7e",
         depends_on=("powderday_selection", "filtered_particles")),
     "reduced_profiles_cache": dict(
         path="{sim}/tables/reduced_profiles_cache_{tag}.hdf5",

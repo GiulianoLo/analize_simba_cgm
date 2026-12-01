@@ -736,3 +736,23 @@ User decision 2026-12-01: accept the process map's PROPOSED verdicts for Q5. Bui
   obs.analogues.observed_sed (checked on the local Chabrier CIGALE files: 22 bands each). FINDING: the CEERS CIGALE run is
   not on the cluster (obs_data/pilot_specphot_cigale_chab missing) - stage it; Part 1b skips until then.
 - NEXT: q6_radial_av (incl. a11 Parts 3, 7-9), visuals, then step 8.
+
+### Step 7 — Q6 q6_radial_av/ (2026-12-01, branch omega-feasibility, uncommitted, not deployed)
+
+User decisions 2026-12-01: the AGN coupling classes AND the X-ray classes are removed, the Q4 peel (`peel_labels`)
+replaces them; powderday Part 8 ported under the peel except 8p3 (coupling ladder) and 8p6a (epoch coupling
+classifier); 8h (T6) DELETED (its target kappa 18 was not ported); dust_attenuation_vs_bt_z03 Part 4 DELETED.
+Built by `tools/restructure/build_q6.py` (cluster copies of every source = local, checked). Three notebooks + `_q6.py`:
+- `av_test` = paper_figures Part 3 (V8, A_V bins), paper_xray Section 6 (V8 unbinned, regions vs ALMA-C11), paper_figures
+  Part 4 (V9); paper_xray Sections 2/3 collapse onto these under the peel. Columns = peel groups + `other QGs` (the RT
+  quenched anchors the peel did not place; `SHOW_OTHER`). RUN LOCALLY on copies of the cluster's cis25 products with a
+  STAND-IN peel (log M_dust/M* >= -4.5 above log M* 10.25): every part runs, 5 figures.
+- `red_cores` = powderday 7a, 7f, 8b-8g, 8i-8o, 8p0-8p2, 8p4-8p7 on the pipeline's `_m25.py` (sys.path) + [red_cores];
+  `GRP_OF` = peel / unlabelled / star_forming per RT galaxy, `P8["grp"]` replaces `agn_class`, G_HI / G_LO replace
+  strong / weak; 7a writes no class column; 7a's anchor ISM = `_q6.anchor_row0` on the anchor caesar catalogue (the old
+  SFHDIR histories are gone; anchor_histories holds only the quenched anchors, the SF controls need values too); 7f's
+  ATTEN_BANDS renamed ATTEN_BANDS_TRUE (two values for one knob). Static check only (cluster: catalogs, cutouts, CIGALE).
+- `analogues_av` = almac11 Parts 0 (setup), 7, 8, 9a-9e + Part 5's dust-mass adoption rule (LOGMD_OBS). Static check only.
+- Registry producers updated: attenuation_vs_ism / cigale_region_results / annulus_av_allincl / annulus_kinematics ->
+  red_cores; annulus_ism_truth / aperture_truth -> pipeline m25_cigale. 241 tests pass.
+- NEXT: visuals, then step 8 (the root powderday_flux / paper_figures / paper_xray / almac11 notebooks can go).
