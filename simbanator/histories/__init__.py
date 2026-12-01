@@ -14,6 +14,8 @@
 - ``quench_clock`` view V11: the groups of a division on the quench clock (fans with the galaxy spread, values at
                   the track end, KS tests, compositions, the plane track, the comparison sample)
 - ``gallery``     view V4: a gallery's epochs (each chosen galaxy's (snap, index) per column, z = 0 descendants, pickers)
+- ``environment`` G5 (Q1): halo membership, central / satellite, satellite ISM, parent halo, local overdensity along the
+                  chains (product environment_histories), infall time, CGM proxies, SHMR residual, matched twins
 """
 from .trees import (caesar_read_progen, read_progen, progen_tree_file, main_progenitors, main_descendants,
                     load_anchor_history, progenitor_index_matrix, align_by_ids)
@@ -43,6 +45,9 @@ from .quench_clock import (V11_DEFAULTS, V11_QUANTITIES, Z_COLUMNS, CLOCK_GRID, 
                            group_summary)
 from .gallery import (GALLERY_STAGES, gallery_epochs, z0_descendants, formation_redshifts, windows, pick_pairs,
                       distinct_rows, cutout_path, cutout_plan)
+from .environment import (ENVIRONMENT_COLUMNS, HALO_COLUMNS, ENV_DEFAULTS, ENV_QUANTITIES, ENV_TRACKED,
+                          snapshot_environment, environment_histories, write_environment_histories, env_quantities,
+                          infall_time, cgm_masses, shmr_residual, matched_twins, attach_environment)
 
 __all__ = [
     "caesar_read_progen", "read_progen", "progen_tree_file", "main_progenitors", "main_descendants",
@@ -69,4 +74,7 @@ __all__ = [
     "event_points", "plane_walk", "rejuvenation_walk", "division_summary",
     "GALLERY_STAGES", "gallery_epochs", "z0_descendants", "formation_redshifts", "windows", "pick_pairs",
     "distinct_rows", "cutout_path", "cutout_plan",
+    "ENVIRONMENT_COLUMNS", "HALO_COLUMNS", "ENV_DEFAULTS", "ENV_QUANTITIES", "ENV_TRACKED", "snapshot_environment",
+    "environment_histories", "write_environment_histories", "env_quantities", "infall_time", "cgm_masses",
+    "shmr_residual", "matched_twins", "attach_environment",
 ]

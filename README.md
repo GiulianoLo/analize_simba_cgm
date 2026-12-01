@@ -159,6 +159,12 @@ simbanator/
 │   │                     #   galaxy's (snap, cat_idx) per column on its own chain, collisions stepped forward),
 │   │                     #   z0_descendants, formation_redshifts, pickers windows / pick_pairs / distinct_rows,
 │   │                     #   cutout_path / cutout_plan (drawn by plotting.gallery.view_gallery)
+│   ├── environment.py    # G5 (Q1, residual_dust Part 8 + §7b + V.9): snapshot_environment (one catalogue: central /
+│   │                     #   satellite, members + satellite ISM, parent halo, d_cen/R200c, 1+delta, Sigma_N on the
+│   │                     #   catalogue's periodic box), environment_histories / write_environment_histories (the
+│   │                     #   product on the anchor-histories chains), attach_environment (onto the branch pass, at
+│   │                     #   the events, + t_infall / dlmh_<event>), env_quantities, infall_time, cgm_masses,
+│   │                     #   shmr_residual, matched_twins; ENVIRONMENT_COLUMNS, ENV_QUANTITIES, ENV_DEFAULTS
 ├── agn/                  # BH accretion and SIMBA's feedback modes (one module): JET_LOGMBH / JET_FEDD /
 │                         #   XRAY_FGAS_MAX / W_FULL / MDOT_PER_MBH; eddington_ratio, mdot_from_fedd,
 │                         #   bolometric_luminosity; jet_weight (require_accretion= / missing_bh= : the two
@@ -207,6 +213,12 @@ simbanator/
 │   │                     #   last), log_phase, rt_census, source_types, count_bh_particles, parse_master,
 │   │                     #   staged_master_values, check_bh_field_names, read_rt_sed (hyperion inside; aperture=,
 │   │                     #   sightline=), on_log_grid, stack_seds, sed_to_flux_density, dust_opacity, grid_centres
+│   ├── spectra.py        # G6, mock spectra of star particles (omega_feasibility lines.py + spectra.py, knobs as
+│   │                     #   parameters, SPECTRA_DEFAULTS): particle_numbers, grid_pattern / grid_metallicity /
+│   │                     #   grid_logU / check_grid_oh, particle_lines, galaxy_spectrum (continuum + young-star
+│   │                     #   lines, C/N rescaled), measure (M_UV, beta, EW0, xi_ion, Balmer jump, blending), render,
+│   │                     #   observed_frame, calzetti_k, diagnostics (PyNeb ne / Te / O/H / C/O / N/O / SFR(Ha)),
+│   │                     #   icf_c, grid_nodes_test, calibrate_icf_c, ha_calibration (Synthesizer / PyNeb inside)
 │   ├── makesed.py        # MakeSED – Powderday setup + flux extraction (needs hyperion)
 │   │                     #   extract_flux_* take aperture= (Hyperion SED aperture index) and
 │   │                     #   uncertainties= (MC errors → <filter>_err); list_sed_apertures QC;
@@ -438,6 +450,10 @@ Repository-root cluster jobs and notebooks (the reduced-particle → Σ-profile 
 │                                   #   paper_ism_prediction_boxes Part 6a's build): main branches on the star-ID
 │                                   #   links -> output/box_resolution/histories/anchor_histories_<box>.hdf5;
 │                                   #   sample = the m25 quenched rule on the catalogue cache, or --galaxies csv
+├── submit_environment_histories.sh # sbatch wrapper: sbatch submit_environment_histories.sh <box> [--anchors ..]
+├── build_environment_histories_job.py # the environment on the anchor-histories chains of one box (G5; product
+│                                   #   environment_histories): central / satellite, satellites, parent halo,
+│                                   #   1+delta, Sigma_N -> output/box_resolution/histories/environment_histories_<box>.hdf5
 ├── submit_starid_skip_links.sh    # sbatch wrapper: sbatch submit_starid_skip_links.sh <sim> (4-task array)
 ├── build_starid_skip_links_job.py # skip links over the non-reciprocal star-ID main links of one run ->
 │                                   #   output/<sim>/starid_links/skip_<snap>.hdf5 (resumable)

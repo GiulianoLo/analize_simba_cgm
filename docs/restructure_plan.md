@@ -487,3 +487,28 @@ notebook sections, copied functions, tests, legacy files, gaps and stale product
   on synthetic SEDs (no hyperion locally); dust-mass summary = the cluster's cis100 dust_mass_summary.fits on 4/4
   rows. The cis25 cluster outputs (2026-07-30) predate the current notebook (restframe figures, AGN rows absent from
   the saved table) and cannot serve as a reference. Tests: tests/test_analogues.py (209 pass).
+- G5 (environment and assembly measures, Q1) DONE 2026-11-30 (uncommitted, not deployed, not run on real data):
+  `histories.environment` = residual_dust Part 8 (§7a satellites, §7i central, §7L infall, §7N overdensity), §7b
+  (CGM proxies) and V.9 §8 / §8b (SHMR residual, matched twins), now ON THE ANCHOR-HISTORIES CHAINS (their
+  `cat_idx`): `snapshot_environment` (one catalogue -> every galaxy), `environment_histories` -> product
+  `environment_histories` (`box_resolution/histories/environment_histories_<box>.hdf5`, same layout), job
+  `build_environment_histories_job.py <box>` + `submit_environment_histories.sh`; `attach_environment(F, R, box)`
+  puts the series on the branch pass and reads them at the events (+ `t_infall`, `dt_sft_infall`, `dlmh_<event>`);
+  `infall_time`, `cgm_masses`, `shmr_residual` (= stats.ridge_residual, §8's 7 mass bins), `matched_twins`
+  (partial correlation = stats.partial_corr). New columns: caesar's own central flag beside §7a's
+  most-massive-in-stars, d_cen / R200c, m200c, r200c (physical). FINDING: §7N's overdensity is wrong in the
+  notebook: the periodic box was `BOX x 1000` "kpc/h" while caesar positions are h-less comoving kpc (m100:
+  box 147 059, not 100 000; m25: 36 765, not 25 000) -> every galaxy beyond that edge (69 % of the volume) was
+  folded onto the others, and the "2 Mpc/h" sphere was 2 cMpc. The library uses the catalogue's own boxsize; the
+  old overdensities (and §8a/§8b's environment panels built on them) are not reproduced on purpose. Everything
+  else = the notebook's code to the bit (tests/test_environment.py, toy catalogues). To run:
+  `sbatch submit_environment_histories.sh <box>` per box (needs the anchor_histories with cat_idx).
+- G6 (mock spectra) DONE 2026-11-30 (uncommitted, not deployed): `rt.spectra` = omega_feasibility lines.py +
+  spectra.py, the config knobs as parameters (`SPECTRA_DEFAULTS` = config.py 2026-11-30): particle abundances,
+  the grid's pattern / log U / O/H check, `particle_lines`, `galaxy_spectrum` (continuum of every star + lines of
+  the young ones, C/N rescaled), the observer (`measure`, `render`, `observed_frame`, `calzetti_k`), the PyNeb
+  `diagnostics` and the grid calibrations. Synthesizer / PyNeb imported inside the functions only. Checks
+  (tests/test_spectra.py): defaults = config, measure / render / helpers bit-identical to the OMEGA code,
+  `galaxy_spectrum` = spectra.build_snapshot's per-galaxy arrays (exact lines) on a fake Synthesizer (none
+  installed locally). omega_feasibility/ still uses its own copies (not switched: live, uncommitted project).
+  219 tests pass.

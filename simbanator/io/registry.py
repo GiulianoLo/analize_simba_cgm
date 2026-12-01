@@ -207,6 +207,14 @@ PRODUCTS = {
              "files before it: NaN), "
              "r_gas, r_star [physical kpc], mhi, ngas, nstar) and cat_idx (the catalogue index of the chain); "
              "files built before that lack them -> histories.branch_pass reports NaN kinematics"),
+    "environment_histories": dict(
+        path="box_resolution/histories/environment_histories_{box}.hdf5",
+        producer="build_environment_histories_job.py (submit_environment_histories.sh; also runs locally)",
+        depends_on=("anchor_histories",), params=("tree_links",),
+        note="G5 (Q1): the environment on the anchor-histories chains (their cat_idx), same layout: central / "
+             "satellite, halo members and satellite ISM, parent-halo masses / T_CGM / R200c, distance to the "
+             "central, local overdensity 1+delta and Sigma_N (histories.environment.ENVIRONMENT_COLUMNS); "
+             "read onto the branch pass with histories.environment.attach_environment"),
     "branch_continuity": dict(
         path="box_resolution/histories/continuity_{box}_{links}_chains.csv",
         producer="check_branch_continuity_job.py (submit_branch_continuity.sh; also runs locally)",
