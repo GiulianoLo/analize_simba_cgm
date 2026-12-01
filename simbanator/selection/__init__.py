@@ -10,6 +10,9 @@ belong to projects/divisions, not here.
 - :func:`dusty_from_av`    1 / 0 / -1 (not measured) from an attenuation
 - :func:`mass_bins`        bin index of log M* on fixed edges
 - :func:`sf_controls`      star-forming partners matched in stellar mass to a quenched sample
+- :func:`rt_sample`        the m25 RT selection table on anchor_histories + critical_points (module rt_sample)
+- module ``analogues``      analogues of observed targets in a (log M*, age) box (the RT campaigns' selection):
+                           caesar_arrays / select_analogues / analogue_union / write_union
 """
 import numpy as np
 
@@ -168,3 +171,9 @@ def ism_columns(cat, he=1.36, sfr_col="sfr", mstar_col="mstar", r_proj=0.75):
         G["re"] = r_proj * G["r_half_star"].to_numpy(float)
         G["sig_e"] = np.where(G["re"] > 0, 0.5 * ms / (np.pi * G["re"] ** 2), np.nan)
     return G
+
+
+# the m25 RT sample on the shared products (imported last: it uses the functions above)
+from .rt_sample import rt_sample  # noqa: E402
+from . import analogues  # noqa: E402
+__all__ += ["rt_sample", "analogues"]

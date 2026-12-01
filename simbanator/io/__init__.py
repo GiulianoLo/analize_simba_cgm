@@ -7,6 +7,7 @@
 - ``catalogs``  caesar catalogues read with h5py, snapshot / redshift / time helpers
 - ``products``  the shared products: path / require / read, provenance stamp / check
 - ``registry``  the product list (path template, producer, dependencies, conventions)
+- ``params``    the projects' parameter files (projects/<p>/params.toml, one section per notebook)
 - ``qc``        file integrity checks
 - ``sysinfo``   memory-usage printout
 """
@@ -25,7 +26,7 @@ from .tables import (convert_hdf5_fits, as_str, read_table, write_table, float_c
 from .catalogs import (findsatellites, catalog_path, file_prefix, has_catalog, dataset, sim_attributes,
                        read_galaxy_columns, parent_halo_columns, nearest_snapshot, z_tag,
                        time_redshift_maps, softening_pkpc)
-from . import products, registry
+from . import products, registry, params
 from .products import need, read_frame, read_selection
 from .qc import hdf5_status
 

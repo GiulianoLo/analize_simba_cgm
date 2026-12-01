@@ -1,0 +1,242 @@
+# Knobs of the pipeline notebooks (G8): [common] is read by every notebook (projects/pipeline/_m25.py),
+# each notebook reads its own section on top (simbanator.io.params.load). Values carried over from the
+# cluster copies on 2026-12-01; tune them here, never in the cells. TOML has no null: "None" = None.
+
+
+[common]
+# SIMBA high-res 25 Mpc/h box (m25n512); must exist in config/simulations.json
+SIM_NAME = "cis25"
+TARGET_REDSHIFTS = [0.3, 0.5, 0.7, 0.85, 1.0, 1.15, 1.3, 1.5, 1.8, 2.0]
+# log10(M*/Msun) > 10
+MASS_FLOOR = 10.0
+# passive if sSFR < 0.2 / t_H  (== the QT threshold of find_quenching_times)
+PASSIVE_FACTOR = 0.2
+# STRICTLY > 20 gas particles at the anchor
+NGAS_MIN = 21
+# star-particle floor (same as quench_mode_vs_sigma_gas)
+NSTAR_MIN = 20
+# keep only M_dust/M_H2 >= 1e-4 at the anchor (drops the dust-poor half; 2026-08-05)
+DUST_TO_H2_MIN = 0.0001
+# star-forming partners per quenched galaxy (nearest log M*, no replacement)
+SF_MATCH_RATIO = 1
+# jet mode: log10(M_BH) > 7.5 ...
+JET_LOGMBH = 7.5
+# ... AND f_Edd < 0.2
+JET_FEDD = 0.2
+# (kept for reference; xcoup uses the f_gas gate)
+XRAY_FEDD_MAX = 0.02
+# coupling gate: f_gas = Mgas/M* < 0.2
+XRAY_FGAS_MAX = 0.2
+# adopted 2026-08-28 after Parts 2d/2e (the run before used "quench_window")
+AGN_CLASSIFIER = "pre_threshold"
+# pre-quench window of w_pre [Gyr]
+PRE_JET_WINDOW_GYR = 1.0
+PRE_THR_WEAK = 0.1
+# pre_threshold rule on w_pre (Part 2d: P2D_THR_WPRE mirrors these)
+PRE_THR_STRONG = 0.5
+# coupling onset = first snapshot with x_coup >= ONSET_THR (lead/concurrent/late)
+ONSET_THR = 0.5
+# SED_APERTURE_NAP: 10^(k/2) ladder -> 1, 3.16, 10, 31.6, 100 kpc
+N_AP = 5
+AP_MIN_KPC = 1.0
+AP_MAX_KPC = 100.0
+# central -> outskirts; ALL rungs are extracted (nominal labels, true radii above)
+TARGET_AP_KPC = [1, 3, 10, 32, 100]
+THETA_DEG = [0, 45, 90, 135]
+PHI_DEG = [0, 90, 180, 270]
+R_CUTOUT_KPC = 100.0
+GVFS_BASE = ""
+# global A_V above which a galaxy counts as 'dusty' (Parts 4b/7a/7g)
+AV_DUSTY = 0.1
+
+[m25_selection]
+# replace powderday_quenched_selection.fits with the star-ID rebuild (False: compare only)
+WRITE_SELECTION = false
+# envelope proxy: SIZE_FACTOR*R50 beyond the cutout -> truncated
+SIZE_FACTOR = 5.0
+# resolved if R50 >= N_EPS_MIN * softening
+N_EPS_MIN = 2.0
+# m25n512 minimum gravitational softening [comoving kpc/h]
+EPS_MIN_CKPC_H = 0.25
+
+[m25_particles]
+# 2026-08-14: existing cutouts are already region-mode with
+# PartType5 -> skip them; True only if the cutout FORMAT changes
+EXTRACT_OVERWRITE = false
+# gas (Dust_Masses) + stars + BHs (agn_on)
+EXTRACT_PTYPES = ["PartType0", "PartType4", "PartType5"]
+
+[m25_rt]
+
+[m25_cigale]
+FACILITIES = ["Subaru", "CFHT", "HST", "JWST", "JWST", "Spitzer", "Herschel", "Herschel", "Paranal", "JCMT"]
+INSTRUMENTS = ["HSC", "MegaCam", "WFC3", "NIRCam", "MIRI", "MIPS", "PACS", "SPIRE", "VIRCAM", "SCUBA2"]
+OVERWRITE_SFH_ARCHIVE = false
+# archaeological bin width before smoothing
+SFH_ARCH_BIN_MYR = 100.0
+# smoothed output grid step
+SFH_ARCH_DT_MYR = 25.0
+# Gaussian kernel sigma
+SFH_ARCH_KERNEL_MYR = 150.0
+# fewer star particles -> shot-noise, not an SFH
+SFH_NSTAR_MIN = 20
+# Chabrier
+PD_IMF_TYPE = 1
+PD_PAGB = 1
+PD_AGB_DUST = true
+APPLY_MFRAC = true
+# 'analytic' -> Chabrier R(t); 'none' -> refuse
+MFRAC_FALLBACK = "none"
+# 'recent' window for the UV/nebular-driving mass
+F_RECENT_GYR = 0.3
+OVERWRITE_ANNULUS_ISM = false
+# cm^2 per g of DUST (MW-like)
+KAPPA_V_FALLBACK = 30000.0
+# rest-frame pivots [um]
+KAPPA_UM = { U = 0.365, V = 0.551, J = 1.235 }
+OVERWRITE_UMIN_PINS = false
+# fiducial template family for the pin
+UMIN_PIN_QPAH = 2.5
+# (the fit grids for qpah/gamma stay free)
+UMIN_PIN_GAMMA = 0.02
+PIN_GAMMA_GRID = [0.01, 0.02, 0.05, 0.1]
+OVERWRITE_APERTURE_TRUTH = false
+# -> sfh.sfr / sfh.sfr100Myrs truth
+SFR_WINDOWS_MYR = [25.0, 100.0]
+# archaeological-SFH bin for the delayed+bq fit
+ARCH_BIN_MYR = 50.0
+# ages/Z/fits need at least this many star particles
+NSTAR_AP_MIN = 20
+CORES_PER_TASK = 8
+# pcigale-plots on every SED ~doubles the campaign
+PLOT_SEDS = false
+# resubmits then only run what is missing
+SKIP_IF_DONE = true
+USE_Z_PRIORS = true
+BROADBANDS_ONLY = true
+# True -> one snapshot x one galaxy
+PILOT = false
+# None -> every sightline injects its own region SFH
+# (a label, e.g. 'i0p0', collapses the SFH+umin pins
+# to that sightline and merges the runs — ONLY if
+# Part 7c2 showed a negligible sightline spread)
+SFH_REGION_IL = "None"
+Z_PIN_LEVEL = "row"
+# every arm is FITTED: dust_off rides the dust chain as the zero-point control.
+FIT_ARMS = ["dust_on", "dust_off", "agn_on"]
+CHAIN_OF = { dust_on = "dust", dust_off = "dust", agn_on = "agn" }
+# --- scheduling (write_slurm_array folds runs into tasks if > MAX_ARRAY_TASKS) ---
+# simultaneous tasks
+ARRAY_THROTTLE = 48
+RUNS_PER_TASK = 1
+# scontrol show config | grep -i MaxArraySize
+MAX_ARRAY_TASKS = 1000
+PARTITIONS = "INTEL_SKYLAKE,INTEL_CASCADE,INTEL_PHI,INTEL_HASWELL"
+# PHI cores are ~3-4x slower than Cascade
+WALLTIME = "0-12:00"
+# manual fitted-band list (unselected bands are still PREDICTED as bayes.<band>)
+FIT_BANDS = ["subaru.hsc.g", "subaru.hsc.r", "subaru.hsc.i", "subaru.hsc.z", "subaru.hsc.Y", "paranal.vircam.Y", "paranal.vircam.J", "paranal.vircam.H", "paranal.vircam.Ks", "hst.wfc3.uvis1.F606W", "hst.wfc3.uvis1.F814W", "jwst.nircam.F070W", "jwst.nircam.F090W", "jwst.nircam.F115W", "jwst.nircam.F150W", "jwst.nircam.F150W2", "jwst.nircam.F200W", "jwst.nircam.F277W", "jwst.nircam.F322W2", "jwst.nircam.F356W", "jwst.nircam.F444W", "jwst.miri.F560W", "jwst.miri.F770W", "jwst.miri.F1000W", "jwst.miri.F1130W", "jwst.miri.F1280W", "jwst.miri.F1500W", "jwst.miri.F1800W", "jwst.miri.F2100W", "jwst.miri.F2550W", "spitzer.mips.24mu", "spitzer.mips.70mu", "spitzer.mips.160mu", "herschel.pacs.blue", "herschel.pacs.green", "herschel.pacs.red", "herschel.spire.PSW", "herschel.spire.PMW", "jcmt.scuba2.450GHz", "jcmt.scuba2.850GHz", "alma.band6"]
+# fewer finite fluxes than this -> the ROW is dropped
+MIN_FIT_BANDS = 8
+SED_MODULES_DUST = ["sfhfromfile", "bc03", "nebular", "dustatt_modified_CF00", "dl2014", "restframe_parameters", "redshifting"]
+SED_MODULES_AGN = ["sfhfromfile", "bc03", "nebular", "dustatt_modified_CF00", "dl2014", "skirtor2016", "restframe_parameters", "redshifting"]
+AV_ISM_GRID = [0.0, 0.02, 0.03, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.55, 0.7, 0.9, 1.1, 1.4, 1.7, 2.1, 2.6, 3.0]
+# CF00 default + greyer ISM curves
+SLOPE_ISM_GRID = [-0.7, -0.48, -0.3]
+# low mu = FIR powered by birth clouds
+MU_GRID = [0.2, 0.44, 0.7]
+# CF00 default + a greyer BC curve
+SLOPE_BC_GRID = [-1.3, -0.7]
+# powderday PAH_frac['usg'] + 1 lower
+QPAH_GRID = [2.5, 5.95]
+GAMMA_GRID = [0.01, 0.02, 0.05, 0.1]
+FRAC_AGN_GRID = [0.0, 0.1, 0.2, 0.4]
+# type-1 view (i < 90 - oa = 50 deg)
+SKIRTOR_I = 30
+# solar-ish node when Part 4c has no value
+Z_FALLBACK = 0.02
+# rest-frame line EWs (CIGALE 2025.1 label/blue/line/red format)
+EW_SPEC = "OIII5007/497.7/499.7/499.7/501.7/501.7/503.7 & Halpha/653.3/655.3/655.3/657.3/657.3/659.3 & HdeltaA/404.160/407.975/408.350/412.225/412.850/416.100"
+# NOTE: no sfh.index (single column -> zero-width delta) and no sfh.tau_main /
+# age_main / age_bq / r_sfr (there is no parametric SFH).
+VARIABLES_BASE = ["stellar.m_star", "stellar.metallicity", "stellar.age_m_star", "sfh.sfr", "sfh.sfr10Myrs", "sfh.sfr100Myrs", "attenuation.Av_ISM", "attenuation.Av_BC", "attenuation.generic.bessell.V", "attenuation.generic.bessell.B", "dust.luminosity", "dust.mass", "dust.umean", "param.Dn4000", "param.EW(OIII5007)", "param.EW(Halpha)", "param.EW(HdeltaA)", "param.restframe_Lnu(galex.FUV)", "param.restframe_Lnu(generic.bessell.V)", "param.restframe_generic.johnson.U-generic.johnson.V", "param.restframe_generic.johnson.V-generic.johnson.J", "param.restframe_galex.FUV-galex.NUV", "param.restframe_galex.NUV-sloan.sdss.r"]
+
+# >>> block rt_campaign
+[rt_campaign]
+# which campaign the notebook prepares:
+#   "almac11"   ALMA-C11 + CEERS analogues in m100, five arms (dust on/off, Nenkova i = 90/60/30)
+#   "m25_arms"  the m25 RT sample (powderday_selection): three Nenkova arms beside the three existing trees
+#   "ceers_agn" CEERS 719/2962 AGN-on (Hopkins) + AGN-off top-up in m100 (finished 2026-07; re-derives its tables)
+CAMPAIGN = "almac11"
+PARTITION = "INTEL_SKYLAKE,INTEL_CASCADE,INTEL_PHI,INTEL_HASWELL"
+
+[rt_campaign_almac11]
+SIM_NAME = "cis100"
+PARTICLE_PREFIX = "m100n1024"
+# repository-relative
+ALMAC11_CSV = "ALMAC11_sed_ism_modeling_results.csv"
+# per-target table in almac11_specphot/
+SELECTION_NAME = "rt_selection_{tid}.fits"
+# False: compare the selection with the tables on disk (rt_selection_*, rt_union) and write nothing
+WRITE_SELECTION = false
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 21
+NSTAR_MIN = 20
+EPS_RAD = 0.1
+AGN_FEDD_MIN = 0.02
+AGN_LBOL_MIN = 1e43
+# cap per (target, AGN class), nearest kept
+MAX_PER_GROUP = 20
+# below this, the L_bol-only fallback gate is used for that target
+AGN_MIN_PER_TARGET = 5
+DLOGM_DEFAULT = 0.3
+DAGE_GYR_DEFAULT = 1.0
+# auto-widen the age window until at least this many pass
+MIN_ANALOGUES = 5
+# Gyr per widening step
+DAGE_WIDEN_STEP = 0.5
+# Gyr, hard stop for the widening
+DAGE_MAX = 3.5
+# per-target window overrides (CEERS values reproduce the chab-run selection exactly)
+OVERRIDES = { "719" = { dlogm = 0.3, dage_gyr = 0.85 }, "2962" = { dlogm = 0.4, dage_gyr = 1.0 } }
+# CEERS pair (Chabrier values, analogues_specphot_cis100_rt_agn Part 0)
+CEERS_TARGETS = { "719" = { z = 1.463, snap = 91, z_snap = 1.4584, logm = 10.29, age_gyr = 2.65 }, "2962" = { z = 1.266, snap = 96, z_snap = 1.278, logm = 10.68, age_gyr = 3.3 } }
+EXTRACT_PTYPES = ["PartType0", "PartType4", "PartType5"]
+
+[rt_campaign_ceers_agn]
+SIM_NAME = "cis100"
+PARTICLE_PREFIX = "m100n1024"
+ALMAC11_CSV = "None"
+# per-target table in analogues_specphot/ (the Salpeter-era rt_selection_{tid}.fits stay untouched)
+SELECTION_NAME = "rt_selection_chab_{tid}.fits"
+# False: compare with rt_selection_chab_* and agnoff_source_map_chab.fits on disk and write nothing
+WRITE_SELECTION = false
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 21
+NSTAR_MIN = 20
+EPS_RAD = 0.1
+AGN_FEDD_MIN = 0.02
+AGN_LBOL_MIN = 1e43
+# cap per (target, AGN class), nearest matches kept
+MAX_PER_GROUP = 40
+# 0 = never the L_bol-only fallback (the cis100_rt_agn selection)
+AGN_MIN_PER_TARGET = 0
+DLOGM_DEFAULT = "None"
+DAGE_GYR_DEFAULT = "None"
+# no age widening
+MIN_ANALOGUES = 0
+DAGE_WIDEN_STEP = 0.5
+DAGE_MAX = "None"
+# the selection windows, Chabrier (logm = CIGALE bayes log M* of the imf=1 re-run; age = mass-weighted, MC)
+OVERRIDES = { "719" = { dlogm = 0.3, dage_gyr = 0.85 }, "2962" = { dlogm = 0.4, dage_gyr = 1.0 } }
+CEERS_TARGETS = { "719" = { z = 1.463, snap = 91, z_snap = 1.4584, logm = 10.29, age_gyr = 2.65 }, "2962" = { z = 1.266, snap = 96, z_snap = 1.278, logm = 10.68, age_gyr = 3.3 } }
+# re-extracted where a cutout is missing or lacks PartType5 (BH_SED=True needs PartType5)
+EXTRACT_PTYPES = ["PartType0", "PartType4", "PartType5"]
+
+[rt_campaign_m25_arms]
+SIM_NAME = "cis25"
+# "None" -> from the simulation's file_format ('m25n512')
+PARTICLE_PREFIX = "None"
+# Stage-0 region radius (m25_particles Part 4)
+R_CUTOUT_KPC = 100.0
+# <<< block rt_campaign

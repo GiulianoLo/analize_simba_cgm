@@ -425,6 +425,44 @@ notebook sections, copied functions, tests, legacy files, gaps and stale product
   stages (V8 / V9's products); the anchor kappa_H2 ECDF of annulus_kinematics (V3). unique=False by default (Part 5
   counts each anchor galaxy). Tests: tests/test_quench_clock.py (198 pass).
 
+### Step 7 — pipeline/ (2026-12-01, branch omega-feasibility, uncommitted, not deployed)
+
+User decisions 2026-12-01: pipeline/ first; folders `projects/{pipeline, q1_environment, q2_scaling, q3_agn_mergers,
+q4_dgr_split, q5_observable, q6_radial_av, visuals}`.
+- The cluster copies of the pipeline notebooks were checked first: code identical to the local ones (the cluster
+  copies carry no outputs since the 2026-11-30 checkout). The cluster's nbstripout clean filter points at a missing
+  `miniforge3/bin/python3.13`, so `git status` fails there (to fix: re-run `nbstripout --install` from pd39).
+- G8: `simbanator.io.params` (`projects/<p>/params.toml`, `[common]` + one section per notebook; tomllib / tomli on
+  the cluster's 3.9). `tools/restructure/nbsplit.py` moves top-level literal ALL_CAPS knobs (scalar / list /
+  string-keyed dict, assigned once in the cell, not physical constants) to the file with their comments.
+- `selection.rt_sample` = powderday_flux Part 2 on `anchor_histories` + `critical_points` + the catalogue cache.
+  Checked on the cluster products: the same 266 Q + 266 SF rows; every column identical where the event is
+  (81.6 %); t_sft differs on 49 rows (G3 / D1 / chains), agn_class on 17. Old tables kept as `*_pre_starid.fits`
+  when `WRITE_SELECTION` is set (default False = compare only). Registry `powderday_selection` now depends on
+  anchor_histories / critical_points / catalogue, params + tree_links.
+- `projects/pipeline/`: `m25_selection` (Parts 1 -> status of the G4/G3 products, 2 -> rt_sample, 3 funnel, 3b),
+  `m25_particles` (4, 4b, 4c), `m25_rt` (5, 6), `m25_cigale` (7, 7b extraction only, 7b2, 7c, 7c2, 8a, 7d0, 7e, 7d,
+  caveats), `_m25.py` (Part 0 derived + 0b helpers + make_seds), `params.toml`, README (run order). Built by
+  `tools/restructure/build_pipeline_m25.py`; every name resolves (static check), m25_selection Parts 1-3 executed
+  locally on copies of the cluster products.
+- Deviations: Part 7b's extraction kept (7b2 reads it); Part 8a moved into the pipeline (7d0 needs it); 7e before 7d.
+- BUG found + fixed in the moved copy: the step-5 conversion of Part 8a (69a252d) put `if KAPPA_SRC == "fallback":`
+  at top level around the whole build (cached run -> NameError; rebuild only on the fallback opacity). The root
+  notebook still has it (it stays until its Q6 parts move).
+- The root powderday_flux_quenched_m25.ipynb stays until Parts 2b-2e / 7a / 7f / 8 have their Q homes.
+- RT campaign notebook DONE 2026-12-01 (uncommitted, not deployed): `projects/pipeline/rt_campaign.ipynb`, built by
+  `tools/restructure/build_pipeline_rt.py`; `CAMPAIGN` = almac11 / m25_arms / ceers_agn replaces
+  analogues_specphot_almac11_rt / powderday_flux_quenched_m25_rt / analogues_specphot_cis100_rt_agn (cluster copies =
+  local, checked). New `selection.analogues` (caesar_arrays, select_analogues, analogue_union, write_union) = almac11
+  Part 2; cis100_rt_agn Part 2 = the same with agn_min = 0, no widening. Checked over the mount: all 20 almac11
+  rt_selection tables, rt_union (UNION + MEMBERS) and both rt_selection_chab tables reproduced on every column.
+  Registry: rt_analogue_union, rt_source_map_almac11, rt_source_map_m25_arms, rt_agnoff_map_ceers.
+  `params.load(..., common=False)`; params.toml gets a marked block (`nbsplit.upsert_block`, kept by write_params).
+  `WRITE_SELECTION = false` (both m100 campaigns): compare with the tables on disk, write nothing. Deviations in the
+  notebook's first cell (reuse by sed_is_complete, STATUS column, extraction rule, ceers selection-file names).
+- Next in pipeline/: the reduced-particle plans (ks_tracks 1-3, box_resolution 2), jobs/ (the `*_job.py` +
+  `submit_*.sh`, cluster paths change).
+
 ## Step 6: the divisions project
 
 - D4: `projects/divisions/` defines named schemes (X-ray injection, AGN activation, ...; the

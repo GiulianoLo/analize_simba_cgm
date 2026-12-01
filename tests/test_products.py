@@ -48,7 +48,7 @@ def test_path_require_read(out_root):
     assert products.path("powderday_selection", sim="cis25", variant="_pt").name.endswith("_pt.fits")
     with pytest.raises(KeyError, match="needs"):
         products.path("history_anchor", sim="cis25")
-    with pytest.raises(FileNotFoundError, match="powderday_flux_quenched_m25"):
+    with pytest.raises(FileNotFoundError, match="m25_selection"):
         products.require("powderday_selection", sim="cis25")
     p.parent.mkdir(parents=True)
     Table({"snap": [105, 134], "gal_id": [3, 7], "pop": [b"Q", b"SF"]}).write(p)

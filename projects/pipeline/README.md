@@ -1,0 +1,71 @@
+# pipeline — the shared products
+
+Everything here PRODUCES files other notebooks read; no science figures. Knobs in `params.toml`.
+
+## The m25 RT chain (was `powderday_flux_quenched_m25.ipynb` Parts 0-7e + 8a, split 2026-12-01)
+
+Multi-aperture dusty / dust-free / AGN mock photometry of the m25 quenched sample and its star-forming control, and
+a CIGALE fit of it in which every stellar-population parameter is pinned per object, so that A_V is the measurand.
+Shared setup in `_m25.py` (Part 0 derived values + Part 0b helpers), knobs in `params.toml [common]`.
+
+| notebook | was | reads | writes |
+|---|---|---|---|
+| `m25_selection.ipynb` | Parts 1-3b | `anchor_histories`, `critical_points`, `ism_prediction_catalogue`, caesar radii | `powderday_selection` (+ stats) |
+| `m25_particles.ipynb` | Parts 4, 4b, 4c | the selection, snapshots | `filtered_particles`, `annulus_particle_counts.fits`, `aperture_metallicities.fits` |
+| `m25_rt.ipynb` | Parts 5, 6 | the selection, the cutouts | the RT trees under `sed_quenched_regions/<run_tag>/` |
+| `m25_cigale.ipynb` | Parts 7, 7b (extraction), 7b2, 7c, 7c2, 8a, 7d0, 7d, 7e | the `.rtout.sed`, the cutouts | flux catalogs, CIGALE inputs, `sfh_smoothed_regions.h5`, `annulus_ism_truth`, `region_umin_pins.fits`, `aperture_truth`, the CIGALE run tree |
+
+### Run order
+
+1. **cluster** — the shared histories and events (repository root):
+   `sbatch submit_anchor_histories.sh cis25`, then `sbatch submit_critical_points.sh cis25`.
+2. `m25_selection` Parts 1-3 (compare with the table on disk; `WRITE_SELECTION = true` replaces it, keeping the
+   old one as `*_pre_starid.fits`), then **Part 3b** on the cluster (caesar radii -> the size flags in the table).
+3. **cluster** — `m25_particles` Part 4 (Stage 0 cutouts; skips existing ones), then 4b and 4c any time after.
+4. **cluster** — `m25_rt` Part 5 (apply the powderday aperture patch once per install, see its markdown), then
+   `bash submit_all_snaps.sh` in the three run trees (`dusty_simdust`, `nodust_1e-12`, `dusty_simdust_agn`).
+   Part 6 when the first `.rtout.sed` exists (must show 5 apertures x 4 sightlines + MC uncertainties).
+5. `m25_cigale`: Part 7 (rest-frame catalogs) -> 7b (observed-frame extraction) -> 7b2 (region inputs) -> 7c (the
+   formed-mass SFH archive; needs `fsps`) -> 7c2 (closure QC) -> **cluster** 8a (`annulus_ism_truth`) -> 7d0 (umin
+   pins) -> **cluster** 7e (`aperture_truth`; `OVERWRITE_APERTURE_TRUTH` once after a redesign) -> **cluster** 7d
+   (prepare with `PILOT = true` + `cg.check()` + one `cg.run()`, then
+   `sbatch cigale_runs_regions/submit_cigale_regions.job`; `SKIP_IF_DONE` makes a resubmit run only the gaps).
+6. After a new RT: rebuild the caches with their OVERWRITE knobs (4b, 4c, 7e, 8a) and re-run 7-7d.
+
+The analyses of these products moved out: A_V from dust_on / dust_off (old 7a), the fit recovery (7f) and the red
+cores (8) are Q6; the classifier diagnostics (2b-2e) are Q3 (view V10) / rejected.
+
+### What changed against `powderday_flux_quenched_m25.ipynb`
+
+- Part 1's per-anchor caesar-progen histories (`BUILD_MULTI_Z` / `BUILD_BH`) are replaced by the G4 / G3 products
+  on the star-ID chains; Part 2 is `selection.rt_sample`. Same 266 Q + 266 SF rows (2026-12-01 check on the cluster
+  products), so the RT runs stay valid; SFT / QT differ on 49 rows (G3 events, D1), the AGN class on 17 (D2, chains).
+- Part 7b's per-aperture CIGALE inputs (the abandoned cumulative campaign) are not written; its observed-frame
+  extraction stays because 7b2 reads it.
+- Part 8a moved here (a producer that 7d0 needs). Its build gate was broken by the step-5 conversion (69a252d: the
+  build ran only when the RT opacity fell back, and a cached run stopped on `KAPPA_SRC`); fixed here.
+- Knobs moved to `params.toml` with their comments; values unchanged.
+- The notebooks are built by `tools/restructure/build_pipeline_m25.py` from the old notebook (outputs kept).
+
+## The RT campaigns (`rt_campaign.ipynb`, 2026-12-01)
+
+One notebook on `rt.campaign` (view R1) + `selection.analogues` replaces `analogues_specphot_almac11_rt`,
+`analogues_specphot_cis100_rt_agn` and `powderday_flux_quenched_m25_rt`. `params.toml [rt_campaign] CAMPAIGN` picks
+the campaign, `[rt_campaign_<CAMPAIGN>]` holds its knobs (block written by `tools/restructure/build_pipeline_rt.py`;
+`build_pipeline_m25.py` keeps it).
+
+| `CAMPAIGN` | reads | writes |
+|---|---|---|
+| `almac11` | the ALMA-C11 CSV, m100 caesar, `agnoff_source_map_chab.fits` (reuse) | `rt_selection_<tid>.fits`, `rt_analogue_union`, `reuse_map.fits`, `rt_source_map_almac11`, the `sed_almac11/<arm>` trees |
+| `m25_arms` | `powderday_selection`, the region cutouts | `m25_arms_reuse_map.fits`, `rt_source_map_m25_arms`, the `sed_quenched_regions/nenkova_i*` trees |
+| `ceers_agn` | m100 caesar, `dusty_simdust` (reuse) | `rt_selection_chab_<tid>.fits`, `rt_agnoff_map_ceers`, `ceers_agn_source_map.fits` |
+
+Run order per campaign: Parts 0-3 (cheap; `WRITE_SELECTION = false` only compares the selection with the tables on
+disk) -> read the plan and its cost -> **cluster** Part 4 (m100 extraction, then the PartType5 check) -> Part 5
+(stage + verify; prints the `sbatch` lines, calibrate one galaxy first) -> after the RT, Parts 0-2 + Part 6 (the
+source map). The three old notebooks stay at the root until the cluster cutover.
+
+## Still to move here
+
+- The reduced-particle plans (`ks_tracks_quenched_m25` Parts 1-3, `box_resolution_comparison` Part 2).
+- The job scripts (`*_job.py`, `submit_*.sh`) into `pipeline/jobs/`.

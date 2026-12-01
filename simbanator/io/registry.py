@@ -113,9 +113,36 @@ PRODUCTS = {
     # ── m25 sample, RT, attenuation (powderday_flux_quenched_m25) ──────────────────────────────
     "powderday_selection": dict(
         path="{sim}/tables/powderday_quenched_selection{variant}.fits",
-        producer="powderday_flux_quenched_m25 Parts 2-3",
-        depends_on=("history_anchor", "bh_history_anchor"),
-        params=("keep_zero", "require_accretion"), stale=f"{_D1}; {_D2}"),
+        producer="projects/pipeline/m25_selection.ipynb (selection.rt_sample)",
+        depends_on=("anchor_histories", "critical_points", "ism_prediction_catalogue"),
+        params=("tree_links", "keep_zero", "require_accretion"),
+        stale=f"files from powderday_flux_quenched_m25 Parts 2-3 (unstamped): caesar-progen histories; {_D1}; {_D2}",
+        note="2026-12-01: rebuilt on the star-ID anchor histories + critical_points; the same 266 Q + 266 SF rows "
+             "(the RT products stay valid), only the event / AGN columns move"),
+    # ── RT campaigns (projects/pipeline/rt_campaign.ipynb on rt.campaign, view R1) ─────────────
+    "rt_analogue_union": dict(
+        path="{sim}/almac11_specphot/rt_union.fits",
+        producer="projects/pipeline/rt_campaign.ipynb, CAMPAIGN = almac11 (selection.analogues)",
+        note="HDU UNION (one row per galaxy + AGN_ANY + RUN_* flags), HDU MEMBERS (target <-> galaxy); the "
+             "per-target tables rt_selection_<tid>.fits sit beside it. 2026-12-01: the library selection "
+             "reproduces the Aug-4 files on every column"),
+    "rt_source_map_almac11": dict(
+        path="{sim}/almac11_specphot/almac11_source_map.fits",
+        producer="projects/pipeline/rt_campaign.ipynb Part 6, CAMPAIGN = almac11 (rt.campaign.plan_runs)",
+        depends_on=("rt_analogue_union",),
+        note="one row per (arm, galaxy): ARM, SNAPSHOT, GROUPID_SNAPSHOT, TREE_TAG, RTOUT_PATH, COMPLETE, STATUS; "
+             "read only COMPLETE rows. Files before 2026-12-01 have no STATUS column"),
+    "rt_source_map_m25_arms": dict(
+        path="{sim}/tables/m25_arms_source_map.fits",
+        producer="projects/pipeline/rt_campaign.ipynb Part 6, CAMPAIGN = m25_arms (rt.campaign.plan_runs)",
+        depends_on=("powderday_selection", "filtered_particles"),
+        note="the six m25 arms (3 existing trees + 3 Nenkova); same columns as rt_source_map_almac11"),
+    "rt_agnoff_map_ceers": dict(
+        path="{sim}/analogues_specphot/agnoff_source_map_chab.fits",
+        producer="projects/pipeline/rt_campaign.ipynb Part 3, CAMPAIGN = ceers_agn",
+        note="SNAPSHOT, GROUPID_SNAPSHOT, AGNOFF_TAG: where each CEERS analogue's AGN-off SED lives "
+             "(dusty_simdust reused, dusty_simdust_chab_topup otherwise). Since 2026-12-01 reuse needs a "
+             "COMPLETE SED (sed_is_complete), not only the file"),
     "agn_classifier_windows": dict(
         path="{sim}/tables/agn_classifier_windows.fits",
         producer="powderday_flux_quenched_m25 Part 2d",

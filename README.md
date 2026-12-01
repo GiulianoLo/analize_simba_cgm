@@ -69,6 +69,8 @@ simbanator/
 │   ├── products.py       # the shared products: path / require (a missing file names its producer) / read,
 │   │                     #   dependents; stamp / provenance / check (git, version, conventions -> ok / stale /
 │   │                     #   unstamped / missing); table() -> docs/products.md; need, read_frame, read_selection
+│   ├── params.py         # the projects' knob files (G8): load(project, section) = projects/<p>/params.toml
+│   │                     #   [common] + [section] (printed; common=False = the section alone), read / sections / params_file; "None" -> None
 │   ├── registry.py       # PRODUCTS (path template, producer, depends_on, params, known staleness) + CONVENTIONS
 │   │                     #   (keep_zero, smooth_window, require_accretion, frame, h2_recipe, tree_links)
 │   │                     #   + TREE_LINKS_BY_BOX / tree_links_for(box): progen for cis50 / cis50nox (no
@@ -329,6 +331,10 @@ simbanator/
 ├── selection/            # M25_RULE + quenched_sample (mask + individual cuts), anchor_sample (view V1: the
 │                         #   rule + mass / z / age cuts, anchor columns, the dust label), dust_label, dusty_from_av,
 │                         #   mass_bins, sf_controls, ism_columns (V7: fdust / fh2 / fgas / ssfr / re / sig_e). The candidate divisions live in projects/divisions.
+│   ├── rt_sample.py      # rt_sample: the m25 RT selection (powderday_selection) on anchor_histories + critical_points
+│                         #   + the catalogue SF controls; window_mean, coupling_classes (the rejected classifiers' columns), sf_pool
+│   └── analogues.py      # analogues of observed targets in a (log M*, age) box (the RT campaigns): caesar_arrays,
+│                         #   select_analogues (widening + L_bol-only fallback), analogue_union / write_union (rt_union.fits)
 ├── stats/                # statistics used across projects (one module, plain arrays, seeds for bootstraps):
 │                         #   mw_auc, auc_rank, stratified_auc, cell_rank / auc_within_cells, auc_per_column, fdr_bh,
 │                         #   cramers_v(_corrected), fisher_2x2; spearman, partial_spearman, partial_corr, theil_sen_ci;
@@ -490,6 +496,12 @@ Repository-root cluster jobs and notebooks (the reduced-particle → Σ-profile 
 │                                   #   pseudo-stages), _med_band_floor (floored log-median bands),
 │                                   #   load_reduced(keys=) selective reads, and the parallel
 │                                   #   profile cache build (CACHE_WORKERS fork pool)
+├── projects/                       # step 7 (2026-12-01): notebooks by question (projects/README.md). pipeline/ =
+│                                   #   m25_selection / m25_particles / m25_rt / m25_cigale (the producer Parts of
+│                                   #   powderday_flux_quenched_m25, built by tools/restructure/build_pipeline_m25.py),
+│                                   #   _m25.py (shared setup), params.toml (every knob), README.md (run order)
+│                                   #   + rt_campaign.ipynb (CAMPAIGN = almac11 / m25_arms / ceers_agn on rt.campaign,
+│                                   #   built by tools/restructure/build_pipeline_rt.py)
 ├── powderday_flux_quenched_m25.ipynb # Powderday flux catalogs for quenched (0.2/τ, logM*>10,
 │                                   #   ngas>20) cis25 galaxies at z≈0.3/0.6/0.7/1/2, split by
 │                                   #   weak/strong AGN coupling (AGN_CLASSIFIER: pre_threshold =
