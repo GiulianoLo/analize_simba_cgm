@@ -14,7 +14,7 @@ agn_states' own). What is the same: the sample (Part 0), the integrals and the t
 What changed (the shared products, as in _ba.py / _kap.py):
 - the main branches are ``anchor_histories`` (G4), not ``ism_prediction_histories``;
 - t_SFT / t_QT / tau_q (and Part 16's parent population, ``CLS``) are the G3 ``critical_points`` (D1), not
-  ``ism_prediction_agn_classes``; broken chains are dropped when DROP_BROKEN;
+  the old ``ism_prediction`` event table; broken chains are dropped when DROP_BROKEN;
 - Part 2a's records carry ``f_x_post`` (the X-ray duty fraction since t_SFT, dusty_qgs_kappa_selection Part 3's
   definition): Part 35 took that axis from Part 28's frames, built on Part 22's dose engine — both deleted with the
   dose x extent division;
@@ -131,7 +131,7 @@ QM["pop"] = np.where(QM["lfd"].to_numpy(float) >= DUSTY_CUT, "dusty", "pure")
 
 def read_events(boxes):
     """The G3 critical points of ``boxes`` (box, snap, gal_id, t_sft, t_qt, tau_q, ...), broken chains dropped when
-    DROP_BROKEN: the role ism_prediction_agn_classes played (Part 16's parent population too)."""
+    DROP_BROKEN: the role the old ism_prediction event table played (Part 16's parent population too)."""
     out = []
     for b in boxes:
         st = products.check("critical_points", box=b)

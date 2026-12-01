@@ -41,7 +41,7 @@ Split from `ks_tracks_quenched_m25.ipynb` Parts 1-3c (2026-12-01). What changed:
   (`histories.stage_epochs` = `events.build_stage_records`), not the per-anchor caesar-progen histories + progenitor
   index (flagged stale, G1). SFT / QT are checked against `critical_points` (same finder: must agree). The AGN
   stages are G3's: `agn_ign` = `t_ign` (first radiative state), `jet_on` = `t_jet` (SIMBA's jet criterion), as in
-  view V10, not Part 2d's half-peak BHAR / w_jet >= 0.5 (rejected-classifier product). The catalogue radii are
+  view V10, not Part 2d's half-peak BHAR / w_jet >= 0.5. The catalogue radii are
   physical kpc (the caesar-progen histories carried comoving ones).
 - `WRITE_EPOCHS = false` (default): the star-ID table is built and **compared** with the cached one (same (snap, gx)
   per stage?), and Parts 2-3 keep running on the cached table — the one the reduced files on disk were planned for.

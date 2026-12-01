@@ -318,8 +318,8 @@ elif CAMPAIGN == "m25_arms":
     print(f"sample: {len(SEL)} galaxies over snaps {sorted({k[0] for k in KEYS})}")
     for s in sorted({k[0] for k in KEYS}):
         m = np.asarray(SEL["snap"]) == s
-        cls = dict(zip(*np.unique(np.asarray(SEL["agn_class"])[m], return_counts=True)))
-        print(f"  snap {s:03d} (z={sim.get_z_from_snap(s):.3f}): {int(m.sum()):3d} gals  {cls}")
+        pops = dict(zip(*np.unique(np.asarray(SEL["pop"]).astype(str)[m], return_counts=True)))
+        print(f"  snap {s:03d} (z={sim.get_z_from_snap(s):.3f}): {int(m.sum()):3d} gals  {pops}")
     NBH = {k: count_bh_particles(cutout_path(CUTS, PREFIX, *k)) for k in KEYS}
     _missing = [k for k, n in NBH.items() if n < 0]
     if _missing:

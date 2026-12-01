@@ -13,11 +13,11 @@ def _K(n=12, seed=1):
         stages = ("sf_peak", "end") if i >= n - 2 else ("sft", "qt", "end")
         for j, st in enumerate(stages):
             rows.append(dict(anchor_snap=100, gal_id=i, gkey=f"100_{i}", pop="Q", stage=st, anchor_z=0.5 + 0.1 * (i % 3),
-                             log_mstar_anchor=10.4 + 0.05 * i, agn_class="weak", x=2.0 - 0.5 * j + rng.normal(0, 0.1),
+                             log_mstar_anchor=10.4 + 0.05 * i, x=2.0 - 0.5 * j + rng.normal(0, 0.1),
                              y=0.5 - 1.0 * j + rng.normal(0, 0.1), ul=(st == "end" and i % 4 == 0)))
     for i in range(4):
         rows.append(dict(anchor_snap=100, gal_id=100 + i, gkey=f"100_{100 + i}", pop="SF", stage="anchor", anchor_z=0.5,
-                         log_mstar_anchor=10.6, agn_class="no_event", x=2.5, y=0.0, ul=False))
+                         log_mstar_anchor=10.6, x=2.5, y=0.0, ul=False))
     K = pd.DataFrame(rows)
     K["key"] = list(zip(K["anchor_snap"], K["gal_id"]))
     return K

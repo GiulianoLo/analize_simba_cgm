@@ -39,7 +39,7 @@ def tree_links_for(box):
     return TREE_LINKS_BY_BOX.get(str(box), CONVENTIONS["tree_links"])
 
 
-TAG_DEFAULTS = {"variant": "", "cls": ""}
+TAG_DEFAULTS = {"variant": ""}
 
 _D1 = "D1: built with the SFR = 0 snapshots kept (keep_zero=True)"
 _D2 = "D2: x_coup / jet weights gave an f_Edd = 0 BH weight 1 (require_accretion=False)"
@@ -143,16 +143,6 @@ PRODUCTS = {
         note="SNAPSHOT, GROUPID_SNAPSHOT, AGNOFF_TAG: where each CEERS analogue's AGN-off SED lives "
              "(dusty_simdust reused, dusty_simdust_chab_topup otherwise). Since 2026-12-01 reuse needs a "
              "COMPLETE SED (sed_is_complete), not only the file"),
-    "agn_classifier_windows": dict(
-        path="{sim}/tables/agn_classifier_windows.fits",
-        producer="powderday_flux_quenched_m25 Part 2d",
-        depends_on=("history_anchor", "bh_history_anchor"),
-        params=("keep_zero", "require_accretion"), stale=f"{_D1}; {_D2}"),
-    "agn_classifier_tracks": dict(
-        path="{sim}/tables/agn_classifier_tracks.fits",
-        producer="powderday_flux_quenched_m25 Part 2d",
-        depends_on=("history_anchor", "bh_history_anchor"),
-        params=("keep_zero", "require_accretion"), stale=f"{_D1}; {_D2}"),
     "attenuation_vs_ism": dict(
         path="{sim}/tables/attenuation_vs_ism.fits",
         producer="powderday_flux_quenched_m25 Part 7a",
@@ -204,11 +194,14 @@ PRODUCTS = {
         producer="ks_tracks_quenched_m25 Part 5",
         depends_on=("ks_track_epochs", "history_anchor")),
     "ks_tracks": dict(
-        path="{sim}/ks_tracks{cls}/ks_tracks.fits",
-        producer="ks_tracks_quenched_m25 Part 4 (cls = '' for the quench_window classifier, else _<CLASS_TAG>)",
-        depends_on=("ks_track_measurements", "agn_classifier_windows")),
+        path="{sim}/ks_tracks_pt/ks_tracks.fits",
+        producer="ks_tracks_quenched_m25 Part 4",
+        depends_on=("ks_track_measurements",),
+        stale="its agn_ign / jet_on rows are Part 2d's windows (half-peak BHAR / w_jet >= 0.5), not G3's t_ign / "
+              "t_jet, and it still carries the old agn_class column (ignored)",
+        note="the ks_tracks_pt directory name is historical (the run of 2026-08-28); nothing reads a class from it"),
     "ks_galaxies": dict(
-        path="{sim}/ks_tracks{cls}/ks_galaxies.fits",
+        path="{sim}/ks_tracks_pt/ks_galaxies.fits",
         producer="ks_tracks_quenched_m25 Part 5",
         depends_on=("ks_tracks", "ks_track_histories")),
     "ks_postsft_map": dict(
@@ -265,24 +258,19 @@ PRODUCTS = {
              "'intermediate' / '' = no track after t0); the anchors of one galaxy share its gid. The peel knobs "
              "are in projects/q4_dgr_split/params.toml [the_split] and in the .prov.json. Replaces "
              "burst_aging/ba_peel_members.csv (starburst_vs_aging Part 1b, unique rows only)"),
-    "ism_prediction_agn_classes": dict(
-        path="box_resolution/ism_prediction/ism_prediction_agn_classes.csv",
-        producer="paper_ism_prediction_boxes Part 6",
-        depends_on=("ism_prediction_histories",),
-        params=("keep_zero", "require_accretion"), stale=f"{_D1}; {_D2}"),
     "ism_prediction_xray_exposure": dict(
         path="box_resolution/ism_prediction/ism_prediction_xray_exposure.csv",
         producer="paper_ism_prediction_boxes Part 9",
-        depends_on=("ism_prediction_agn_classes", "ism_prediction_histories")),
+        depends_on=("ism_prediction_histories",)),
     "agn_states_kin_histories": dict(
         path="box_resolution/agn_states/agn_states_kin_histories_{box}.hdf5",
         producer="agn_states_dusty_vs_pure Part 36 (kinematic sidecar)",
-        depends_on=("ism_prediction_agn_classes",), params=("frame",),
+        params=("frame",),
         stale=f"{_G1}; superseded by the kinematic columns of anchor_histories (view V1, the same chain)"),
     "kappa_m25_branch_ids": dict(
         path="box_resolution/kappa_selection/kappa_m25_branch_ids.csv",
         producer="dusty_qgs_kappa_selection Part 9",
-        depends_on=("powderday_selection", "ism_prediction_agn_classes")),
+        depends_on=("powderday_selection",)),
     "kappa_m25_cgm_nodes": dict(
         path="box_resolution/kappa_selection/kappa_m25_cgm_nodes.csv",
         producer="dusty_qgs_kappa_selection Part 13",

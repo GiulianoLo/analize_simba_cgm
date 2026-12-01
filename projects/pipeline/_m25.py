@@ -74,12 +74,10 @@ for _s in range(0, 152):
 _sall, _zall = np.asarray(_sall), np.asarray(_zall)
 ANCHOR_SNAPS = {float(_zt): int(_sall[np.argmin(np.abs(_zall - _zt))]) for _zt in TARGET_REDSHIFTS}
 
-# ── AGN / coupling (the rejected coupling-class division keeps its columns) ──
+# ── AGN / coupling (continuous columns only) ──
 # agn.xray_coupling arguments; D2 (2026-10-22): a BH with f_Edd = 0 is dormant (w_jet = 0, it was 1)
 XCOUP = dict(gate=XRAY_FGAS_MAX, jet_logmbh=JET_LOGMBH, jet_fedd=JET_FEDD)
 GYR = 1e9
-AGN_CLASSIFIERS = {"quench_window": "qw", "pre_jet": "pj", "pre_threshold": "pt"}   # name -> column / path tag
-CLASS_TAG = AGN_CLASSIFIERS[AGN_CLASSIFIER]
 
 # ── apertures (MUST match SED_APERTURE_* in simbanator/sed/parameters_master*.py) ──
 APERTURE_RADII_KPC = np.geomspace(AP_MIN_KPC, AP_MAX_KPC, N_AP)
@@ -132,7 +130,7 @@ RUNS = {
 OUT      = str(output_dir(SIM_NAME))
 SFHDIR   = os.path.join(OUT, "caesar_sfh")
 TABLEDIR = os.path.join(OUT, "tables")
-PLOTDIR  = os.path.join(OUT, "plots", "powderday_quenched" + ("" if AGN_CLASSIFIER == "quench_window" else f"_{CLASS_TAG}"))
+PLOTDIR  = os.path.join(OUT, "plots", "powderday_quenched")
 CATDIR   = os.path.join(OUT, "sed_aperture_catalogs")
 for _d in (TABLEDIR, PLOTDIR, CATDIR):
     os.makedirs(_d, exist_ok=True)

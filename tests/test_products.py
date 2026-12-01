@@ -45,7 +45,7 @@ def test_registry_is_consistent():
 def test_path_require_read(out_root):
     p = products.path("powderday_selection", sim="cis25")
     assert p == out_root / "cis25/tables/powderday_quenched_selection.fits"
-    assert products.path("powderday_selection", sim="cis25", variant="_pt").name.endswith("_pt.fits")
+    assert products.path("powderday_selection", sim="cis25", variant="_pre_starid").name.endswith("_pre_starid.fits")
     with pytest.raises(KeyError, match="needs"):
         products.path("history_anchor", sim="cis25")
     with pytest.raises(FileNotFoundError, match="m25_selection"):
@@ -64,7 +64,7 @@ def test_path_require_read(out_root):
 @pytest.mark.parametrize("name,tags,suffix", [
     ("powderday_selection", {"sim": "cis25"}, "fits"),
     ("history_anchor", {"sim": "cis25", "tag": "z1"}, "hdf5"),
-    ("ism_prediction_agn_classes", {}, "csv"),
+    ("ism_prediction_xray_exposure", {}, "csv"),
 ])
 def test_stamp_and_check(out_root, name, tags, suffix):
     p = products.path(name, **tags)

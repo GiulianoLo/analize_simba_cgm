@@ -371,8 +371,8 @@ def attach_bh_stages(recs, t_cosmic_yr, dt_sft_gyr, stages=STAGES_BH):
     """Add the AGN-feedback epochs to the stage records of `build_stage_records` (in place; returns `recs`).
 
     dt_sft_gyr : {gid: {stage: dt}} — the epoch of each stage in Gyr RELATIVE TO SFT, the convention of the m25
-    notebook's Part 2d windows table (`agn_classifier_windows.fits`: t_agn = ignition, first crossing of half the
-    pre-QT peak BHAR; t_jet = first snapshot with the ungated w_jet >= 0.5; both (t - t_SFT)/Gyr).
+    notebook's Part 2d windows (t_agn = ignition, first crossing of half the pre-QT peak BHAR; t_jet = first
+    snapshot with the ungated w_jet >= 0.5; both (t - t_SFT)/Gyr).
     A stage gets t_<stage> = t_sft + dt [yr] and row_<stage> = the nearest history row (-1 beyond the anchor,
     row 0 = anchor); it stays undefined (NaN / -1) when the galaxy has no SFT, no entry, or a NaN dt.
     """

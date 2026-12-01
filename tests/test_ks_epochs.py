@@ -33,7 +33,7 @@ def _toy(path, a=110):
         ev.append(dict(snap=a, gal_id=gid, t_sft=e["t_sft"] / 1e9, t_qt=e["t_qt"] / 1e9, t_ign=5.0, t_jet=np.nan))
     sel = Table(dict(snap=[a, a, a], z_snap=[0.6] * 3, z_target=[0.7] * 3, gal_id=[3, 7, 99], pop=["Q", "Q", "SF"],
                      log_mstar=[10.5, 10.5, 10.4], t_qt=[ev[0]["t_qt"], ev[1]["t_qt"], np.nan],
-                     agn_class=["weak", "strong", "star_forming"], xstr_quench=[0.1, 0.2, np.nan],
+                     xstr_quench=[0.1, 0.2, np.nan],
                      ssfr=[1e-12, 1e-12, 1e-10], mh2=[1e5, 1e5, 1e9], mdust=[1e3, 1e3, 1e7], ngas=[50, 50, 80],
                      nstar=[50, 50, 80]))
     return pd.DataFrame(ev), sel

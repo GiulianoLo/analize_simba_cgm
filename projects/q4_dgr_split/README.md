@@ -12,7 +12,6 @@ knobs in `params.toml` (`[common]` = sample, branch pass, THE PEEL; one section 
 | `the_split.ipynb` | starburst_vs_aging Parts 0, 1, 1b, 1c, 2, 3; dusty_qgs_kappa Parts 6, 7 (+ agn_states 22, 23) as views V2 / V3 | `anchor_histories`, `critical_points`, `ism_prediction_catalogue`; V3: the m25 resolved products | **`peel_labels`** (only with `WRITE_PEEL_LABELS = true`), figures in `output/box_resolution/q4_dgr_split/` |
 | `origin.ipynb` | dusty_qgs_kappa Parts 4, 4b, 11, 14, 15 (decay fit removed), 16 on `_kap.py` (its Parts 0, 2, 3; `[origin]`); agn_states Parts 16, 35 on `_agn.py` (its Parts 0, 2a; `[origin_agn]`) | `anchor_histories`, `critical_points`, `ism_prediction_catalogue`; optional: the m25 `ks_tracks` products (Part 2), the anchor reduced particle files + the outflow cache in `box_resolution/kappa_selection/` (Part 4), `kappa_selection/kappa_m25_cgm_nodes.csv` (Part 5) | figures + CSVs in `output/box_resolution/q4_dgr_split/` |
 | `paper_figures.ipynb` | starburst_vs_aging Parts 10, 10b, 10c, 11, 12, 12b (paper figures 1, 1b, 1c, 2, 3, 3b) on `_ba.py`; the peel re-run and checked against `peel_labels`, Part 2 under `P2_ADOPT = "peel"` in one cell | `anchor_histories`, `critical_points`, `ism_prediction_catalogue`, `peel_labels` (the check; `PF_PEEL_CHECK`) | figures + CSVs in `output/box_resolution/q4_dgr_split/` |
-| `rejected.ipynb` | (next) paper_xray_classes Section 5e (the AUC specificity: the AGN classes against every property) | | |
 
 ## Run order
 

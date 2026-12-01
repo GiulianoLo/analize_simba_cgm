@@ -27,13 +27,8 @@ JET_FEDD = 0.2
 XRAY_FEDD_MAX = 0.02
 # coupling gate: f_gas = Mgas/M* < 0.2
 XRAY_FGAS_MAX = 0.2
-# adopted 2026-08-28 after Parts 2d/2e (the run before used "quench_window")
-AGN_CLASSIFIER = "pre_threshold"
 # pre-quench window of w_pre [Gyr]
 PRE_JET_WINDOW_GYR = 1.0
-PRE_THR_WEAK = 0.1
-# pre_threshold rule on w_pre (Part 2d: P2D_THR_WPRE mirrors these)
-PRE_THR_STRONG = 0.5
 # coupling onset = first snapshot with x_coup >= ONSET_THR (lead/concurrent/late)
 ONSET_THR = 0.5
 # SED_APERTURE_NAP: 10^(k/2) ladder -> 1, 3.16, 10, 31.6, 100 kpc

@@ -1985,7 +1985,7 @@ def compare_results(run_dir, truth, log_props=None, outdir=None,
         (``snapNNN_galID``) and one column **per CIGALE output property to
         compare, named exactly like it** — e.g. ``stellar.m_star`` [Msun],
         ``sfh.sfr`` [Msun/yr], ``sfh.age_bq`` [Myr]. Every other column
-        (``z_snap``, ``agn_class``, ...) is carried into the saved table;
+        (``z_snap``, ``log_mstar``, ...) is carried into the saved table;
         ``z_snap``/``redshift``/``z_target`` (first found) colors the points.
     log_props : sequence of str, optional
         Properties compared in log space. Default: any name containing

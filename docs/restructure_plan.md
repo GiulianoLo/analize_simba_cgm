@@ -521,7 +521,20 @@ User decisions 2026-12-01: three notebooks (the_split / origin / paper_figures) 
   by box, a list stamp against the links some run uses. Before, every cis50 / cis50nox product stamped "progen" (e.g.
   anchor_histories) and every peel_labels file (the_split stamps a per-box dict) read "stale". tests/test_products.py;
   242 tests.
-- NEXT: rejected (pxr 5e); rdq P2 / SII.2 / SIV.5 "mine": covered by G3 + Part 1c, to confirm.
+- DECIDED 2026-12-01 (user): rdq P2 / SII.2 / SIV.5 "mine" are covered by G3 + Part 1c: not ported. rejected.ipynb
+  DROPPED (see below). Q4 COMPLETE (the_split / origin / paper_figures). NEXT: the other projects (q1_environment,
+  q2_scaling, q3_agn_mergers, q5_observable, q6_radial_av, visuals), then step 8.
+- User decision 2026-12-01: NO trace of the AGN coupling-class division (strong / intermediate / weak) in the live
+  code; this supersedes the "one comparison panel" of the 2026-11-27 and 2026-12-01 decisions (no rejected.ipynb).
+  DONE (uncommitted): `selection.rt_sample` loses CLASSIFIERS / coupling_classes and the agn_class* columns + the
+  class counts in its stats (xstr_quench / w_pre / agn_onset stay: continuous measurements); `histories.ks_epochs`
+  loses the agn_class column; `particles.resolved` (ks_sample, ks_table, zone_stages) and `plotting.resolved` lose
+  the class column and the `cls` path tag; registry: agn_classifier_windows / _tracks and ism_prediction_agn_classes
+  removed (and from depends_on), ks_tracks / ks_galaxies read the fixed `{sim}/ks_tracks_pt/` (historical name,
+  flagged stale: its agn_ign / jet_on rows are Part 2d's windows); pipeline params lose AGN_CLASSIFIER /
+  PRE_THR_WEAK / PRE_THR_STRONG, `_m25.PLOTDIR` = plots/powderday_quenched (no class tag); m25_selection Part 3 =
+  the funnel only; m25_cigale catalogue metadata and rt_campaign's census without the class; builders updated and
+  checked (m25_selection / m25_cigale rebuild identically). Root legacy notebooks untouched (step 8).
 
 ## Step 6: the divisions project
 

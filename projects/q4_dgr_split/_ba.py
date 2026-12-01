@@ -11,7 +11,7 @@ Changes against starburst_vs_aging Parts 0-1:
 - Part 1 is the library's branch pass (view V1: ``selection.anchor_sample`` -> ``histories.branch_pass`` +
   ``window_stats`` + ``tracks``) on the shared products ``anchor_histories`` (star-ID chains, the kinematics on the
   same chain) and ``critical_points`` (G3: THE event times, D1). The old inputs (``ism_prediction_histories``, the
-  ``agn_states_kin_histories`` sidecar joined by value, the SFT / QT of ``ism_prediction_agn_classes``) are gone, and
+  ``agn_states_kin_histories`` sidecar joined by value, the SFT / QT of the old ``ism_prediction`` event table) are gone, and
   so is P1_FALLBACK: without kinematics Sigma_H2 is NaN, never silently f_H2.
 - ``B1[box]`` keeps the notebook's layout: ``F`` (one row per branch: the events, every tracked quantity at every
   epoch, the window statistics), ``T[q][clock]`` (the tracks on the clock ``TG``), ``R`` (the raw series, one per

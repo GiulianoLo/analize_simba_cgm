@@ -13,7 +13,7 @@ User decisions 2026-12-01: three notebooks + one panel of the rejected divisions
                  (its Parts 0 + 2 + 3, params [origin]), then agn_states_dusty_vs_pure Parts 16, 35 on _agn.py (its
                  Parts 0 + 2a, params [origin_agn]); both standalone (no [common]): their samples are their own
   paper_figures  starburst_vs_aging Parts 10-12b on _ba.py; the peel re-run and checked against peel_labels
-  (next: rejected)
+  (no rejected.ipynb: user decision 2026-12-01, no trace of the AGN coupling-class division in the live code)
 
 Knobs: the Part 0 / Part 1 / peel knobs -> [common] (both the_split and paper_figures peel with them); every other
 cell's literal knobs -> its notebook's section. The environment-variable knobs become literals first (their defaults).
@@ -139,7 +139,7 @@ Split from `starburst_vs_aging.ipynb` (Parts 0, 1, 1b, 1c, 2, 3), `dusty_qgs_kap
 `agn_states_dusty_vs_pure.ipynb` (Parts 22, 23, merged into them) on 2026-12-01. What changed:
 - Parts 0-1 are `_ba.py` on the library (view V1): the histories are the shared G4 product `anchor_histories`
   (star-ID chains, the kinematics on the same chain) and the events the G3 product `critical_points` (D1). The old
-  kinematic sidecar and the SFT / QT of `ism_prediction_agn_classes` are not read any more.
+  kinematic sidecar and the SFT / QT of the old `ism_prediction` event table are not read any more.
 - The peel is `simbanator.selection.peel`, the same cell line by line (checked on the cluster products: identical
   groups, regions, stage maps and overlaps); its knobs are in `params.toml [common]` so `paper_figures` peels the same
   way. Everything is written to `output/box_resolution/q4_dgr_split/`.
@@ -506,7 +506,7 @@ The text of every part keeps its source notebook's part numbers.
 **What changed** (restructure step 7, 2026-12-01):
 - the main branches are the shared `anchor_histories` (G4, star-ID chains where particle files exist) and the
   kinematics come from the same chains: the `agn_states_kin_histories` sidecar and its catalogue walk are gone;
-- t_SFT / t_QT / tau_q are the G3 `critical_points` (D1), not `ism_prediction_agn_classes` (broken chains dropped);
+- t_SFT / t_QT / tau_q are the G3 `critical_points` (D1), not the old `ism_prediction` event table (broken chains dropped);
 - Part 4 (kappa Part 15): the double-exponential decay fit, its table and FIG 3 / FIG 4 are removed; its outputs are
   cleared (the cell changed). Its outflow cache is still read from `box_resolution/kappa_selection/`;
 - Part 7 (agn Part 35): the dose axis `f_x_post` came from Part 28 (on Part 22's engine), both deleted with the

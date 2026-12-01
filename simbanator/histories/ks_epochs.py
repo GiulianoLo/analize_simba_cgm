@@ -11,7 +11,7 @@ Changes against Part 1 (2026-12-01):
 - the chains are ``anchor_histories``' (``cat_idx`` = gx), not ``history_anchor_<tag>`` + ``progenitors_anchor_<tag>``;
 - ``agn_ign`` / ``jet_on`` are G3's ``t_ign`` (first radiative state) / ``t_jet`` (SIMBA's jet criterion first met)
   from ``critical_points``, as in view V10, not Part 2d's ignition at half the pre-QT peak BHAR / first ungated
-  w_jet >= 0.5 (``agn_classifier_windows`` is a rejected-classifier product); as before they hang on the SFT
+  w_jet >= 0.5; as before they hang on the SFT
   (undefined without one) and get the nearest history row (none beyond the anchor);
 - ``check``: SFT / QT of the recipe against ``critical_points`` (same finder and defaults: must agree) and against
   the selection table.
@@ -34,9 +34,9 @@ def _s(x):
 
 
 def stage_epochs(hist_file, sel, events=None, include_sf=True, fh2_min=FH2_MIN_END, stages=STAGES_KS,
-                 age_of_z_gyr=None, agn_class_col="agn_class", anchor_z=None):
+                 age_of_z_gyr=None, anchor_z=None):
     """-> (rows, check). ``sel``: the selection table (``selection.rt_sample``: snap, z_snap, z_target, gal_id, pop,
-    log_mstar, t_qt, agn_class, xstr_quench and, for SF rows, ssfr / mh2 / mdust / ngas / nstar); ``events``: the
+    log_mstar, t_qt, xstr_quench and, for SF rows, ssfr / mh2 / mdust / ngas / nstar); ``events``: the
     ``critical_points`` frame of the box (gives the BH stages and the SFT / QT check; None = no BH stages).
     The rows' ``anchor_z`` is the target redshift of the anchor as in Part 1 (``anchor_z`` = {snap: z_target}, else
     the table's ``z_target``); ``z`` the snapshot's."""
@@ -118,7 +118,7 @@ def stage_epochs(hist_file, sel, events=None, include_sf=True, fh2_min=FH2_MIN_E
                                  dt_from_qt_gyr=(tst - rec["t_qt"] / 1e9) if (np.isfinite(tst) and np.isfinite(rec["t_qt"])) else np.nan,
                                  t_sft_gyr=rec["t_sft"] / 1e9, t_qt_gyr=rec["t_qt"] / 1e9, tau_q_gyr=rec["tau_q"] / 1e9,
                                  z_qt=rec["z_qt"], n_events=int(rec["n_events"]), end_is_anchor=bool(rec["end_is_anchor"]),
-                                 fh2_anchor=float(rec["fh2_anchor"]), agn_class=_s(qrow[agn_class_col]),
+                                 fh2_anchor=float(rec["fh2_anchor"]),
                                  xstr_quench=float(qrow["xstr_quench"]), log_mstar_anchor=float(qrow["log_mstar"]))
                         for k, v in hv.items():
                             d[k] = float(v[row, j]) if (row >= 0 and v is not None) else np.nan
@@ -130,7 +130,7 @@ def stage_epochs(hist_file, sel, events=None, include_sf=True, fh2_min=FH2_MIN_E
                     rows.append(dict(anchor_z=ztgt, anchor_snap=int(a), gal_id=int(r["gal_id"]), pop="SF", stage="anchor",
                                      row=0, snap=int(a), gx=int(r["gal_id"]), z=zsnap, t_stage_gyr=ta, t_def_gyr=ta,
                                      dt_from_qt_gyr=np.nan, t_sft_gyr=np.nan, t_qt_gyr=np.nan, tau_q_gyr=np.nan,
-                                     z_qt=np.nan, n_events=0, end_is_anchor=True, fh2_anchor=np.nan, agn_class="SF",
+                                     z_qt=np.nan, n_events=0, end_is_anchor=True, fh2_anchor=np.nan,
                                      xstr_quench=np.nan, log_mstar_anchor=float(r["log_mstar"]), mstar_cat=ms,
                                      sfr_cat=float(r["ssfr"]) * ms, mh2_cat=float(r["mh2"]), mgas_cat=np.nan,
                                      mdust_cat=float(r["mdust"]), r50star_cat=np.nan, r50gas_cat=np.nan,

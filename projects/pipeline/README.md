@@ -33,7 +33,7 @@ Shared setup in `_m25.py` (Part 0 derived values + Part 0b helpers), knobs in `p
 6. After a new RT: rebuild the caches with their OVERWRITE knobs (4b, 4c, 7e, 8a) and re-run 7-7d.
 
 The analyses of these products moved out: A_V from dust_on / dust_off (old 7a), the fit recovery (7f) and the red
-cores (8) are Q6; the classifier diagnostics (2b-2e) are Q3 (view V10) / rejected.
+cores (8) are Q6; Parts 2b-2e left the pipeline (2d is view V10, Q3).
 
 ### What changed against `powderday_flux_quenched_m25.ipynb`
 

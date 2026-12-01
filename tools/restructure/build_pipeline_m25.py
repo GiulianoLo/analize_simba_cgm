@@ -11,7 +11,7 @@ one keeps the outputs). Cell map (process map decisions, docs/process_map.md):
   m25_cigale     Part 7, the observed-frame extraction of Part 7b (7b2 reads it; the rest of 7b = the deleted
                  cumulative campaign), Parts 7b2, 7c, 7c2, Part 8a (moved: 7d0 needs annulus_ism_truth), 7d0, 7e,
                  7d (7e before 7d: the region Z pins use its weights), the caveats of the run-order cell
-Not here: Parts 2b-2e (Q3/Q4: V10 view, rejected classifiers), 7a / 7f / 8 (Q6), the run-order list (-> README).
+Not here: Parts 2b-2e (Q3: V10 view), 7a / 7f / 8 (Q6), the run-order list (-> README).
 """
 import sys
 from pathlib import Path
@@ -36,7 +36,8 @@ def setup(section, extra=""):
 import json  # noqa: E402
 _pdf = json.load(open(SRC["pdf"]))
 _src0, COMMON, _kept0 = extract_knobs("".join(_pdf["cells"][2]["source"]), "common")
-DROP = {"TRACK_AGE_FRAC", "BUILD_MULTI_Z", "BUILD_BH"}
+DROP = {"TRACK_AGE_FRAC", "BUILD_MULTI_Z", "BUILD_BH", "AGN_CLASSIFIER", "AGN_CLASSIFIERS", "PRE_THR_WEAK",
+        "PRE_THR_STRONG"}
 COMMON = [k for k in COMMON if k[0] not in DROP]
 
 # ── edits on copied cells (exact, asserted) ────────────────────────────────────────────────────────
@@ -56,6 +57,13 @@ if KAPPA_SRC == "fallback":
     # Part 3b: says where its inputs come from now
     ("pdf", 26, "# Self-contained after Parts 0/0b: reads SELECTION_FITS + the anchor histories in SFHDIR.",
      "# Self-contained after the setup cell: reads SELECTION_FITS (Part 2 above) + the caesar radii."),
+    # no AGN class anywhere (2026-12-01): the selection stamp, the catalogue metadata and its description
+    ("pdf", 26, 'products.stamp(SELECTION_FITS, "powderday_selection", agn_classifier=AGN_CLASSIFIER)',
+     'products.stamp(SELECTION_FITS, "powderday_selection")'),
+    ("pdf", 38, "(`agn_class, log_mstar, ngas, t_sft, t_qt, tau_q, xstr_quench`, …)",
+     "(`log_mstar, ngas, t_sft, t_qt, tau_q, xstr_quench`, …)"),
+    ("pdf", 40, '"z_target", "agn_class", "agn_class_qw", "agn_class_pj", "agn_class_pt", "xstr_quench",',
+     '"z_target", "xstr_quench",'),
 ]
 
 # ── m25_selection ─────────────────────────────────────────────────────────────────────────────────
@@ -71,11 +79,9 @@ Split from `powderday_flux_quenched_m25.ipynb` Parts 1-3b (2026-12-01). What cha
   G4 product `anchor_histories` (star-ID chains) and the events the G3 product `critical_points`, both built by the
   jobs in `projects/pipeline/jobs/` (`submit_anchor_histories.sh`, `submit_critical_points.sh`; submit from the repository root).
 - **Part 2** runs `selection.rt_sample` on them. Same galaxies as before (266 Q + 266 SF, checked 2026-12-01), so
-  the RT products stay valid; the SFT / QT and AGN columns move with the chains, D1 and D2 (82 % of SFTs identical,
-  the AGN class unchanged for 94 %).
-- The three AGN classifiers are the coupling-class division that was **tested and rejected** (2026-11-27): their
-  columns stay for the comparison panels, `agn_class` is not a default split of anything.
-- Parts 2b-2e (classifier diagnostics) left the pipeline: 2d is view V10 (`plotting.view_feedback`, Q3).
+  the RT products stay valid; the SFT / QT and AGN columns move with the chains, D1 and D2 (82 % of SFTs identical).
+- The AGN columns are continuous measurements (`xstr_quench`, `w_pre`, `agn_onset`): the table has no AGN class.
+- Parts 2b-2e left the pipeline: 2d is view V10 (`plotting.view_feedback`, Q3).
 
 Next: `m25_particles.ipynb` (Stage 0 cutouts), `m25_rt.ipynb` (Stage 1 RT), `m25_cigale.ipynb` (fluxes + CIGALE).
 """
@@ -113,8 +119,7 @@ P2 = """# Part 2 — the selection, the events and the AGN columns (`selection.r
   Planck15 age(z_QT) as before.
 - **AGN columns** on the same chains (`agn.xray_coupling`, D2: an f_Edd = 0 BH is dormant): `xstr_quench` = mean
   x_coup over [SFT, QT], `w_pre` = mean ungated w_jet over [SFT - `PRE_JET_WINDOW_GYR`, SFT], `agn_onset` = first
-  x_coup >= `ONSET_THR` relative to [SFT, QT]; the three (rejected) classifiers `agn_class_qw / _pj / _pt`, and
-  `agn_class` = the one named by `AGN_CLASSIFIER`.
+  x_coup >= `ONSET_THR` relative to [SFT, QT].
 - **SF control** from the catalogue cache: the `SF_MATCH_RATIO` nearest-mass galaxies with `sSFR >= 0.2/t_H` and the
   same gas / star / dust cuts, without replacement, most massive quenched galaxy first.
 
@@ -130,10 +135,8 @@ _rows, _stats = rt_sample(HIST_FILE, EVENTS, ANCHOR_SNAPS, cat=CATALOGUE, box=SI
                           rule=dict(mass_floor=MASS_FLOOR, passive_factor=PASSIVE_FACTOR, ngas_min=NGAS_MIN,
                                     nstar_min=NSTAR_MIN, dust_to_h2_min=DUST_TO_H2_MIN),
                           sf_ratio=SF_MATCH_RATIO, xcoup=XCOUP, pre_window_gyr=PRE_JET_WINDOW_GYR,
-                          onset_thr=ONSET_THR, thresholds=(PRE_THR_WEAK, PRE_THR_STRONG),
-                          classifier=AGN_CLASSIFIER, age_of_z_gyr=lambda z: COSMO.age(z).value)
+                          onset_thr=ONSET_THR, age_of_z_gyr=lambda z: COSMO.age(z).value)
 SEL = Table(rows=[[r[c] for c in RT_COLUMNS] for r in _rows], names=RT_COLUMNS)
-SEL.meta["AGNCLASS"] = AGN_CLASSIFIER
 STATS = Table(rows=[list(s.values()) for s in _stats], names=list(_stats[0]))
 STATS.pprint(max_width=-1)
 _popc = np.asarray(SEL["pop"], str)
@@ -168,29 +171,23 @@ if WRITE_SELECTION:
         if os.path.exists(_path) and not products.provenance(_path).get("tree_links") and not os.path.exists(_keep):
             shutil.copy2(_path, _keep); print(f"kept the caesar-progen table -> {_keep}")
     SEL.write(SELECTION_FITS, overwrite=True)
-    products.stamp(SELECTION_FITS, "powderday_selection", agn_classifier=AGN_CLASSIFIER)
+    products.stamp(SELECTION_FITS, "powderday_selection")
     STATS.write(_stats_fits, overwrite=True)
     print(f"written -> {SELECTION_FITS}  (run Part 3b next: it adds the size flags)")
 else:
     print("WRITE_SELECTION = False -> nothing written")
 """
 
-P3_FIG = """# ── Part 3 — the funnel and the AGN columns per anchor ──
+P3_FIG = """# ── Part 3 — the selection funnel per anchor ──
 _tags = [z_tag(z) for z in STATS["z_target"]]
-fig, axes = plt.subplots(1, 2, figsize=(16, 6.5))
+fig, ax = plt.subplots(figsize=(9, 6.5))
 _steps = ["pool", "dust_h2_ok", "selected", "with_event", "sf_matched"]
 _slbl = ["anchor_histories sample", "dust/H2 cut", "all cuts", "SFT/QT found", "SF matched"]
 _x = np.arange(len(STATS)); _w = 0.16
 for j, (st, sl) in enumerate(zip(_steps, _slbl)):
-    axes[0].bar(_x + (j - 2) * _w, STATS[st], width=_w, label=sl)
-axes[0].set_xticks(_x); axes[0].set_xticklabels(_tags)
-axes[0].set_ylabel("N galaxies"); axes[0].legend(fontsize=10, frameon=False)
-_bot = np.zeros(len(STATS))
-for cl in ["strong", "intermediate", "weak", "no_AGN", "no_event", "unclassified"]:
-    v = np.asarray(STATS[cl], float)
-    axes[1].bar(_x, v, bottom=_bot, label=cl); _bot += v
-axes[1].set_xticks(_x); axes[1].set_xticklabels(_tags)
-axes[1].set_ylabel(f"N selected ({AGN_CLASSIFIER}, rejected division)"); axes[1].legend(fontsize=10, frameon=False)
+    ax.bar(_x + (j - 2) * _w, STATS[st], width=_w, label=sl)
+ax.set_xticks(_x); ax.set_xticklabels(_tags)
+ax.set_ylabel("N galaxies"); ax.legend(fontsize=10, frameon=False)
 fig.tight_layout()
 fig.savefig(os.path.join(PLOTDIR, "sample_statistics.png"), dpi=150, bbox_inches="tight")
 plt.show()

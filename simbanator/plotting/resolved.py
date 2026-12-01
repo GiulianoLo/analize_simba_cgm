@@ -133,7 +133,7 @@ def draw_ks_walk(ax, W, colors, overlay=True):
 
 def view_resolved(labels, label, box="cis25", F=None, R=None, order=None, names=None, colors=None,
                   quantities=RV.PROFILE_QUANTITIES, stages=RV.KS_STAGES, aperture="R50_H2", sfr="logSigmaSFR",
-                  cls="_pt", rel="B08", beam_kpc=3.8, uv_min_kpc=1.6, main="intrinsic", overlay=True, tail=True,
+                  rel="B08", beam_kpc=3.8, uv_min_kpc=1.6, main="intrinsic", overlay=True, tail=True,
                   xlim=(0.0, 4.0), ylim=(-3.2, 2.0), obs="almac11/ks_table.csv", sf_cloud=False, sf_controls=True,
                   nstar_min=20, sfr_col="sfr100", ssfr_min=1e-13, tail_extra=None, galaxy_tracks=False, faint=(),
                   regions=False, paths=None, outdir=None, stem="resolved", show=True, verbose=True, **kw):
@@ -212,7 +212,7 @@ def view_resolved(labels, label, box="cis25", F=None, R=None, order=None, names=
     _save(fig, f"{stem}_profiles_{box}")
 
     # ── (B) the K-S plane ──
-    K = RV.ks_table(box, aperture=aperture, sfr=sfr, cls=cls, beam_kpc=beam_kpc, uv_min_kpc=uv_min_kpc,
+    K = RV.ks_table(box, aperture=aperture, sfr=sfr, beam_kpc=beam_kpc, uv_min_kpc=uv_min_kpc,
                     path=paths.get("ks_tracks"))
     T["ks"] = K
     T["walk"] = W = RV.ks_walk(K, keys, stages=stages, main=main, order=order, names=names, **o)
@@ -392,7 +392,7 @@ def draw_sequences(axs, S, zones, quantities, stages, colors, bands=None, dusty_
 
 
 def view_sequences(labels, label, box="cis25", order=None, names=None, colors=None, quantities=RV.SEQ_QUANTITIES,
-                   zones=RV.ZONES, stages=RV.SEQ_STAGES, cls="_pt", sfr_col="sfr100", ssfr_floor=1e-19, nstar_min=20,
+                   zones=RV.ZONES, stages=RV.SEQ_STAGES, sfr_col="sfr100", ssfr_floor=1e-19, nstar_min=20,
                    obs="almac11/almac11_gas_dust.csv", dusty_cut=-4.0, obs_age_like=False, paths=None, outdir=None,
                    stem="closeup", show=True, verbose=True, **kw):
     """View V5 (A): the division at the critical points in the core / outskirt spherical zones of the K-S products
@@ -405,7 +405,7 @@ def view_sequences(labels, label, box="cis25", order=None, names=None, colors=No
     sides = RV.group_order(keys, order, names)
     cl = _colors([v for v, _ in sides], colors)
     run = RUN_NAME.get(box, box)
-    K = RV.zone_stages(box, stages=stages, zones=zones, cls=cls, sfr_col=sfr_col, ssfr_floor=ssfr_floor,
+    K = RV.zone_stages(box, stages=stages, zones=zones, sfr_col=sfr_col, ssfr_floor=ssfr_floor,
                        nstar_min=nstar_min, paths=paths)
     stg = list(K.attrs["stages"])
     S = RV.stage_sequences(K, keys, quantities=quantities, stages=stg, zones=zones, order=order, names=names, **o)

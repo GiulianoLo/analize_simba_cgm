@@ -26,6 +26,7 @@ library (`simbanator/`) holds everything used by two projects or more; a project
 - **Products**: notebooks hand results to each other only through registered products (`simbanator.io.products`,
   `simbanator/io/registry.py`), never through a session's memory.
 - **Divisions** (D4): no default split. An analysis is undivided unless it names a scheme; the coupling / X-ray
-  class and dose x extent were tested and rejected (their AGN quantities stay as columns).
+  class and dose x extent were tested and rejected and are removed from the live code (their continuous AGN
+  quantities stay as columns; no class column, comparison panel or class-tagged path remains).
 - Notebooks run with the notebook's folder as the working directory (Jupyter's default), so `import _m25` finds the
   project's helper module; paths never depend on it (`simbanator.io.paths`).

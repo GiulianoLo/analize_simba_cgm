@@ -20,7 +20,7 @@ What changed (the shared products, as in _ba.py / view V1):
   sidecar, walked separately over caesar progen and joined by (snap, gal_id), is gone, and with it the catalogue walk
   (``_catcfg3`` / ``_read3`` / ``_kinbuild3``, P3_KIN_BUILD, P3_CATDIR). ``_kinread3`` keeps its name and its return
   layout, so Parts 14-16 read the kinematics exactly as before;
-- t_SFT / t_QT / tau_q are the G3 ``critical_points`` (D1), not ``ism_prediction_agn_classes``; broken chains are
+- t_SFT / t_QT / tau_q are the G3 ``critical_points`` (D1), not the old ``ism_prediction`` event table; broken chains are
   dropped when DROP_BROKEN (= starburst_vs_aging's P1_DROP_BROKEN);
 - the environment variables XRAY_FGAS_MAX / AGN_NBOOT are knobs; everything is written to
   ``output/box_resolution/q4_dgr_split`` (``OUT``).
@@ -163,7 +163,7 @@ QM["pop"] = np.where(QM["lfd"].to_numpy(float) >= DUSTY_CUT, "dusty", "pure")
 
 def read_events(boxes):
     """The G3 critical points of ``boxes`` (box, snap, gal_id, t_sft, t_qt, tau_q, ...), broken chains dropped when
-    DROP_BROKEN: the role ism_prediction_agn_classes played (its SFT / QT / tau_q)."""
+    DROP_BROKEN: the role the old ism_prediction event table played (its SFT / QT / tau_q)."""
     out = []
     for b in boxes:
         st = products.check("critical_points", box=b)

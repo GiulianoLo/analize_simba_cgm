@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 from astropy.table import Table
 
-from simbanator.selection.rt_sample import rt_sample, coupling_classes, window_mean, RT_COLUMNS
+from simbanator.selection.rt_sample import rt_sample, window_mean, RT_COLUMNS
 
 
 def _toy(tmp_path):
@@ -33,14 +33,16 @@ def _toy(tmp_path):
 
 def test_rt_sample_rows(tmp_path):
     f, ev, cat = _toy(tmp_path)
-    rows, stats = rt_sample(f, ev, {0.5: 100}, cat=cat, xcoup=dict(gate=0.2), thresholds=(0.1, 0.5))
+    rows, stats = rt_sample(f, ev, {0.5: 100}, cat=cat, xcoup=dict(gate=0.2))
     T = pd.DataFrame(rows)
     assert list(T.columns) == RT_COLUMNS
     q, sf = T[T["pop"] == "Q"], T[T["pop"] == "SF"]
     assert list(q["gal_id"]) == [0, 1, 2]
-    assert q.set_index("gal_id").loc[2, "agn_class"] == "no_event"
-    assert q.set_index("gal_id").loc[0, "agn_class_pt"] == "strong"    # w_jet = 1, f_gas = 0.03 < gate
-    assert q.set_index("gal_id").loc[1, "agn_class_pt"] == "weak"      # f_Edd = 0.5 -> w_jet = 0
+    assert q.set_index("gal_id").loc[2, "agn_onset"] == "no_event"
+    assert np.isnan(q.set_index("gal_id").loc[2, "w_pre"])
+    assert q.set_index("gal_id").loc[0, "w_pre"] == 1.0              # w_jet = 1, f_gas = 0.03 < gate
+    assert q.set_index("gal_id").loc[1, "w_pre"] == 0.0              # f_Edd = 0.5 -> w_jet = 0
+    assert not any(c.startswith("agn_class") for c in T.columns)
     assert np.isclose(q.set_index("gal_id").loc[0, "tau_q"], 1e9)
     # one control per quenched galaxy, nearest in mass first, never a quenched one
     assert sorted(sf["gal_id"]) == [3, 4] and len(sf) == 2
@@ -53,8 +55,3 @@ def test_window_mean_falls_back_to_nearest():
     assert window_mean(t, [1.0, 2.0, 3.0], 2.4e9, 2.5e9) == 2.0       # empty window -> nearest t0
     assert np.isnan(window_mean(t, [1.0, 2.0, 3.0], np.nan, 3e9))
 
-
-def test_coupling_classes_saturated_clump():
-    x = np.array([1.0, 1.0, 0.1, 0.2, 0.3, np.nan])
-    lab = coupling_classes(x, x, np.array([1, 1, 1, 1, 1, 1], bool))
-    assert list(lab["qw"][:2]) == ["strong", "strong"] and lab["qw"][2] == "weak" and lab["qw"][5] == "no_AGN"

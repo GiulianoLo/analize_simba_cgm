@@ -336,7 +336,7 @@ simbanator/
 │                         #   rule + mass / z / age cuts, anchor columns, the dust label), dust_label, dusty_from_av,
 │                         #   mass_bins, sf_controls, ism_columns (V7: fdust / fh2 / fgas / ssfr / re / sig_e). The candidate divisions live in projects/divisions.
 │   ├── rt_sample.py      # rt_sample: the m25 RT selection (powderday_selection) on anchor_histories + critical_points
-│                         #   + the catalogue SF controls; window_mean, coupling_classes (the rejected classifiers' columns), sf_pool
+│                         #   + the catalogue SF controls (continuous AGN columns only, no AGN class); window_mean, sf_pool
 │   └── analogues.py      # analogues of observed targets in a (log M*, age) box (the RT campaigns): caesar_arrays,
 │                         #   select_analogues (widening + L_bol-only fallback), analogue_union / write_union (rt_union.fits)
 ├── stats/                # statistics used across projects (one module, plain arrays, seeds for bootstraps):

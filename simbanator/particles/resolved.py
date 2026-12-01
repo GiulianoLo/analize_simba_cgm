@@ -284,16 +284,16 @@ def beam_match(m_h2_tot, sfr_tot, r50, beam_kpc=3.8, uv_min_kpc=1.6, he=1.36):
 _SFR_TOT = {"logSigmaSFR": "sfr100_tot", "logSigmaSFR_sfr25": "sfr25_tot", "logSigmaSFR_inst": "sfr_inst_tot"}
 
 
-def ks_table(box="cis25", aperture="R50_H2", sfr="logSigmaSFR", cls="_pt", beam_kpc=3.8, uv_min_kpc=1.6, he=1.36,
+def ks_table(box="cis25", aperture="R50_H2", sfr="logSigmaSFR", beam_kpc=3.8, uv_min_kpc=1.6, he=1.36,
              path=None):
-    """The rows of ``ks_tracks`` (run tag ``cls``) in one aperture -> DataFrame with ``x`` / ``y`` (intrinsic
+    """The rows of ``ks_tracks`` in one aperture -> DataFrame with ``x`` / ``y`` (intrinsic
     log Sigma_H2 / ``sfr``), ``x_obs`` / ``y_obs`` / ``unres`` (:func:`beam_match`; the observed convention is
     defined on the half-mass aperture, so for any other aperture they equal the intrinsic ones), ``lsig_dust``
     (log M_dust / area [Msun/pc^2]: the core dust of V2's Figs 2-3 when ``aperture="ap3kpc"``), ``ul`` (the
     SFR is an upper limit), ``key = (anchor_snap, gal_id)``.
     """
     from ..io import products
-    p = path or products.require("ks_tracks", sim=box, cls=cls)
+    p = path or products.require("ks_tracks", sim=box)
     T = _frame(p, None)
     for c in ("ap_label", "pop", "stage", "gkey"):
         T[c] = T[c].astype(str)
@@ -423,7 +423,7 @@ SEQ_DEFAULTS = dict(nmin=3, nboot=400, seed=5)
 """V5's P7_NMIN, P7_NBOOT and the bootstrap seed of its ``_bmed7``."""
 
 
-def zone_stages(box="cis25", stages=SEQ_STAGES, zones=ZONES, cls="_pt", sfr_col="sfr100", ssfr_floor=1e-19,
+def zone_stages(box="cis25", stages=SEQ_STAGES, zones=ZONES, sfr_col="sfr100", ssfr_floor=1e-19,
                 nstar_min=20, how="inner", paths=None):
     """One row per (quenched galaxy, critical point, spherical zone) of the K-S products -> DataFrame ``gkey, key,
     stage, zone, snap, gx`` + the zone kinematics of ``ks_stage_kinematics`` (``kappa_H2``, ``kappa_star``,
@@ -436,7 +436,7 @@ def zone_stages(box="cis25", stages=SEQ_STAGES, zones=ZONES, cls="_pt", sfr_col=
     import pandas as pd
     from ..io import products
     paths = dict(paths or {})
-    T = _frame(paths.get("ks_tracks") or products.require("ks_tracks", sim=box, cls=cls), None)
+    T = _frame(paths.get("ks_tracks") or products.require("ks_tracks", sim=box), None)
     for c in ("stage", "pop", "ap_label", "gkey"):
         T[c] = T[c].astype(str)
     have = [s for s in stages if s in set(T.loc[T["pop"] == "Q", "stage"])]
@@ -674,15 +674,13 @@ V8_DEFAULTS = dict(nmin=4)
 def ks_sample(K, mass=None, need_clock=True):
     """One row per quenched galaxy of :func:`ks_table` -> DataFrame ``snap`` (the ANCHOR snapshot), ``gal_id``,
     ``gkey``, ``anchor_z``, ``log_mstar`` (the selection's catalogue mass at the anchor), ``has_clock`` (the K-S
-    notebook found its quench event: the galaxy has an ``sft`` row = ks_galaxies' ``has_clock``), ``agn_class``
-    (the K-S run's own label; never used here). ``mass`` = (lo, hi), both exclusive; ``need_clock`` keeps only the
+    notebook found its quench event: the galaxy has an ``sft`` row = ks_galaxies' ``has_clock``). ``mass`` = (lo, hi), both exclusive; ``need_clock`` keeps only the
     galaxies with a track. The label table of V8: add a column and pass it through :func:`label_map`."""
     q = K[K["pop"] == "Q"]
     clock = set(q.loc[q["stage"] == "sft", "gkey"])
-    S = (q.drop_duplicates("gkey")[["anchor_snap", "gal_id", "gkey", "anchor_z", "log_mstar_anchor", "agn_class"]]
+    S = (q.drop_duplicates("gkey")[["anchor_snap", "gal_id", "gkey", "anchor_z", "log_mstar_anchor"]]
          .rename(columns={"anchor_snap": "snap", "log_mstar_anchor": "log_mstar"}).reset_index(drop=True))
     S["snap"], S["gal_id"] = S["snap"].astype(int), S["gal_id"].astype(int)
-    S["agn_class"] = S["agn_class"].astype(str)
     S["has_clock"] = S["gkey"].isin(clock)
     if mass is not None:
         lm = S["log_mstar"].to_numpy(float)

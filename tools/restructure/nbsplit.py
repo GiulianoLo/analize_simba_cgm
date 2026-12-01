@@ -21,7 +21,7 @@ from pathlib import Path
 
 KNOB_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 # never knobs: physical constants and structural maps stay in the code
-NOT_KNOBS = {"GYR", "MSUN_KG", "ZSUN", "SIMBA_H", "AGN_CLASSIFIERS"}
+NOT_KNOBS = {"GYR", "MSUN_KG", "ZSUN", "SIMBA_H"}
 
 
 # ── TOML writing (the subset the knobs need) ─────────────────────────────────────────────────────
