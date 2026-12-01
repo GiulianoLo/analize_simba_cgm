@@ -9,7 +9,10 @@ User decisions 2026-12-01: three notebooks + one panel of the rejected divisions
                  (selection.peel, writes the peel_labels product every project reads), Parts 1c, 2, 3; views V2 / V3
                  (the canonical dusty_qgs_kappa Parts 6 / 7, agn_states Parts 22 / 23 merged into them) drawn under
                  the peel AND the kappa_gas division (the two live divisions)
-  (next: origin, paper_figures, rejected)
+  origin         dusty_qgs_kappa_selection Parts 4, 4b, 11, 14, 15 (fixed: no double exponential), 16 on _kap.py
+                 (its Parts 0 + 2 + 3, params [origin]), then agn_states_dusty_vs_pure Parts 16, 35 on _agn.py (its
+                 Parts 0 + 2a, params [origin_agn]); both standalone (no [common]): their samples are their own
+  (next: paper_figures, rejected)
 
 Knobs: the Part 0 / Part 1 / peel knobs -> [common] (both the_split and paper_figures peel with them); every other
 cell's literal knobs -> its notebook's section. The environment-variable knobs become literals first (their defaults).
@@ -23,7 +26,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).parent))
 from nbsplit import build, save, write_params, extract_knobs  # noqa: E402
 
-SRC = {"sba": ROOT / "starburst_vs_aging.ipynb"}
+SRC = {"sba": ROOT / "starburst_vs_aging.ipynb", "kap": ROOT / "dusty_qgs_kappa_selection.ipynb",
+       "agn": ROOT / "agn_states_dusty_vs_pure.ipynb"}
 OUT = ROOT / "projects" / "q4_dgr_split"
 NBS = {k: json.load(open(p)) for k, p in SRC.items()}       # loaded once; the env edits are applied in memory
 NB = {k: d["cells"] for k, d in NBS.items()}
@@ -57,6 +61,12 @@ ENV_EDITS = [
     # (older matplotlib drew it silently; 3.5+ raises). The bars are clipped at 0; the printed bands are unchanged.
     ("sba", 7, '_el.append(_rr[0]["fast"] - _rr[0]["fast_lo"])', '_el.append(max(0.0, _rr[0]["fast"] - _rr[0]["fast_lo"]))'),
     ("sba", 7, '_eh.append(_rr[0]["fast_hi"] - _rr[0]["fast"])', '_eh.append(max(0.0, _rr[0]["fast_hi"] - _rr[0]["fast"]))'),
+    # origin: the env knobs of dusty_qgs_kappa_selection / agn_states_dusty_vs_pure Part 0 (+ agn Part 2a)
+    ("kap", 1, 'float(os.environ.get("XRAY_FGAS_MAX", "0.2"))', "0.2"),
+    ("kap", 1, 'int(os.environ.get("AGN_NBOOT", "500"))', "500"),
+    ("agn", 1, 'float(os.environ.get("XRAY_FGAS_MAX", "0.2"))', "0.2"),
+    ("agn", 1, 'int(os.environ.get("AGN_NBOOT", "500"))', "500"),
+    ("agn", 5, 'float(os.environ.get("P7_FEDD_ACT", "1e-4"))', "1e-4"),
 ]
 for nb, i, old, new in ENV_EDITS:
     s = src(nb, i)
@@ -347,6 +357,218 @@ def the_split():
     return spec
 
 
+# ── origin ────────────────────────────────────────────────────────────────────────────────────────────────────
+# Where and when the split is made. Two samples, as in the sources: dusty_qgs_kappa_selection's (Parts 1-5 here: _kap.py,
+# params [origin]) and then agn_states_dusty_vs_pure's (Parts 6-7: _agn.py, params [origin_agn]). Neither reads [common]
+# (that is starburst_vs_aging's sample + the peel): their DUSTY_CUT / AGE_MIN / P9_FLOOR / NMIN differ and are carried
+# over as the cluster copies have them.
+STANDALONE = {"origin", "origin_agn"}          # sections loaded with common=False
+
+
+def _lines_cut(s, start, end, new=(), start_off=0):
+    """Replace the lines from the one starting with ``start`` (+ start_off) up to, not including, the one starting with
+    ``end`` by ``new``. Each marker must start exactly one line."""
+    L = s.split("\n")
+    i = [k for k, l in enumerate(L) if l.startswith(start)]
+    j = [k for k, l in enumerate(L) if l.startswith(end)]
+    assert len(i) == 1 and len(j) == 1, f"cut markers {start[:50]!r} ({len(i)}) / {end[:50]!r} ({len(j)})"
+    i, j = i[0] + start_off, j[0]
+    assert i < j, (start, end)
+    return "\n".join(L[:i] + list(new) + L[j:])
+
+
+# Part 15 = "fix": keep the state at the jet activation, DROP the double exponential (superseded by Part 18, which
+# lives in Q3: it was not identified — 2 fits in 5 on a bound, 3/4 with f_slow < 1 %). Cut: its knobs, _lslope15 /
+# _decay15 / _dcurve15, the per-galaxy fit and the decay-clock tracks in _pass15, its contrast rows, block (E) and FIG 3/4.
+_c = src("kap", 39)
+_c = _lines_cut(_c, "#   (4) THE DECAY, FITTED:", "#   (5) THE AFTER", [
+    "#   (4) THE DECAY: not here any more. The double exponential this part fitted from the truncation to the anchor was",
+    "#       not identified; dusty_qgs_kappa_selection Part 18 (project Q3) times the decay."])
+_c = _lines_cut(_c, "# ── THE DECAY: a double exponential per galaxy", "P15_PKW    = 3.0")
+_c = _lines_cut(_c, "TDG    = np.arange(0.0, P15_DMAX", "D15, T15 = pd.DataFrame(), {}", [
+    "_TK15  = list(P15_VKEYS)                      # the tracks carried, on the clock of P15_EPOCH",
+    "_GRID15 = {q: TG for q in _TK15}", ""])
+_c = _lines_cut(_c, "        from scipy.optimize import least_squares as _lsq15", "    def _at15(", [""], start_off=-1)
+_c = _lines_cut(_c, "    def _lslope15(", "    KMS15 = ")
+_c = _lines_cut(_c, "                    # ── THE DECAY from the truncation to the anchor",
+                '                    for c in ("z", "age", "log_mstar", "log_mbh"')
+_c = _lines_cut(_c, "    # ══ (E) THE DECAY, FITTED", "    # ══ (F) THE AFTER")
+for _old, _new in [
+        ('               ("lfd_s_early", "THE DECAY: the dust slope, the first Gyr"), ("lfd_s_late", "... and the last one"),\n'
+         '               ("lfd_tau2", "the late e-folding of the dust [Gyr]"),\n', ""),
+        # the outflow cache stays where the measurement was made (one anchor particle file per branch: slow to redo)
+        ('P15_OCACHE = os.path.join(OUT, "kappa_jetstate_outflow_{box}.csv")',
+         'P15_OCACHE = os.path.join(str(output_dir("box_resolution", "kappa_selection")), "kappa_jetstate_outflow_{box}.csv")'),
+        ("plus Part 3's kinematic sidecar for the\n# radii and kappa", "plus the kinematics on the same chains for the\n# radii and kappa")]:
+    assert _c.count(_old) == 1, _old[:60]
+    _c = _c.replace(_old, _new)
+for _gone in ("_decay15", "_dcurve15", "_lsq15", "_lslope15", "TDG", "P15_DQ", "P15_DWIN", "_WFIT15", "_DQ15", "dec_"):
+    assert _gone not in _c, f"Part 15 still mentions {_gone}"
+NB["kap"][39]["source"] = _c.splitlines(keepends=True)
+NB["kap"][39]["outputs"], NB["kap"][39]["execution_count"] = [], None     # its outputs held the decay; the cell changed
+
+_m = src("kap", 38)
+_m = _lines_cut(_m, "### The decay, fitted galaxy by galaxy", "### The figures", [
+    "### The decay", "",
+    "The double exponential this part used to fit from the truncation to the anchor is gone (restructure 2026-12-01):",
+    "it was not identified — two fits in five sat on one of the optimiser's bounds and three quarters gave",
+    r"$f_{\rm slow} < 1\%$. The decay is timed in `dusty_qgs_kappa_selection` Part 18 (project Q3): a broken exponential",
+    "over every snapshot after the SFT, the floored points censored. FIG 3 and FIG 4 went with it.", ""])
+_m = _lines_cut(_m, "* **FIG 3 `kappa_jetstate_decay`**", "* **FIG 5 `kappa_jetstate_after`**")
+for _old, _new in [("`kappa_jetstate_{clocks,dustage,decay,slopes,after,auc,cgm}{.png,.pdf}`",
+                    "`kappa_jetstate_{clocks,dustage,after,auc,cgm}{.png,.pdf}`"),
+                   ("plus Part 3's kinematic sidecar for", "plus the kinematics on the same chains for")]:
+    assert _m.count(_old) == 1, _old[:60]
+    _m = _m.replace(_old, _new)
+NB["kap"][38]["source"] = _m.splitlines(keepends=True)
+
+# the histories the moved cells name in their text: anchor_histories now (G4)
+for _nb, _i in (("kap", 36), ("kap", 37), ("kap", 38), ("kap", 39)):
+    _s = src(_nb, _i)
+    assert "ism_prediction_histories_<box>.hdf5" in _s, (_nb, _i)
+    NB[_nb][_i]["source"] = _s.replace("ism_prediction_histories_<box>.hdf5",
+                                       "anchor_histories_<box>.hdf5").splitlines(keepends=True)
+_s = src("kap", 10)
+assert _s.count("`agn_states_kin_histories_<box>.hdf5` on its next run, one catalogue read per snapshot)") == 1
+NB["kap"][10]["source"] = _s.replace(
+    "`agn_states_kin_histories_<box>.hdf5` on its next run, one catalogue read per snapshot)",
+    "the kinematics into `anchor_histories_<box>.hdf5` itself since the restructure)").splitlines(keepends=True)
+
+# agn Part 35: its dose axis f_x_post came from Part 28's frames (Part 22's engine), both deleted -> Part 2a's own
+_c = src("agn", 65)
+for _old, _new in [
+        ('    _dose35 = P35_DOSE or ("f_x_post" if ("FR28" in globals() and any(b in FR28 for b in P35_BOXES)) else "f_x")',
+         '    _dose35 = P35_DOSE or ("f_x_post" if "f_x_post" in DOSE_ALL.columns else "f_x")   # Part 2a\'s f_x_post (_agn.py)'),
+        ('    _dcols = ["box", "snap", "gal_id", "zgas", "e_x", "f_x", "n_x", "t_quiet", "t_anchor"]',
+         '    _dcols = ["box", "snap", "gal_id", "zgas", "e_x", "f_x", "f_x_post", "n_x", "t_quiet", "t_anchor"]'),
+        ('        if _dose35 == "f_x_post":\n'
+         '            if "FR28" in globals() and _b in FR28 and "f_x_post" in FR28[_b].columns:\n'
+         '                _Q = _Q.merge(FR28[_b][["snap", "gal_id", "f_x_post"]].drop_duplicates(["snap", "gal_id"]), on=["snap", "gal_id"], how="left")\n'
+         '            else:\n'
+         '                _Q["f_x_post"] = np.nan\n', ""),
+        ("(None = f_x_post from Part 28's frames if they exist, else Part 2a's whole-branch f_x)",
+         "(None = f_x_post, the X-ray duty since t_SFT that Part 2a now carries, else its whole-branch f_x)")]:
+    assert _c.count(_old) == 1, _old[:70]
+    _c = _c.replace(_old, _new)
+NB["agn"][65]["source"] = _c.splitlines(keepends=True)
+
+# the knobs of the two setups (the modules read them back from params.toml)
+_SETUP_EXCLUDE = {"KEY", "P3_LAB", "P3_KIN_COLS", "P3_KIN_BUILD", "P3_BOXES", "P3_QTY", "P3_SPAG"}
+_, _KK0, _ = extract_knobs(src("kap", 1), "origin")
+_, _KK3, _ = extract_knobs(src("kap", 7).split("\n_P3B = ")[0], "origin")
+_, _KA0, _ = extract_knobs(src("agn", 1), "origin_agn")
+_, _KA2, _ = extract_knobs(src("agn", 5).split("\n# ── the three routes")[0] + "\n" +
+                           "\n".join(l for l in src("agn", 5).split("\n") if l.startswith(("PF_EX", "PF_TQ"))), "origin_agn")
+_EXTRA_STANDALONE = [
+    ("TG_LO", -3.0, ["THE CLOCK: TG = np.arange(TG_LO, TG_HI + 1e-3, TG_STEP), t - t_event [Gyr] (the source's",
+                     "np.arange(-3.0, 4.001, 0.25))"]),
+    ("TG_HI", 4.0, []),
+    ("TG_STEP", 0.25, []),
+    ("DROP_BROKEN", True, ["t_SFT / t_QT come from the G3 critical_points product (D1): drop the chains it flags broken",
+                           "(= starburst_vs_aging's P1_DROP_BROKEN)"]),
+]
+ORIGIN_SETUP = [x for x in _KK0 + _KK3 if x[0] not in _SETUP_EXCLUDE] + [(k, v, list(c)) for k, v, c in _EXTRA_STANDALONE]
+ORIGIN_AGN_SETUP = [x for x in _KA0 + _KA2 if x[0] not in _SETUP_EXCLUDE] + [(k, v, list(c)) for k, v, c in _EXTRA_STANDALONE]
+for _sec in (ORIGIN_SETUP, ORIGIN_AGN_SETUP):
+    for k, _, c in _sec:
+        if k == "XRAY_FGAS_MAX":
+            c[:] = ["SIMBA's X-ray condition, M_gas/M_* below this (Dave+19); was the env variable XRAY_FGAS_MAX"]
+        if k == "NBOOT":
+            c[:] = ["the bootstrap band (was the env variable AGN_NBOOT); drop it for a smoke test"]
+        if k == "P7_FEDD_ACT":
+            c.insert(0, "(was the env variable P7_FEDD_ACT)")
+
+ORIGIN_INTRO = """# Q4 — the origin: where and when the split is made
+
+`the_split` makes the division (the peel; the gas kinematics). This notebook asks **where it comes from**: what the
+two kinematic classes looked like at the truncation and at the jet activation, in what order the events happen, and
+which term of the dust budget the split actually lives in.
+
+| here | was | the question |
+|---|---|---|
+| Part 1 | `dusty_qgs_kappa_selection` Part 4 | the channel, the truncation, and where the two classes part company |
+| Part 1b | `dusty_qgs_kappa_selection` Part 4b | where they come from: the gas rotation, the ISM and the stellar surface densities on the clock |
+| Part 2 | `dusty_qgs_kappa_selection` Part 11 | were the anchor-rotators already denser in H$_2$ at the truncation? (m25 resolved products) |
+| Part 3 | `dusty_qgs_kappa_selection` Part 14 | the jet leg as the upstream cause |
+| Part 4 | `dusty_qgs_kappa_selection` Part 15 | the state at the jet activation (**fixed**: the double exponential is gone, Part 18 in Q3 times the decay) |
+| Part 5 | `dusty_qgs_kappa_selection` Part 16 | the order of events (t_jet -> t_SFT -> t_x1) and the CGM cycle the truncation starts |
+| Part 6 | `agn_states_dusty_vs_pure` Part 16 | the DGR under two divisions (the routes, the quenching speed) and the quenching-time distribution |
+| Part 7 | `agn_states_dusty_vs_pure` Part 35 | why $\\kappa_{\\rm gas}$ and $M_\\star$: the split is in the grains (the depletion), not in the gas or the metals |
+
+**Two samples, as in the sources.** Parts 1-5 run on `dusty_qgs_kappa_selection`'s sample and its kinematic classes
+(`_kap.py`: its Parts 0, 2 and 3; knobs `params.toml [origin]`); Parts 6-7 switch to `agn_states_dusty_vs_pure`'s
+sample (`_agn.py`: its Parts 0 and 2a; knobs `[origin_agn]`; AGE_MIN 3 Gyr, DUSTY_CUT -4). Neither reads `[common]`.
+The text of every part keeps its source notebook's part numbers.
+
+**What changed** (restructure step 7, 2026-12-01):
+- the main branches are the shared `anchor_histories` (G4, star-ID chains where particle files exist) and the
+  kinematics come from the same chains: the `agn_states_kin_histories` sidecar and its catalogue walk are gone;
+- t_SFT / t_QT / tau_q are the G3 `critical_points` (D1), not `ism_prediction_agn_classes` (broken chains dropped);
+- Part 4 (kappa Part 15): the double-exponential decay fit, its table and FIG 3 / FIG 4 are removed; its outputs are
+  cleared (the cell changed). Its outflow cache is still read from `box_resolution/kappa_selection/`;
+- Part 7 (agn Part 35): the dose axis `f_x_post` came from Part 28 (on Part 22's engine), both deleted with the
+  dose x extent division; Part 2a now carries `f_x_post` (the X-ray duty since t_SFT, kappa Part 3's definition);
+- Parts 2, 4 and 5 use the m25 particle results of kappa Parts 9, 10 and 13 when they are in the kernel (`BR9`, `Z10`,
+  `D13`); those parts moved to Q3, so here those optional blocks print that they are skipped;
+- no environment variables; everything is written to `output/box_resolution/q4_dgr_split/`.
+
+The outputs under the copied cells are the source notebooks' last saved run on the old inputs, kept as a record
+(Parts 6-7 had none saved; Part 4's were cleared because its code changed).
+"""
+
+ORIGIN_SETUP_CODE = """# ── setup: dusty_qgs_kappa_selection's sample, its kinematic classes and its branch pass (_kap.py; params [origin]) ──
+from simbanator.io import params
+globals().update(params.load("q4_dgr_split", "origin", common=False))
+from _kap import *
+H = branch_state()           # Part 3 of the source: H[box] = dict(F = one row per branch, T[q]["sft" | "x1"] = the tracks)
+"""
+
+ORIGIN_SWITCH_MD = """## From here: agn_states_dusty_vs_pure's sample
+
+Parts 6 and 7 are `agn_states_dusty_vs_pure`'s, on its own sample (its Part 0: AGE_MIN 3 Gyr, DUSTY_CUT -4, the
+floor at -8.5) and its Part 2a integrals and three routes (`_agn.py`, knobs `[origin_agn]`). The next cell
+**replaces** `QM`, `CAT`, `CLS`, `POPS`, `DUSTY_CUT`, `NMIN`, `med_band`, ... in the kernel: run Parts 1-5 again from
+the setup cell above if you go back to them.
+"""
+
+ORIGIN_SWITCH_CODE = """# ── switch: agn_states_dusty_vs_pure Parts 0 + 2a (_agn.py; params [origin_agn]) ──
+globals().update(params.load("q4_dgr_split", "origin_agn", common=False))
+from _agn import *
+DOSE_ALL, DOSE = dose_frame()
+"""
+
+ORIGIN_HEAD = {   # (source nb, md cell) -> (old heading prefix, new heading prefix, source label)
+    ("kap", 8): ("## Part 4 —", "## Part 1 —", "`dusty_qgs_kappa_selection` Part 4"),
+    ("kap", 10): ("## Part 4b —", "## Part 1b —", "`dusty_qgs_kappa_selection` Part 4b"),
+    ("kap", 24): ("## Part 11 —", "## Part 2 —", "`dusty_qgs_kappa_selection` Part 11"),
+    ("kap", 36): ("## Part 14 —", "## Part 3 —", "`dusty_qgs_kappa_selection` Part 14"),
+    ("kap", 38): ("## Part 15 —", "## Part 4 —", "`dusty_qgs_kappa_selection` Part 15"),
+    ("kap", 40): ("## Part 16 —", "## Part 5 —", "`dusty_qgs_kappa_selection` Part 16"),
+    ("agn", 26): ("## Part 16 —", "## Part 6 —", "`agn_states_dusty_vs_pure` Part 16"),
+    ("agn", 64): ("## Part 35 —", "## Part 7 —", "`agn_states_dusty_vs_pure` Part 35"),
+}
+for (_nb, _i), (_old, _new, _lab) in ORIGIN_HEAD.items():
+    _s = src(_nb, _i)
+    _first, _rest = _s.split("\n", 1)
+    assert _first.startswith(_old), (_nb, _i, _first[:40])
+    NB[_nb][_i]["source"] = (_new + _first[len(_old):] + "\n\n*Was " + _lab + "; the part numbers in the text are "
+                             "that notebook's.*\n" + _rest).splitlines(keepends=True)
+
+
+def origin():
+    return [
+        ("md", ORIGIN_INTRO),
+        ("code", ORIGIN_SETUP_CODE),
+        ("knobs", "kap", 8, 11, "origin"),          # Parts 4, 4b
+        ("knobs", "kap", 24, 25, "origin"),         # Part 11
+        ("knobs", "kap", 36, 42, "origin"),         # Parts 14, 15 (fixed), 16
+        ("md", ORIGIN_SWITCH_MD),
+        ("code", ORIGIN_SWITCH_CODE),
+        ("knobs", "agn", 26, 27, "origin_agn"),     # Part 16
+        ("knobs", "agn", 64, 65, "origin_agn"),     # Part 35
+    ]
+
+
 # ── assembly (knob-carrying new cells are extracted the same way as copied ones) ─────────────────────────────────
 def assemble(spec):
     knobs, kept, real = {}, {}, []
@@ -376,30 +598,40 @@ def _md_edit(nb, i, pairs):
 
 
 def main():
-    sections = {"common": COMMON}
-    texts = [open(OUT / "_ba.py").read()]
-    for name, fn, md_edits in (("the_split", the_split, {2: P1_MD_EDITS}),):
+    sections = {"common": COMMON, "origin": list(ORIGIN_SETUP), "origin_agn": list(ORIGIN_AGN_SETUP)}
+    setup_names = {"origin": {k for k, _, _ in ORIGIN_SETUP}, "origin_agn": {k for k, _, _ in ORIGIN_AGN_SETUP}}
+    texts = {"common": [open(OUT / "_ba.py").read()], "origin": [open(OUT / "_kap.py").read()],
+             "origin_agn": [open(OUT / "_agn.py").read()]}
+    for name, fn, md_edits in (("the_split", the_split, {2: P1_MD_EDITS}), ("origin", origin, {})):
         nb, knobs, kept = assemble(fn())
         for i, pairs in md_edits.items():
             _md_edit(nb, i, pairs)
         for sec, kn in knobs.items():
             sections.setdefault(sec, []).extend(kn)
         save(nb, OUT / f"{name}.ipynb")
-        texts += ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
+        code = ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
+        if name == "origin":                       # the two halves read their own setup's knobs
+            cut = next(i for i, c in enumerate(code) if c.startswith("# ── switch: agn_states"))
+            texts["origin"] += code[:cut]
+            texts["origin_agn"] += code[cut:]
+        else:
+            texts["common"] += code
         print(f"{name}: {len(nb['cells'])} cells; knobs " + ", ".join(f"[{s}] {len(k)}" for s, k in knobs.items())
               + (f"; kept in code: {sorted(set(sum(kept.values(), [])))}" if any(kept.values()) else ""))
-    # [common] keeps only the knobs something reads (Part 0 had knobs of the parts that went to other projects)
-    _all = "\n".join(texts)
-    unused = [k for k, _, _ in sections["common"] if not re.search(r"(?<![\w.])" + k + r"\b", _all.replace(f"{k} =", ""))]
-    sections["common"] = [x for x in sections["common"] if x[0] not in unused]
-    print("[common] dropped (read by no Q4 notebook):", unused)
+    # a setup section keeps only the knobs something reads (Part 0 had knobs of the parts that went elsewhere)
+    for sec in ("common", "origin", "origin_agn"):
+        _all = "\n".join(texts[sec])
+        cand = [k for k, _, _ in sections[sec] if sec == "common" or k in setup_names[sec]]
+        unused = [k for k in cand if not re.search(r"(?<![\w.])" + k + r"\b", _all.replace(f"{k} =", ""))]
+        sections[sec] = [x for x in sections[sec] if x[0] not in unused]
+        print(f"[{sec}] dropped (read by nothing):", unused)
     for sec, kn in sections.items():                  # a knob defined twice in one section would be ambiguous
         names = [k for k, _, _ in kn]
         dup = {k for k in names if names.count(k) > 1}
         assert not dup, f"[{sec}] knobs defined twice: {dup}"
     common = {k for k, _, _ in sections["common"]}
     for sec, kn in sections.items():
-        if sec != "common":
+        if sec != "common" and sec not in STANDALONE:
             clash = common & {k for k, _, _ in kn}
             assert not clash, f"[{sec}] redefines [common] knobs {clash}"
     write_params(OUT / "params.toml", sections, header=(

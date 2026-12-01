@@ -136,6 +136,346 @@ TG_LO = -3.0
 TG_HI = 4.0
 TG_STEP = 0.25
 
+[origin]
+# the three resolutions, in this order everywhere
+BOXES = ["cis100", "cis50", "cis25"]
+NOX_BOX = "cis50nox"
+BOX_LABEL = { cis100 = "m100n1024 (sim100)", cis50 = "m50n512 s50 (sim50)", cis25 = "m25n512 (sim25)", cis50nox = "m50n512 s50nox [X-ray off]" }
+MASS_FLOOR = 10.0
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 50
+NSTAR_MIN = 500
+DUST_TO_H2_MIN = 1e-15
+# log M* strictly above this
+MASS_MIN = 10.25
+# anchors at or below this redshift (8 = every anchor of the ladder)
+Z_MAX = 10
+# Gyr, the mass-weighted stellar age at the anchor: at or above this
+AGE_MIN = 1.5
+# Gyr, an upper bound if wanted (None = none)
+AGE_MAX = "None"
+# log M_dust/M*: at or above = a dusty QG. THE LABEL, never the selection — see Part 2
+DUSTY_CUT = -4.5
+# zero dust is kept at this log (the end point of the removal, never dropped)
+P9_FLOOR = -6.5
+SSFR_FLOOR = 1e-19
+HE = 1.36
+R_PROJ_OVER_3D = 1.0
+# THE CUT: rotating = kappa > 1/3 + ROT_SIG s_iso(N), i.e. 2 sigma above isotropy
+ROT_SIG = 5.0
+# THE SECOND AXIS OF THE SELECTION. The old notebook's Part 32 scored every divider it could build and found the pair
+# kappa_gas + log M* the strongest one, and Part 2 measures here what it is worth: out of fold it adds +0.02 (m100) / +0.05
+# (m50) of AUC toward the dust label and roughly TRIPLES the purity of the selected group, and it is worth nothing at all in
+# m25 (+0.00), where the gas is resolved well enough that the kinematics alone carry the information. The mass is therefore
+# kept as a SECOND CUT and never mixed into kappa itself: the two axes stay separately readable, and setting this to None
+# recovers the purely kinematic rule everywhere in the notebook.
+# log M* strictly above this, ANDed with the kinematic cut (None = off)
+ROT_MASS = "None"
+KAPPA_COL = "kappa_gas"
+# the catalogue columns the axis is built from (whole-galaxy kappa_rot of the gas)
+NGAS_COL = "ngas"
+JET_LOGMBH = 7.5
+JET_FEDD = 0.2
+# "full-velocity jet": w_jet = clip(log10(0.2 / f_Edd), 0, 1) at/above this, i.e. f_Edd <= 0.02
+W_FULL = 0.999
+# SIMBA's X-ray condition, M_gas/M_* below this (Dave+19); was the env variable XRAY_FGAS_MAX
+XRAY_FGAS_MAX = 0.2
+# radiative efficiency behind Mdot_BH = f_Edd L_Edd / (eta c^2)
+ETA_RAD = 0.1
+# an epoch is drawn only where this many galaxies contribute
+NMIN = 5
+# the bootstrap band (was the env variable AGN_NBOOT); drop it for a smoke test
+NBOOT = 500
+PAPER_DPI = 300
+# the window (relative to t_SFT) the "before" level of the dust budget is the median of
+P3_PRE = [-1.0, -0.1]
+# a galaxy needs this much branch after t_SFT for its net / rebound to be counted [Gyr]
+P3_POSTMIN = 1.0
+P3_TRK = ["lfd", "ldtm", "lz", "lfgas", "lfh2", "lssfr", "lms", "xr", "fgas", "kappa_gas", "comp", "lr_gas", "lr_star", "lsig_star", "lsig_gas", "lsig_h2"]
+# THE CLOCK: TG = np.arange(TG_LO, TG_HI + 1e-3, TG_STEP), t - t_event [Gyr] (the source's
+# np.arange(-3.0, 4.001, 0.25))
+TG_LO = -3.0
+TG_HI = 4.0
+TG_STEP = 0.25
+# t_SFT / t_QT come from the G3 critical_points product (D1): drop the chains it flags broken
+# (= starburst_vs_aging's P1_DROP_BROKEN)
+DROP_BROKEN = true
+# None = the boxes of Part 3, with the channel-off box last
+P4_BOXES = "None"
+# "the same event" tolerance [Gyr] — the snapshot spacing of the coarse boxes
+P4_DT = 0.25
+# the right-hand axis of row (2): (lo, hi) for Delta kappa_rot, or None = symmetric, from the data
+P4_KLIM = "None"
+# the budget of row 3: "lfd" | "ldtm"
+P4_BUDGET = "lfd"
+# a REAL rebound: this many dex recovered from the post-truncation minimum
+P4_REB = 0.5
+# None = every box Part 3 built (the channel-off box included when it carries a sidecar)
+P4B_BOXES = "None"
+# the columns, in this order
+P4B_QTY = ["kappa_gas", "lsig_h2", "lsig_gas", "lsig_star", "comp"]
+# is it a log quantity
+P4B_DEX = { kappa_gas = false, lsig_h2 = true, lsig_gas = true, lsig_star = true, comp = true }
+# 000000", "lsig_h2": "#1b9e77", "lsig_gas": "#7570b3", "lsig_star": "#e6ab02", "comp": "#d95f02"}
+P4B_QCOL = { kappa_gas = "#000000", lsig_h2 = "#1b9e77", lsig_gas = "#7570b3", lsig_star = "#e6ab02", comp = "#d95f02" }
+# the clock epochs the table reports (the anchor is added to them); the FIRST of them
+# is the "was it already there" test of the verdict line, so keep it well before 0
+P4B_EPOCH = [-2.0, 0.0, 2.0]
+# bins of the Fig 2 histograms
+P4B_HB = 20
+P4B_NBOOT = 300
+# Fig 2: the SFT -> anchor median arrow
+P4B_ARROW = true
+# PRINTED under the table, not drawn: the mass and the two radii every Sigma is
+# built from. With the mass axis on (ROT_MASS), log M* IS half the selection, so
+# log Sigma_* is not an independent quantity — this is where that is read off.
+P4B_CTRL = ["lms", "lr_star", "lr_gas"]
+P4B_SHORT = { kappa_gas = "kappa_rot(gas)", lsig_h2 = "log Sigma_H2", lsig_gas = "log Sigma_gas", lsig_star = "log Sigma_*", comp = "-log R50(gas)/R50(*)", lms = "log M*  <- the rule's axis", lr_star = "log R50(*)", lr_gas = "log R50(gas)" }
+# the critical points, in time order (add "agn_ign" / "jet_on" to see them)
+P11_STAGES = ["sf_peak", "sft", "qt", "end"]
+# the epoch panels (a) and (c) ask the question at
+P11_FOCUS = "sft"
+# the aperture Sigma_H2 is measured in: "R50_H2" (the K-S convention) | "ap3kpc" (the core)
+P11_AP = "R50_H2"
+P11_NMIN = 3
+# panel (c) draws the significance on a LINEAR axis clipped to this, as Part 2 does
+P11_ZLIM = [-25.0, 25.0]
+P11_NBOOT = 500
+# the number of log M* cells the controlled AUC pools over
+P11_MTERC = 3
+# add the particle-census cross-check where Part 10 has run
+P11_PART = true
+# None = the boxes Part 3 built, the channel-off box last
+P14_BOXES = "None"
+P14_CAUSE = "t_jet_pre"
+# what "compact" means: "comp" = -log R50(gas)/R50(*) | "lsig_h2" | "lsig_gas" | "lr_gas" (inverted)
+P14_CQTY = "comp"
+P14_CCUT = "None"
+P14_H2CUT = "None"
+# equal-count bins of the cause in the ladder panel
+P14_NB = 5
+# galaxies a drawn bin needs (drop it to ~3 with more bins to sample the coarse boxes finer)
+P14_NMIN = 8
+# the group split for the clock figure: the top and bottom 1/P14_TERC of the cause
+P14_TERC = 3
+# rank the cause INSIDE quartiles of log M* before splitting (the mass-controlled groups)
+P14_MCTRL = true
+# how many log M* cells the control uses
+P14_MQ = 4
+P14_NBOOT = 500
+# FIG 1 (the ladder / the planes / duty_post) — OFF: the user found it uninformative, the
+# numbers behind it are the printed blocks (a) and (b), and FIG 2 is the figure this part keeps
+P14_FIG1 = false
+P14_TRK = ["comp", "lsig_h2", "kappa_gas", "lfgas", "lfd", "lfh2"]
+# the second plane of FIG 1: (x, y) at the anchor
+P14_PLANE2 = ["lfh2", "lfd"]
+# e08214", "short": "#8073ac"}
+P14_GCOL = { long = "#e08214", short = "#8073ac" }
+P14_GLAB = { long = "LONG jet leg", short = "SHORT jet leg" }
+P14_CLAB = { t_jet_pre = "time in the jet state before the SFT [Gyr]", t_chk_pre = "time in the choked jet state before the SFT [Gyr]", f_jet_pre = "share of the pre-SFT branch in the jet state", f_chk_pre = "share of the pre-SFT branch in the choked jet state" }
+P14_QLAB = { comp = "$-\\log R_{50}({\\rm gas})/R_{50}(\\star)$", lsig_h2 = "$\\log \\Sigma_{\\rm H_2}$", lsig_gas = "$\\log \\Sigma_{\\rm gas}$", lr_gas = "$\\log R_{50}({\\rm gas})$", kappa_gas = "$\\kappa_{\\rm rot}$(gas)", lfd = "$\\log M_{\\rm dust}/M_\\star$", lfh2 = "$\\log 1.36\\,M_{\\rm H_2}/M_\\star$", lfgas = "$\\log M_{\\rm gas}/M_\\star$", lms = "$\\log M_\\star$", lr_star = "$\\log R_{50}(\\star)$", lsig_star = "$\\log \\Sigma_\\star$" }
+# None = the boxes Part 3 built, the channel-off box last
+P15_BOXES = "None"
+# THE epoch the division is read at: "jet" = the jet activation | "x1" = the X-ray onset | "sft"
+P15_EPOCH = "jet"
+# rank the axis INSIDE quantile cells of these columns before splitting ([] = the plain rank)
+P15_MCTRL = ["log_mstar"]
+# how many cells per control column
+P15_MQ = 4
+# ALSO re-form the groups inside cells of the epoch itself, and print both scores side by side
+P15_ZCTRL = true
+# the spike is measured against the median over [epoch - 2.0, epoch - 0.5] Gyr
+P15_BASE = [0.5, 2.0]
+# the burst window before the SFT [Gyr]: the mass formed in it, and the sSFR peak over it
+P15_BURST = 1.0
+# "first" = the first jet step | "sustained" = the first one at least half of whose next P15_SUST Gyr is jet
+P15_JETDEF = "first"
+P15_SUST = 0.5
+# THE STIRRING TEST window [Gyr]: the change across the X-ray onset, from t_x1 to t_x1 + this
+P15_STIR = 1.0
+# the rows of FIG 1
+P15_TRK = ["lsig_h2", "comp", "kappa_gas", "lssfr", "lfgas", "lfd"]
+P15_PLANE = ["age", "lfd"]
+P15_NBOOT = 500
+# a clock epoch is drawn only where this many galaxies contribute
+P15_NMIN = 5
+# where the surface density is unmeasurable (no kinematic sidecar), divide on the mass fraction
+P15_FALLBACK = true
+# ... below this share of branches carrying the axis
+P15_MINCOV = 0.3
+# the m25 CGM block, if Part 13 has been run in this kernel
+P15_CGM = true
+# the split: hi = the top P15_Q of the ranked axis, lo = the bottom (0.5 = a median split)
+P15_Q = 0.5
+P15_GK = ["hi", "lo"]
+# d6604d", "lo": "#4393c3"}
+P15_GCOL = { hi = "#d6604d", lo = "#4393c3" }
+P15_GLAB = { hi = "DENSE at jet-on", lo = "PRE-DEPLETED at jet-on" }
+P15_GSH = { hi = "DENSE", lo = "DEPLETED" }
+P15_GLONG = { hi = "dense ISM when the jet turns on — the compaction branch", lo = "thin ISM when the jet turns on — the pre-depleted branch" }
+P15_ELAB = { jet = "$t_{\\rm jet}$", x1 = "$t_{x1}$", sft = "$t_{\\rm SFT}$" }
+P15_ENAM = { jet = "the jet activation", x1 = "the X-ray onset", sft = "the truncation" }
+P15_QLAB = { lsig_h2 = "$\\log \\Sigma_{\\rm H_2}$", lsig_gas = "$\\log \\Sigma_{\\rm gas}$", comp = "$-\\log R_{50}({\\rm gas})/R_{50}(\\star)$", kappa_gas = "$\\kappa_{\\rm rot}$(gas)", lfd = "$\\log M_{\\rm dust}/M_\\star$", lfh2 = "$\\log 1.36\\,M_{\\rm H_2}/M_\\star$", lfgas = "$\\log M_{\\rm gas}/M_\\star$", lssfr = "$\\log$ sSFR  [yr$^{-1}$]", lms = "$\\log M_\\star$", lr_gas = "$\\log R_{50}({\\rm gas})$  [kpc]", age = "mass-weighted stellar age  [Gyr]" }
+P15_VKEYS = ["lsig_h2", "lsig_gas", "comp", "kappa_gas", "lfd", "lfh2", "lfgas", "lssfr", "lms", "lr_gas", "age"]
+# the stirring-test block (e) and its panel of FIG 4 — OFF: the user dropped it. The code is
+# kept because it is the only falsifiable form of the kick mechanism (its null is cis50nox)
+P15_STIRTEST = false
+# the sSFR peak marked in the plane is the maximum over this window before the SFT [Gyr]
+P15_PKW = 3.0
+# the axes scored against the dust label at the anchor (None = kappa_rot(gas) and the outflow)
+P15_AUCQ = "None"
+# the bins of the histograms, and of the dusty fraction drawn over them
+P15_ABINS = 9
+# measure the CURRENT outflow from the particle files (one anchor file per galaxy, cached)
+P15_OUTFLOW = true
+# THE outflow axis: "lsout" = log Mdot_out/M* | "lmdot_out" | "lsout_c" (cold) | "v_out90"
+P15_OQ = "lsout"
+P15_ORW = 0.5
+# [K] the cold phase of the outflow
+P15_OTCOLD = 100000.0
+P15_OHUB = true
+# the Hubble flow inside the cutout, as in Parts 10 and 13
+P15_OOM = 0.3
+P15_OPREFIX = { cis25 = "m25n512", cis50 = "m50n512", cis50nox = "m50n512", cis100 = "m100n1024" }
+P16_SPLIT = "kcls"
+# what "early" is measured AGAINST: t_jet is ranked inside cells of these (an early jet
+P16_CTRL = ["t_anchor", "log_mstar"]
+# at z = 3 is not an early jet at z = 0.3, and the mass sets the whole clock) — quantiles per axis
+P16_CELLQ = 3
+# a cell smaller than this contributes no rank
+P16_MINCELL = 6
+# the tracks of (b)
+P16_TRK = ["kappa_gas", "lr_gas", "lsig_gas", "lfd", "lfgas", "lfh2", "lssfr", "lms", "xr"]
+# ... and the rows drawn on the jet clock
+P16_JTRK = ["kappa_gas", "lr_gas", "lsig_gas", "lfd", "xr"]
+# the chain of C1, in the order it is claimed to happen
+P16_ORDER = ["t_jet", "t_sft", "t_x1"]
+P16_CGM = true
+# galaxies (not nodes) a drawn bin needs
+P16_NMIN = 4
+# the bootstrap over GALAXIES behind every band and every divergence test
+P16_NBOOT = 400
+# what the divergence time is measured for
+P16_DIVQ = ["lmdot_in_gc", "lT_cgm_mw", "fm_cold", "lfd_cgm", "ldgr_cgm", "lfd_ism"]
+# consecutive bins whose bootstrap 16-84 interval must exclude zero before the classes are parted
+P16_DIVSIG = 2
+# [Gyr] the window of the claim ("the dust generated in 1 Gyr by that sSFR")
+P16_DT = 1.0
+# The yield is SIMBA's own condensation channel: a fraction of the metals leaving the SNII / AGB ejecta condenses into grains
+# (delta_SNII = 0.15, delta_AGB = 0.2 in Dave+19 / Li, Narayanan & Dave 2019). With a Chabrier IMF the metal mass returned per
+# unit mass of stars formed is y_Z ~ 0.01-0.03 over a Gyr, so the dust made per unit mass FORMED is y_d ~ 1.5e-3 to 6e-3. The
+# band is drawn over that whole range and nothing below depends on picking one number inside it — the statement being tested is
+# an ORDER OF MAGNITUDE one (is the dust of a quenched galaxy within reach of its own recent star formation at all?).
+P16_YD = [0.0015, 0.006]
+P16_YDLAB = "$y_{\\rm d} = 1.5$–$6\\times10^{-3}$  (condensation, $\\delta_{\\rm SNII} = 0.15$, $\\delta_{\\rm AGB} = 0.2$)"
+# log sSFR above this = still star forming, for the locus drawn through the main sequence
+P16_SFCUT = -10.5
+P16_PLANE = ["lssfr", "lfd"]
+# a cap on the points drawn per panel (the sample is drawn, the statistics use everything)
+P16_MAXPT = 12000
+# Generous stellar/SN dust yield; assume no destruction
+# float(P16_YD[1])
+YD_SN = 0.01
+# Reference production timescales [Gyr]
+DT_LINES = [0.1, 1.0, 3.0, 6.0]
+
+[origin_agn]
+BOXES = ["cis100", "cis50", "cis25"]
+BOX_LABEL = { cis100 = "m100n1024 (sim100)", cis50 = "m50n512 s50 (sim50)", cis25 = "m25n512 (sim25)", cis50nox = "m50n512 s50nox [X-ray off]" }
+NOX_BOX = "cis50nox"
+MASS_FLOOR = 10.0
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 50
+NSTAR_MIN = 500
+DUST_TO_H2_MIN = 1e-15
+# log M* strictly above this
+MASS_MIN = 10.25
+# THE SAMPLE, declared ONCE and applied ONCE (right after the quenched rule below), so that every part of the notebook —
+# the census, the tracks, the dose, the decomposition, the m25 close-ups and the observed grid — runs on the SAME galaxies.
+# Before this existed, Parts 8-12 inherited a z <= 0.5 cut from the dose engine while Parts 13-15 used every anchor, and
+# the m25 close-up silently saw 37 of its 178 galaxies. Set any of them to None to drop that cut.
+# anchors at or below this redshift (the ladder is z = 0.31, 0.49, 0.70, 0.85, 0.99, 1.15, ... so this takes the first five)
+Z_MAX = 8
+# Gyr, the mass-weighted stellar age at the anchor: at or above this
+AGE_MIN = 3
+# Gyr, an upper bound if wanted (None = none); the observed ALMA-C11 QGs run 2.95-6.84 Gyr
+AGE_MAX = "None"
+# log M_dust/M*: at or above = dusty QG, below = pure QG (the split, not a sample cut)
+DUSTY_CUT = -4.0
+# zero dust is kept at this log (the end point of the removal, never dropped)
+P9_FLOOR = -8.5
+SSFR_FLOOR = 1e-15
+HE = 1.36
+R_PROJ_OVER_3D = 1.0
+JET_LOGMBH = 7.5
+JET_FEDD = 0.2
+# "full-velocity jet": w_jet = clip(log10(0.2 / f_Edd), 0, 1) at/above this, i.e. f_Edd <= 0.02
+W_FULL = 0.999
+# SIMBA's X-ray condition, M_gas/M_* below this (Dave+19); was the env variable XRAY_FGAS_MAX
+XRAY_FGAS_MAX = 0.2
+# radiative efficiency behind Mdot_BH = f_Edd L_Edd / (eta c^2)
+ETA_RAD = 0.1
+# an epoch drawn only where this many galaxies contribute (3, not 5: the tracks are now
+# split on the THREE ROUTES of Part 2a and the residual route is a handful of chains per box)
+NMIN = 3
+# the bootstrap band (was the env variable AGN_NBOOT); drop it for a smoke test
+NBOOT = 500
+PAPER_DPI = 300
+P7_ZMAX = "None"
+# the integration window before the anchor: None = the WHOLE tracked branch; a float = that many Gyr back; "sft" = since t_SFT
+P7_WINDOW = "None"
+# (was the env variable P7_FEDD_ACT)
+# THE caveat knob. w_jet = clip(log10(0.2/f_Edd), 0, 1) is 1 for ANY f_Edd <= 0.02, so a black
+# hole that has all but stopped scores maximal coupling for free. Below this floor the BH counts
+# as not accreting: the coupling integrals do not advance and the exposure is flagged as dead
+# time — no accretion is NOT extreme coupling
+P7_FEDD_ACT = 0.0001
+# 'fully dosed': the integrated X-ray exposure, in Gyr, above which the channel has had its chance
+PF_EX = 1.0
+# 'still firing': t_quiet below this, in Gyr — the galaxy is being dosed AT the anchor, not recovering from an old episode
+PF_TQ = 0.5
+# THE CLOCK: TG = np.arange(TG_LO, TG_HI + 1e-3, TG_STEP), t - t_event [Gyr] (the source's
+# np.arange(-3.0, 4.001, 0.25))
+TG_LO = -3.0
+TG_HI = 4.0
+TG_STEP = 0.25
+# t_SFT / t_QT come from the G3 critical_points product (D1): drop the chains it flags broken
+# (= starburst_vs_aging's P1_DROP_BROKEN)
+DROP_BROKEN = true
+P16_DGR = "dg"
+P16_TSQ_CUT = -1.5
+P16_TAU = "qt"
+# the DGR bins, shared by every box and by both splits so the panels are read against each other
+P16_NBIN = 22
+# the DGR axis; None -> the pooled 1-99 percentiles, everything outside CLIPPED into the end bins (nothing dropped)
+P16_RANGE = "None"
+# each group normalised to unit area — the groups are wildly unequal in number; the counts are in the legend
+P16_DENSITY = false
+# keep only galaxies with BOTH a finite DGR and a finite r_q, so the two splits are scored on the SAME sample
+P16_MATCH = true
+# panel (c) only: anchors of the same box whose (t_SFT, t_QT) agree within this [Gyr] are ONE quenching event
+# (the branch is re-interpolated at every anchor, so the same galaxy's times repeat only to ~1e-3 Gyr).
+# 0 or None = every galaxy-anchor counts. (a) and (b) always use every anchor: they are ISM measurements.
+P16_UNIQ = 0.02
+# draw the parent population behind (c): EVERY galaxy of that box in the Part 6a class table, no notebook cuts
+P16_PARENT = true
+# BIC(1) - BIC(2) above this = the mixture prefers two components (the usual "strong evidence" threshold)
+P16_DBIC = 6.0
+P35_BOXES = ["cis100", "cis50", "cis25"]
+# Asplund+09 Z_sun: log Z is drawn in solar units, the depletion does not depend on it
+P35_ZSUN = 0.0134
+# the dose axis (None = f_x_post, the X-ray duty since t_SFT that Part 2a now carries, else its whole-branch f_x)
+P35_DOSE = "None"
+P35_KFRAC = 0.3
+P35_NMIN = 12
+P35_NGRID = 40
+# FIG B row 0: equal-count cells per axis
+P35_NCELL = 5
+P35_CMAP = "magma"
+P35_MS = 7
+# (kappa lims, log M* lims); None = from the data
+P35_PLANE_LIM = "None"
+
 [the_split]
 P1B_CMAP = "magma"
 # what FIG 2 carries the three

@@ -477,7 +477,7 @@ q4_dgr_split, q5_observable, q6_radial_av, visuals}`.
   their builders, READMEs. Root legacy notebooks NOT edited (they still print the old sbatch lines; they move later).
   Left at the root for step 8: `submit_flux_extraction.{sh,py}` (dead: run_extract_flux.py is gone).
 
-### Step 7 — Q4 q4_dgr_split/ (2026-12-01, branch omega-feasibility, uncommitted, not deployed, not run on the cluster)
+### Step 7 — Q4 q4_dgr_split/ (2026-12-01, branch omega-feasibility, not deployed, not run on the cluster)
 
 User decisions 2026-12-01: three notebooks (the_split / origin / paper_figures) + rejected.ipynb = ONE panel
 (paper_xray_classes Section 5e, the AUC specificity); the other rejected-division sections are deleted.
@@ -495,9 +495,24 @@ User decisions 2026-12-01: three notebooks (the_split / origin / paper_figures) 
 - nbsplit: build() takes loaded notebooks; extract_knobs(allow=) for knobs a mode switch re-assigns; empty containers
   in tuple assignments are not knobs.
 - Whole notebook runs locally in 39 s on copies of the cluster products (scratchpad run_nb.py, not durable).
-- NEXT: origin (kap 4, 4b, 11, 14, 15 fix: keep the state-at-jet, drop the double exponential superseded by Part 18;
-  16; agn 16, 35), paper_figures (sba 10-12b, re-run the peel via _ba.run_peel and assert it equals peel_labels),
-  rejected (pxr 5e); rdq P2 / SII.2 / SIV.5 "mine": covered by G3 + Part 1c, to confirm.
+- DONE (uncommitted, not deployed, not run on the cluster): `origin.ipynb` = kap Parts 4, 4b, 11, 14, 15, 16 (origin
+  Parts 1-5) then agn Parts 16, 35 (Parts 6-7). Two samples, as in the sources: `_kap.py` (kap Part 0 sample, Part 2's
+  rule + KCLS_OF, Part 3's `_pass3` line by line -> `H = branch_state()`; knobs `[origin]`) and, after a switch cell,
+  `_agn.py` (agn Part 0 + Part 2a `dose_frame()`; knobs `[origin_agn]`). Both STANDALONE (`params.load(...,
+  common=False)`): their DUSTY_CUT -4.5 / -4, AGE_MIN 1.5 / 3, P9_FLOOR -6.5 / -8.5 differ from [common]'s.
+  Inputs switched to the shared products: anchor_histories (the kinematics from the same groups: `_kinread3` keeps
+  its name and layout, the agn_states_kin_histories sidecar + its catalogue walk are gone), critical_points for
+  t_SFT / t_QT / tau_q and agn Part 16's parent population (DROP_BROKEN knob). Part 15 FIX: the double exponential
+  (knobs, _lslope15/_decay15/_dcurve15, the per-galaxy fit + decay-clock tracks, its contrast rows, block (E), FIG 3/4)
+  cut by asserted line-marker cuts; its outputs cleared; its outflow cache still read from box_resolution/kappa_selection.
+  agn Part 35's dose `f_x_post` came from Part 28 (Part 22's engine, both deleted): Part 2a now carries f_x_post
+  (kap Part 3's definition). Optional blocks fed by kap Parts 9/10/13 (BR9, Z10, D13: Q3) skip themselves.
+  Check: the sample / classes / chain counts = kap's last cluster outputs (5151 rows; 608/60/34 rotating), shifts only
+  from the products (cis100 SFT 4264 vs 4266: D1; cis25 162 vs 160 chains: star-ID links). Whole notebook runs locally
+  in 85 s on product copies (Part 2 / Part 4 outflow / Part 5 CGM skip: cluster-only products). the_split and
+  [common] / [the_split] unchanged by the rebuild. 241 tests.
+- NEXT: paper_figures (sba 10-12b, re-run the peel via _ba.run_peel and assert it equals peel_labels), rejected
+  (pxr 5e); rdq P2 / SII.2 / SIV.5 "mine": covered by G3 + Part 1c, to confirm.
 
 ## Step 6: the divisions project
 
