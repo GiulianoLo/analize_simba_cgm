@@ -65,7 +65,21 @@ disk) -> read the plan and its cost -> **cluster** Part 4 (m100 extraction, then
 (stage + verify; prints the `sbatch` lines, calibrate one galaxy first) -> after the RT, Parts 0-2 + Part 6 (the
 source map). The three old notebooks stay at the root until the cluster cutover.
 
+## The reduced particle files (`m25_reduced.ipynb`, `boxcomp_plan.ipynb`, 2026-12-01)
+
+Built by `tools/restructure/build_pipeline_reduced.py`; knobs in `[m25_reduced]` / `[boxcomp_plan]`.
+
+| notebook | was | reads | writes |
+|---|---|---|---|
+| `m25_reduced` | ks_tracks_quenched_m25 Parts 1-3c | `anchor_histories`, `critical_points`, `powderday_selection`, the reduced files | `ks_track_epochs`, the `kstracks{,_postsft}` plans + `ks_postsft_map.csv`, `ks_track_measurements`, `ks_stage_kinematics`, `ks_stage_budget` |
+| `boxcomp_plan` | box_resolution_comparison Part 2 | `boxcomp_sample.fits` (that notebook's Part 1) | `boxcomp_extract_sample.fits`, the `boxcomp` plans (cis25, cis100) |
+
+`m25_reduced` Part 1 now walks the star-ID chains (`histories.stage_epochs`); `WRITE_EPOCHS = false` compares the
+new table with the cached one and keeps Parts 2-3 on the cached table (the one the files on disk were planned for).
+`agn_ign` / `jet_on` are G3's `t_ign` / `t_jet`. Run order: Part 1 -> Part 2 (`BUILD_PLAN = true`) -> **cluster**
+`sbatch --array=0-15%4 submit_reduced_particles.sh <plan>` (printed) -> Parts 3, 3b, 3c (incremental: they measure only
+new files). ks_tracks Parts 4-5 stay in that notebook until Q2 moves.
+
 ## Still to move here
 
-- The reduced-particle plans (`ks_tracks_quenched_m25` Parts 1-3, `box_resolution_comparison` Part 2).
 - The job scripts (`*_job.py`, `submit_*.sh`) into `pipeline/jobs/`.

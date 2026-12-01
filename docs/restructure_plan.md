@@ -460,8 +460,16 @@ q4_dgr_split, q5_observable, q6_radial_av, visuals}`.
   `params.load(..., common=False)`; params.toml gets a marked block (`nbsplit.upsert_block`, kept by write_params).
   `WRITE_SELECTION = false` (both m100 campaigns): compare with the tables on disk, write nothing. Deviations in the
   notebook's first cell (reuse by sed_is_complete, STATUS column, extraction rule, ceers selection-file names).
-- Next in pipeline/: the reduced-particle plans (ks_tracks 1-3, box_resolution 2), jobs/ (the `*_job.py` +
-  `submit_*.sh`, cluster paths change).
+- Committed + pushed 2026-12-01 as e49cae6 (m25 chain + rt_campaign).
+- Reduced-particle products DONE 2026-12-01 (uncommitted, not run): `projects/pipeline/m25_reduced.ipynb` (ks_tracks
+  Parts 1, 1 QC, 2, 2b, cluster steps, 3, 3 QC, 3b, 3c) + `boxcomp_plan.ipynb` (box_resolution Part 2), built by
+  `tools/restructure/build_pipeline_reduced.py` (cluster copies = local). New `histories.ks_epochs` (stage_epochs =
+  Part 1 on the anchor_histories chains, gx = cat_idx; postsft_rows = Part 2b) and `particles.cutouts.
+  write_reduced_plan / read_reduced_plan`. Part 1 changes: star-ID chains instead of caesar progen; agn_ign / jet_on =
+  G3 t_ign / t_jet (V10 precedent; Part 2d's windows were the rejected classifier's); catalogue radii physical; no AGN
+  relabel on load. `WRITE_EPOCHS = false`: compare with the cached epochs, Parts 2-3 stay on the cached table.
+  The box plan reproduces Part 2's subsample (same SEED and loop order). Tests: tests/test_ks_epochs.py (233 pass).
+- Next in pipeline/: jobs/ (the `*_job.py` + `submit_*.sh`, cluster paths change).
 
 ## Step 6: the divisions project
 

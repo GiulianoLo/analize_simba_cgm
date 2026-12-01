@@ -240,3 +240,53 @@ PARTICLE_PREFIX = "None"
 # Stage-0 region radius (m25_particles Part 4)
 R_CUTOUT_KPC = 100.0
 # <<< block rt_campaign
+
+# >>> block m25_reduced
+[m25_reduced]
+# SIMBA high-res 25 Mpc/h box (m25n512); must exist in config/simulations.json
+SIM_NAME = "cis25"
+# the m25 anchor ladder
+TARGET_REDSHIFTS = [0.3, 0.5, 0.7, 0.85, 1.0, 1.15, 1.3, 1.5, 1.8, 2.0]
+# replace ks_track_epochs.fits with the star-ID table (False: compare only, Parts 2-3 on the cached one)
+WRITE_EPOCHS = false
+# SF partners at their anchor as a reference cloud
+INCLUDE_SF_CONTROL = true
+# CAESAR glist / slist particles only
+MEMBER_ONLY = true
+# particle floors (aperture gas / R50_H2 / R50_star)
+NGAS_MIN = 10
+NH2_MIN = 5
+NSTAR_MIN = 10
+SFR_WINDOWS_MYR = [25.0, 100.0]
+# Part 2: write the SLURM extraction plan
+BUILD_PLAN = false
+# Part 3 cache
+OVERWRITE_MEASUREMENTS = false
+BUILD_PLAN_POSTSFT = false
+# the track starts this long before SFT: the last star-forming snapshots are the baseline
+PLAN2B_PRE_GYR = 0.5
+OVERWRITE_KINEMATICS = false
+# m25 8j0 convention: every particle in the zone (the anchor rows then reproduce annulus_kinematics.fits)
+KIN_MEMBER_ONLY = false
+NKIN_MIN = 10
+# weighted particles for a kappa (8j0 NKIN_MIN); stars with a formation epoch for an age (7e NSTAR_AP_MIN)
+NSTAR_AGE_MIN = 20
+OVERWRITE_BUDGET = false
+BUDGET_THOT = 100000.0
+BUDGET_VSYS_KPC = 10.0
+BUDGET_HUBBLE = true
+# a cached table without these (built before the escape criterion, 2026-09-04) is rebuilt
+BUDGET_NEED = ["m_dust_esc", "m_dust_in"]
+# <<< block m25_reduced
+
+# >>> block boxcomp_plan
+[boxcomp_plan]
+SIMS = ["cis25", "cis100"]
+# same snap <-> z mapping in both boxes
+ANCHORS = [134, 105]
+CLASSES = ["Q", "SF"]
+MASS_BINS = [[10.0, 10.4], [10.4, 10.8], [10.8, 11.6]]
+# extraction subsample per (box, anchor, class, mass bin); number densities use the FULL selection
+CAP_PER_CELL = 60
+SEED = 42
+# <<< block boxcomp_plan

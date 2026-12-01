@@ -142,6 +142,9 @@ simbanator/
 │   │                     #   critical_points (one anchor block -> one row per branch, Gyr, + broken-chain flag
 │   │                     #   and the de-duplication fingerprint), dedup_branches (latest anchor per galaxy,
 │   │                     #   apply after selecting), events_table (a whole anchor-histories file)
+│   ├── ks_epochs.py      # stage_epochs: the KS critical epochs (STAGES_KS, build_stage_records) of the m25 RT sample
+│   │                     #   on the anchor_histories chains (gx = cat_idx; agn_ign / jet_on = G3 t_ign / t_jet),
+│   │                     #   postsft_rows: every branch snapshot from t_SFT - pre to the anchor (ks_tracks Parts 1, 2b)
 │   ├── branches.py       # VIEW V1, the branch pass (starburst_vs_aging Part 1): branch_pass(box, sample) ->
 │   │                     #   (F one row per branch: critical_points events + every TRACKED quantity at each
 │   │                     #   EPOCH + burst diagnostics + dedup; R the raw series), derived_quantities
@@ -180,7 +183,8 @@ simbanator/
 │                         #   re-exports the K-S code that moved into ks / kinematics / grains / profiles here
 │   ├── cutouts.py        # extract_particles – per-galaxy/halo/aperture HDF5 subsets
 │   │                     #   cutout_path, read_cutout, read_star_formation, reduced_path, load_reduced,
-│   │                     #   reduced_has, parse_reduced_name, header_units, code_to_kpc/msun, write_extraction_plan
+│   │                     #   reduced_has, parse_reduced_name, header_units, code_to_kpc/msun, write_extraction_plan,
+│   │                     #   write_reduced_plan / read_reduced_plan (the build_reduced_particles_job plan files)
 │   ├── profiles.py       # radial_profile – surface-density / mean radial profiles
 │   │                     #   reduced-file Σ(R) of gas components / phases / stars, Σ and mass in apertures,
 │   │                     #   temperature profile, member_radii, half_mass_radius, enclosed_radii,
@@ -502,6 +506,8 @@ Repository-root cluster jobs and notebooks (the reduced-particle → Σ-profile 
 │                                   #   _m25.py (shared setup), params.toml (every knob), README.md (run order)
 │                                   #   + rt_campaign.ipynb (CAMPAIGN = almac11 / m25_arms / ceers_agn on rt.campaign,
 │                                   #   built by tools/restructure/build_pipeline_rt.py)
+│                                   #   + m25_reduced.ipynb (ks_tracks Parts 1-3c: epochs on the star-ID chains, the
+│                                   #   reduced-file plans, Sigma_H2 / kinematics / budget) + boxcomp_plan.ipynb
 ├── powderday_flux_quenched_m25.ipynb # Powderday flux catalogs for quenched (0.2/τ, logM*>10,
 │                                   #   ngas>20) cis25 galaxies at z≈0.3/0.6/0.7/1/2, split by
 │                                   #   weak/strong AGN coupling (AGN_CLASSIFIER: pre_threshold =

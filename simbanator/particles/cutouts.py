@@ -515,3 +515,36 @@ def write_extraction_plan(path, snaps, gxs, sim_name, extra=None, attrs=None):
         for k, v in (extra or {}).items():
             out.create_dataset(k, data=np.asarray(v))
     return path
+
+
+def write_reduced_plan(path, sim_name, pairs, note, provenance=None, **attrs):
+    """A plan for ``build_reduced_particles_job.py``: ``sim_name`` attr + ``entry_snap`` / ``entry_gx`` (in the
+    order given) + optional ``map`` group of provenance columns the job ignores (``{name: array}``; strings
+    stored as variable-length). Extra ``attrs`` go on the file. Written to ``<path>.part`` and moved into place,
+    so a crash never leaves half a plan. (ks_tracks Parts 2 / 2b, box_resolution Part 2.)"""
+    pairs = [(int(s), int(g)) for s, g in pairs]
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    tmp = str(path) + ".part"
+    with h5py.File(tmp, "w") as f:
+        f.attrs["sim_name"] = sim_name
+        f.attrs["note"] = note
+        for k, v in attrs.items():
+            f.attrs[k] = v
+        f.create_dataset("entry_gx", data=np.array([g for _, g in pairs], np.int64))
+        f.create_dataset("entry_snap", data=np.array([s for s, _ in pairs], np.int32))
+        if provenance:
+            m = f.create_group("map")
+            for c, v in provenance.items():
+                v = np.asarray(v)
+                if v.dtype.kind in "USO":
+                    m.create_dataset(c, data=np.asarray(v, dtype=object), dtype=h5py.string_dtype())
+                else:
+                    m.create_dataset(c, data=v.astype(np.int64) if v.dtype.kind in "iub" else v)
+    os.replace(tmp, path)
+    return path
+
+
+def read_reduced_plan(path):
+    """The (snap, gx) entries of a plan, in file order."""
+    with h5py.File(path, "r") as f:
+        return list(zip(f["entry_snap"][:].astype(int).tolist(), f["entry_gx"][:].astype(int).tolist()))
