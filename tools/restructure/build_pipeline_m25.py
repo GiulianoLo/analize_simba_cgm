@@ -57,6 +57,34 @@ if KAPPA_SRC == "fallback":
     # Part 3b: says where its inputs come from now
     ("pdf", 26, "# Self-contained after Parts 0/0b: reads SELECTION_FITS + the anchor histories in SFHDIR.",
      "# Self-contained after the setup cell: reads SELECTION_FITS (Part 2 above) + the caesar radii."),
+    # Part 3b (user 2026-12-01): caesar's R50 is a 3-D half-MASS radius of a particle galaxy, not an observer's projected
+    # half-light R_e: no van der Wel+14 overlay (no mass-size comparison); R50 stays only for the two technical flags
+    ("pdf", 25, "# Part 3b — mass–size QC: flag sources too large (or too small) for the apertures",
+     "# Part 3b — aperture QC: flag sources too large (or too small) for the apertures"),
+    ("pdf", 25, """Fixed **physical** apertures implicitly assume every source has a similar size — the mass–size
+relation is the check on that. Anchor-epoch CAESAR radii come from the histories (row 0;
+`radii.*` are **comoving kpc** — verified `unit: 'kpccm'` in the m25n512 catalogs — converted
+with $1/(1+z)$). CAESAR $R_{50}$ is the 3D half-**mass** radius; the van der Wel+2014 quiescent
+relations (projected half-light $R_e$) are drawn for context only.""",
+     """Fixed **physical** apertures implicitly assume every source has a similar size; this checks the aperture ladder
+and the cutout against each galaxy's extent. The radii are read from the caesar Groups files at the anchor
+(`radii.*` are **comoving kpc**, `unit: 'kpccm'` in the m25n512 catalogs, converted with $1/(1+z)$).
+CAESAR $R_{50}$ is the **3-D half-mass radius of the member particles**: a technical extent, NOT an observer's
+projected half-light $R_e$. It is used for the two flags below and nothing else; no observed mass-size relation is
+drawn (2026-12-01: the definitions differ, so a comparison would mislead)."""),
+    ("pdf", 26, """# van der Wel+2014 Table 5, early types: R_e = A*(M*/5e10)^alpha [kpc] (context only)
+_VDW = {0.25: (10**0.60, 0.75), 0.75: (10**0.42, 0.71), 1.25: (10**0.22, 0.76),
+        1.75: (10**0.09, 0.76), 2.25: (10**-0.05, 0.79)}
+""", ""),
+    ("pdf", 26, "_mm = np.logspace(10, _xmax, 40)\n", ""),
+    ("pdf", 26, """    _A, _al = _VDW[min(_VDW, key=lambda z: abs(z - _zt))]
+    _ax.plot(np.log10(_mm), _A * (_mm / 5e10) ** _al, "--", color=_c, lw=1.1, alpha=0.7)
+""", ""),
+    ("pdf", 26, '_ax.set_ylabel(r"stellar $R_{50}$ [proper kpc]")',
+     '_ax.set_ylabel(r"stellar $R_{50}$, 3-D half-mass (caesar) [proper kpc]")'),
+    ("pdf", 26, '_ax.set_title("mass\\u2013size QC")\n', ""),
+    ("pdf", 26, '_ax.plot([], [], "--", color="0.5", lw=1.1, label="vdW+14 quiescent $R_e$")\n', ""),
+    ("pdf", 26, '"mass_size_aperture_qc.png"', '"r50_aperture_qc.png"'),
     # no AGN class anywhere (2026-12-01): the selection stamp, the catalogue metadata and its description
     ("pdf", 26, 'products.stamp(SELECTION_FITS, "powderday_selection", agn_classifier=AGN_CLASSIFIER)',
      'products.stamp(SELECTION_FITS, "powderday_selection")'),

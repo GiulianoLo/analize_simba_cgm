@@ -1,0 +1,70 @@
+# Knobs of the Q1 notebook (G8): environment.ipynb reads [environment] (simbanator.io.params.load).
+# Values carried over from residual_dust_quenching / starburst_vs_aging on 2026-12-01; tune them here,
+# never in the cells. TOML has no null: "None" = None.
+
+
+[environment]
+BOXES = ["cis100", "cis50", "cis25", "cis50nox"]
+# THE SAMPLE (view V1, the m25 quenched rule on the catalogue cache; Q4's values)
+MASS_FLOOR = 10.0
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 50
+NSTAR_MIN = 500
+DUST_TO_H2_MIN = 1e-15
+# log M* strictly above this
+MASS_MIN = 10.25
+# anchors at or below this redshift (None = every anchor)
+Z_MAX = "None"
+# no age cut: Q1 asks where every quenched galaxy lives (Q4 cuts at 1.5 Gyr)
+AGE_MIN = "None"
+DUSTY_CUT = -4.0
+FLOOR = -6.5
+SSFR_FLOOR = 1e-19
+HE = 1.36
+JET_LOGMBH = 7.5
+JET_FEDD = 0.2
+XRAY_FGAS_MAX = 0.2
+W_FULL = 0.999
+# drop the chains critical_points flags broken
+DROP_BROKEN = true
+# Gyr, an event is read at the nearest snapshot within this
+TOL = 0.4
+# THE DIVISION: fast quencher = log10(tau_q / t_QT) below this
+FAST_CUT = -1.25
+# 7b3294", "slow": "#a6761d"}
+QMODE_COLORS = { fast = "#7b3294", slow = "#a6761d" }
+# the halo-mass bins of the anchor, log10 M_halo [Msun] (residual_dust §7 HMASS_BIN_EDGES)
+HM_EDGES = [11.5, 12.0, 13.0, 14.5, 99.0]
+HM_LABELS = ["11.5-12", "12-13", "13-14.5", ">=14.5"]
+# the critical points of Parts 1 / 3
+EPOCHS = ["ign", "jet", "sft", "qt", "anc"]
+# Part 1: the environment quantities at the critical points (histories.environment.ENV_QUANTITIES); the ones in
+# P1_FRACTIONS are 0/1 indicators drawn as fractions with their Beta band
+P1_QS = ["cen", "nsat", "lmsat_gas", "lmsat_dust", "lmcgm", "lfcgm", "ltcgm", "lod", "lsign", "dcen"]
+P1_FRACTIONS = ["cen"]
+# a point needs this many galaxies
+NMIN = 5
+NBOOT = 300
+SEED = 22
+# Part 2: infall = the first persistent satellite phase in a halo above this (residual_dust §7L CLUSTER_LOGMH)
+INFALL_LOGMH = 13.0
+# snapshots the satellite phase must last (§7L SAT_PERSIST)
+INFALL_PERSIST = 2
+# Gyr: |t_SFT - t_infall| below this = "quenching starts on entry" (§7L SYNC_TOL_GYR)
+SYNC_TOL = 0.5
+# Part 3: the event the masses are read at (§8a / §8b ANCHOR), the twin tolerance (§8b TOL_STD)
+P3_EVENT = "qt"
+TWIN_TOL = 0.6
+# Part 4: the clock window [Gyr], its step, the quantities stacked (branch + environment series)
+P4_LO = -2.0
+P4_HI = 2.0
+P4_STEP = 0.25
+P4_QS = ["lssfr", "lmdot", "lmhalo", "cen", "nsat"]
+# Part 5: the runs with star-ID links (cis50 / cis50nox chains are caesar progen: no links); the mass ratios
+# (histories.mergers defaults) and the window before the SFT [Gyr]
+MERGER_BOXES = ["cis25"]
+MU_MINOR = 0.1
+MU_MAJOR = 0.25
+MERGER_PRE = 2.0
+PAPER_DPI = 300
+PAPER_RC = { "font.size" = 15, "axes.labelsize" = 17, "xtick.labelsize" = 14, "ytick.labelsize" = 14, "legend.fontsize" = 12, "pdf.fonttype" = 42 }

@@ -9,7 +9,8 @@ origin.ipynb switches to it with::
     from _agn import *
 
 which REPLACES the kinematic parts' QM / CAT / CLS / POPS / DUSTY_CUT / ... in the notebook (the cells after it are
-agn_states' own). What is the same: the sample (Part 0), the integrals and the three routes of Part 2a, line by line.
+agn_states' own). What is the same: the sample (Part 0) and the integrals of Part 2a, line by line (its three routes are not carried:
+a rejected division, 2026-12-01).
 
 What changed (the shared products, as in _ba.py / _kap.py):
 - the main branches are ``anchor_histories`` (G4), not ``ism_prediction_histories``;
@@ -79,7 +80,7 @@ def med_band(A, stat="median", seed=11):
 
 def count_bg(ax, counts_by_pop, styles=None, headroom=2.8):
     """The source count per epoch drawn as a histogram BEHIND the tracks (one twin axis, every series on the same scale)."""
-    st = styles if styles is not None else globals().get("GRPS", POPS)
+    st = styles if styles is not None else POPS
     return count_histogram_behind(ax, TG, counts_by_pop, {p: st[p]["color"] for p in counts_by_pop}, headroom=headroom)
 
 
@@ -178,40 +179,13 @@ print("the sample on the anchor_histories chains: "
       + ", ".join(f"{b} {CHAIN_COV[b][0]}/{CHAIN_COV[b][1]} ({100 * CHAIN_COV[b][0] / max(1, CHAIN_COV[b][1]):.0f} %)"
                   for b in BOXES_OK))
 
-# ── Part 2a: the AGN history integrated in time, and THE THREE ROUTES ──
-CATS = [("never armed",            "#7b3294", "the channel never fired"),
-        ("under-dosed",            "#b07aa1", f"it fired for less than {PF_EX:g} Gyr"),
-        ("dosed, then quiet",      "#4daf4a", f"dosed, then off for >= {PF_TQ:g} Gyr"),
-        ("dosed and still firing", "#d7191c", "dosed, firing now, dusty anyway")]
-CCOL = {c: k for c, k, _ in CATS}
-ROUTES = [("dusty, dosed & firing",   "#d7191c", 2.7, "-",  "dusty — dosed and STILL FIRING (the unexplained residual)"),
-          ("dusty, timing-explained", "#f0a860", 2.4, "-",  "dusty — never armed, under-dosed or gone quiet (the timing explains it)"),
-          ("dust-poor",               "#2c7bb6", 2.2, "-",  rf"dust-poor  ($\log M_{{\rm dust}}/M_\star < {DUSTY_CUT:g}$)")]
-GRPS = {g: dict(color=c, lw=lw, ls=ls, label=lab) for g, c, lw, ls, lab in ROUTES}
-G3   = list(GRPS)
-GSHORT = {G3[0]: "firing", G3[1]: "timing", G3[2]: "dust-poor"}      # the short tags the printed tables use
-GPAIRS = [(G3[0], G3[2]), (G3[1], G3[2]), (G3[0], G3[1])]
-
-
-def route_cat(d):
-    """The four-way AGN-timing category of a DOSE frame: never armed / under-dosed / dosed-then-quiet / dosed and still firing."""
-    never = np.asarray(d["n_x"], int) == 0
-    ex, tq = np.asarray(d["e_x"], float), np.asarray(d["t_quiet"], float)
-    return np.where(never, CATS[0][0], np.where(ex < PF_EX, CATS[1][0], np.where(tq >= PF_TQ, CATS[2][0], CATS[3][0])))
-
-
-def route_grp(d):
-    """The three routes: of the DUSTY galaxies, which ones the AGN timing accounts for and which ones it does not."""
-    dusty = np.asarray(d["lfd"], float) >= DUSTY_CUT
-    return np.where(dusty & (np.asarray(d["cat"]) == CATS[3][0]), G3[0], np.where(dusty, G3[1], G3[2]))
-
-
+# ── Part 2a: the AGN history integrated in time (its three routes, a rejected division, are not carried: 2026-12-01) ──
 p7log = lambda v: np.log10(np.where(np.asarray(v, float) > 0, np.asarray(v, float), np.nan))
 
 
 def dose_frame():
     """Part 2a's pass -> ``(DOSE_ALL, DOSE)``: one record per galaxy-anchor of the sample (the accretion and coupling
-    integrals, the clocks, the anchor metallicity, ``f_x_post``) with its route; DOSE = the P7_ZMAX subset. Also writes
+    integrals, the clocks, the anchor metallicity, ``f_x_post``); DOSE = the P7_ZMAX subset. Also writes
     agn_states_dose_vs_dust_galaxies.csv."""
     P7S = QM[QM["box"].isin(BOXES_OK) & np.isfinite(QM["lfd"])].copy()
     p7rows, p7_nochain = [], {b: 0 for b in BOXES_OK}
@@ -290,14 +264,12 @@ def dose_frame():
 
     DOSE_ALL = pd.DataFrame(p7rows)
     if not len(DOSE_ALL):
-        print("Part 2a: none of the selected anchors has a main-branch chain — nothing to integrate, and no routes.")
+        print("Part 2a: none of the selected anchors has a main-branch chain — nothing to integrate.")
         return DOSE_ALL, DOSE_ALL
     for src, dst in (("m_acc", "lm_acc"), ("m_acc_x", "lm_acc_x"), ("m_acc_jet", "lm_acc_jet"), ("k_energy", "lk_energy")):
         DOSE_ALL[dst] = p7log(DOSE_ALL[src])
     DOSE_ALL["dusty"] = DOSE_ALL["lfd"].to_numpy(float) >= DUSTY_CUT
     DOSE_ALL["never"] = DOSE_ALL["n_x"].to_numpy(int) == 0
-    DOSE_ALL["cat"]   = route_cat(DOSE_ALL)
-    DOSE_ALL["grp"]   = route_grp(DOSE_ALL)
     DOSE = (DOSE_ALL if P7_ZMAX is None else DOSE_ALL[DOSE_ALL["z"] <= P7_ZMAX + 1e-9]).reset_index(drop=True)
     _w = ("the whole tracked branch" if P7_WINDOW is None else
           ("since t_SFT" if isinstance(P7_WINDOW, str) else f"the last {float(P7_WINDOW):g} Gyr before the anchor"))
@@ -305,10 +277,6 @@ def dose_frame():
           f"{len(DOSE_ALL)} galaxy-anchors (" + ", ".join(f"{b} {int((DOSE_ALL['box'] == b).sum())}" for b in BOXES_OK)
           + (" ; without a chain: " + ", ".join(f"{b} {n}" for b, n in p7_nochain.items() if n) if any(p7_nochain.values()) else "")
           + f"); DOSE = {len(DOSE)} rows")
-    print(f"  the three routes (dust split at {DUSTY_CUT:g}; 'fully dosed' = E_x >= {PF_EX:g} Gyr, 'still firing' = t_quiet < {PF_TQ:g} Gyr):")
-    for b in BOXES_OK:
-        G_ = DOSE_ALL[DOSE_ALL["box"] == b]
-        print(f"  {BOX_LABEL[b]}: {len(G_)} anchors — " + ", ".join(f"{g} {int((G_['grp'] == g).sum())}" for g in G3))
     DOSE_ALL.to_csv(os.path.join(OUT, "agn_states_dose_vs_dust_galaxies.csv"), index=False)
     return DOSE_ALL, DOSE
 

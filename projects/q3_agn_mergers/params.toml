@@ -1,0 +1,104 @@
+# Knobs of the Q3 notebooks (G8): each notebook reads its own section (simbanator.io.params.load). Values carried
+# over from the source notebooks on 2026-12-01; tune them here, never in the cells. TOML has no null: "None" = None.
+
+
+[nox]
+NOX_BOX = "cis50nox"
+FID_BOX = "cis50"
+REF_BOX = "cis100"
+# the AGN-on runs searched for nox analogues (cis25: mind its 8x lower gas-mass floor)
+ANALOG_BOXES = ["cis50", "cis100", "cis25"]
+# D55E00", "label": "m100n1024 (fiducial)"}, "cis50": {"color": "#009E73", "label": "m50n512 s50 (fiducial)"}, "cis25": {"color": "#0072B2", "label": "m25n512 (fiducial)"}, "cis50nox": {"color": "#CC79A7", "label": "m50n512 s50nox (no X-ray)"}}
+BOX_STYLE = { cis100 = { color = "#D55E00", label = "m100n1024 (fiducial)" }, cis50 = { color = "#009E73", label = "m50n512 s50 (fiducial)" }, cis25 = { color = "#0072B2", label = "m25n512 (fiducial)" }, cis50nox = { color = "#CC79A7", label = "m50n512 s50nox (no X-ray)" } }
+# paper_ism_prediction_boxes Part 0's m25 rule on the catalogue
+MASS_FLOOR = 10.0
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 21
+NSTAR_MIN = 20
+DUST_TO_H2_MIN = 0.0001
+MASS_MIN = 10.25
+HE = 1.36
+SSFR_FLOOR = 1e-13
+JET_LOGMBH = 7.5
+JET_FEDD = 0.2
+W_FULL = 0.999
+XRAY_FGAS_MAX = 0.2
+# zero dust sits at this log (never dropped)
+P9_FLOOR = -6.5
+# Gyr: w_pre = the mean jet weight over [t_SFT - PRE_WINDOW, t_SFT]
+PRE_WINDOW = 1.0
+DROP_BROKEN = true
+PAPER_DPI = 300
+MIN_AN = 5
+# a "rotating disc": kappa_rot at or above this
+DISC_KAPPA = 0.5
+# (c) a pair must agree in log M* within this [dex], at the same anchor
+MATCH_DM = 0.2
+# the selection: age + log M_dust/M* ONLY (the observable pair the search is built on; the rest of the
+# phenotype is then a PREDICTION tested in Part 2b). The joint structural set of the first version:
+# ["age", "kappa_gas", "kappa_star", "lfd", "lfgas"] (no size: 2026-12-01)
+FEATURES = ["age", "lfd"]
+ANALOG_Q = 0.9
+# a feature finite for less than this fraction of the nox sample or of a searched box is dropped (listed)
+FEAT_MIN_COV = 0.7
+MIN_2B = 5
+REJUV_C = 0.2
+# sSFR > 0.2/t_H = star-forming (Rodriguez-Montero+19); pre-SFT peak prominence [dex]
+PEAK_PROM = 0.3
+# Speagle+14 eq. 28 zero-point shift onto the SIMBA SF cloud (test_sfh_caesar convention)
+MS_OFF6D = -0.24
+SFR_FLOOR6D = 0.0001
+# log floors [Msun/yr, Msun] for the burst counting and the radial panels
+DUST_FLOOR6D = 1000.0
+
+[feedback]
+BOXES = ["cis100", "cis50", "cis25", "cis50nox"]
+BOX_LABEL = { cis100 = "m100n1024", cis50 = "m50n512", cis25 = "m25n512", cis50nox = "m50n512 s50nox (X-ray off)", cis50noagn = "m50n512 s50noagn (AGN off)" }
+# THE SAMPLE (view V1; Q2's values, no age cut)
+MASS_FLOOR = 10.0
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 50
+NSTAR_MIN = 500
+DUST_TO_H2_MIN = 1e-15
+MASS_MIN = 10.25
+Z_MAX = "None"
+AGE_MIN = "None"
+DUSTY_CUT = -4.0
+FLOOR = -6.5
+SSFR_FLOOR = 1e-19
+HE = 1.36
+JET_LOGMBH = 7.5
+JET_FEDD = 0.2
+XRAY_FGAS_MAX = 0.2
+W_FULL = 0.999
+DROP_BROKEN = true
+TOL = 0.4
+# THE DIVISIONS (D4)
+DIVISIONS = ["qmode", "peel"]
+FAST_CUT = -1.25
+# 7b3294", "slow": "#a6761d"}
+QMODE_COLORS = { fast = "#7b3294", slow = "#a6761d" }
+PEEL_GROUPS = ["dusty QGs", "dust-poor QGs"]
+# d7191c", "dust-poor QGs": "#2c7bb6"}
+PEEL_COLORS = { "dusty QGs" = "#d7191c", "dust-poor QGs" = "#2c7bb6" }
+PAPER_DPI = 300
+# Part 1 (V10): the boxes drawn
+V10_BOXES = ["cis100", "cis50", "cis25", "cis50nox"]
+# Part 2: the 50 Mpc variants (cis50nojet is configured: add it here), the ISM-grid panels (no Sigma_e), the track bins
+VARIANTS = ["cis50", "cis50nox", "cis50noagn"]
+# 009E73", "cis50nox": "#CC79A7", "cis50noagn": "#E69F00", "cis50nojet": "#56B4E9"}
+VARIANT_COLORS = { cis50 = "#009E73", cis50nox = "#CC79A7", cis50noagn = "#E69F00", cis50nojet = "#56B4E9" }
+P2_GRID = [[["age", "fdust"], ["ssfr", "fdust"]], [["age", "fh2"], ["ssfr", "fh2"]]]
+P2_NBIN = 8
+P2_NMIN = 3
+P2_MIN_GAL = 6
+# Part 3: the runs with star-ID links, the mass ratios, the window the mergers are counted in, the stack clock [Gyr]
+MERGER_BOXES = ["cis25"]
+MU_MINOR = 0.1
+MU_MAJOR = 0.25
+MERGER_AFTER = "qt"
+MERGER_QS = ["lfd", "lfh2", "ldg"]
+P3_LO = -1.0
+P3_HI = 2.0
+P3_STEP = 0.25
+NMIN = 5

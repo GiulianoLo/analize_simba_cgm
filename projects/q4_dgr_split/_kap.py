@@ -400,3 +400,12 @@ def branch_state(boxes=None):
 
 # the cells use underscore names too (_kinread3): a star import skips them unless they are listed
 __all__ = [n for n in dir() if not n.startswith("__")]
+
+
+def _catcfg3(box):
+    """(catalogue directory, file format) of ``box`` from config/simulations.json (simbanator.io.simba.Simulation): the
+    source's Part 3 helper of the same name, which also walked candidate directories, went with the catalogue walk;
+    origin Part 5 (kappa Part 13) uses it for the halo potential. Fix a wrong path in config/simulations.json."""
+    from simbanator.io.simba import Simulation
+    s = Simulation(box)
+    return s.catalog_dir, s.file_format

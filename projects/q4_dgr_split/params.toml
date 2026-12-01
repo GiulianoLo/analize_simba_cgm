@@ -200,6 +200,8 @@ TG_STEP = 0.25
 # t_SFT / t_QT come from the G3 critical_points product (D1): drop the chains it flags broken
 # (= starburst_vs_aging's P1_DROP_BROKEN)
 DROP_BROKEN = true
+# "the AGN ignites" = the BHAR first reaches this fraction of its own pre-SFT peak
+P12_AGNFRAC = 0.5
 # None = the boxes of Part 3, with the channel-off box last
 P4_BOXES = "None"
 # "the same event" tolerance [Gyr] — the snapshot spacing of the coarse boxes
@@ -231,6 +233,15 @@ P4B_ARROW = true
 # log Sigma_* is not an independent quantity — this is where that is read off.
 P4B_CTRL = ["lms", "lr_star", "lr_gas"]
 P4B_SHORT = { kappa_gas = "kappa_rot(gas)", lsig_h2 = "log Sigma_H2", lsig_gas = "log Sigma_gas", lsig_star = "log Sigma_*", comp = "-log R50(gas)/R50(*)", lms = "log M*  <- the rule's axis", lr_star = "log R50(*)", lr_gas = "log R50(gas)" }
+# this part and Parts 10-11 are the 25 Mpc box only
+P9_BOX = "cis25"
+P9_DEDUP = true
+P9_CLASS = "latest"
+P9_NMIN = 3
+# the epochs the table under the figure reports [Gyr from SFT]
+P9_MARKS = [-1.0, 0.0, 1.0, 2.0]
+# the individual galaxy tracks behind the medians
+P9_SPAG = true
 # the critical points, in time order (add "agn_ign" / "jet_on" to see them)
 P11_STAGES = ["sf_peak", "sft", "qt", "end"]
 # the epoch panels (a) and (c) ask the question at
@@ -245,6 +256,56 @@ P11_NBOOT = 500
 P11_MTERC = 3
 # add the particle-census cross-check where Part 10 has run
 P11_PART = true
+# the Benjamini-Hochberg level the class-contrast grid is controlled at
+P12D_FDR = 0.05
+P12D_NBOOT = 2000
+# galaxies a drawn point needs
+P12D_NMIN = 3
+# the log floor of f_Edd: a branch step with no accretion is a real zero, not a missing value
+P12D_FEMIN = 1e-06
+# "x1" = t - t_x1, the X-ray onset (THE clock of this part) | "sft" = the truncation, for comparison
+P13_CLOCK = "sft"
+# "pop" = the dust label at the anchor (the outcome) | "kcls" = Part 2's selection | "hole" = Part 12's
+P13_SPLIT = "kcls"
+# the window "before the onset" every claim is scored in [Gyr]
+P13_PRE = [-1.5, -0.25]
+# ... and the one "after" it
+P13_POST = [0.5, 2.5]
+P13_RMAX = 100.0
+# [K] cold / warm boundary: the phase the dust and the accretion live in
+P13_TCOLD = 100000.0
+# [K] warm / hot boundary
+P13_THOT = 1000000.0
+P13_RSH = 10.0
+# the shell the fluxes are measured through [kpc]
+P13_DRSH = 2.0
+# [kpc] "compact": the ISM gas and dust inside this radius
+P13_RIN = 0.8
+# [km/s] the outward tail, as in Part 10   # the ABSOLUTE threshold, kept beside the relative one
+P13_VFAST = 100.0
+# H7: measure every velocity against the LOCAL escape velocity of the halo the galaxy sits in
+P13_VESC = true
+# "r200" = escape to R200c, i.e. leave the halo (the default) | "inf" = escape to infinity
+P13_VESC_TO = "r200"
+# count the gas + stars the cutout resolves in the potential too (see the note above)
+P13_VESC_BAR = true
+# the NFW concentration c200c; None = Dutton & Maccio (2014), c(M200c, z)
+P13_CONC = "None"
+# the bound / unbound boundary in units of v_esc (1 = the escape velocity itself)
+P13_XB = 1.0
+# G in kpc (km/s)^2 / Msun
+G_KPC13 = 4.30091727e-06
+P13_HUBFLOW = true
+P13_OM = 0.3
+# [Gyr] a galaxy enters the CUMULATIVE ejection panel only if its branch is sampled from at least
+# this far before the onset — otherwise the integral of two galaxies starts at different times
+P13_CUMSTART = -1.0
+P13_NMIN = 3
+P13_NBOOT = 300
+P13_MTERC = 3
+# a cap on the files read (None = all) — set it to smoke-test the cell
+P13_MAXNODE = "None"
+KMS_KPC_PER_YR13 = 1.0227121650537077e-09
 # None = the boxes Part 3 built, the channel-off box last
 P14_BOXES = "None"
 P14_CAUSE = "t_jet_pre"
@@ -430,10 +491,6 @@ P7_WINDOW = "None"
 # as not accreting: the coupling integrals do not advance and the exposure is flagged as dead
 # time — no accretion is NOT extreme coupling
 P7_FEDD_ACT = 0.0001
-# 'fully dosed': the integrated X-ray exposure, in Gyr, above which the channel has had its chance
-PF_EX = 1.0
-# 'still firing': t_quiet below this, in Gyr — the galaxy is being dosed AT the anchor, not recovering from an old episode
-PF_TQ = 0.5
 # THE CLOCK: TG = np.arange(TG_LO, TG_HI + 1e-3, TG_STEP), t - t_event [Gyr] (the source's
 # np.arange(-3.0, 4.001, 0.25))
 TG_LO = -3.0
@@ -442,6 +499,14 @@ TG_STEP = 0.25
 # t_SFT / t_QT come from the G3 critical_points product (D1): drop the chains it flags broken
 # (= starburst_vs_aging's P1_DROP_BROKEN)
 DROP_BROKEN = true
+# the E_x bins of the dose-response row (quantile bins of the exposed)
+P8_NBIN = 8
+# galaxies a fraction point needs, per box
+P8_NMIN_BIN = { cis100 = 15, cis50 = 8, cis25 = 5 }
+P8_NMIN_DEF = 8
+# the saturation scan: the E_x floors the trend is re-measured above
+P8_SCAN = [0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0]
+P8_SPAN_FRAC = 0.5
 P16_DGR = "dg"
 P16_TSQ_CUT = -1.5
 P16_TAU = "qt"
@@ -461,6 +526,20 @@ P16_UNIQ = 0.02
 P16_PARENT = true
 # BIC(1) - BIC(2) above this = the mixture prefers two components (the usual "strong evidence" threshold)
 P16_DBIC = 6.0
+P21_BOX = "cis25"
+P21_CORE = "ap3kpc"
+P21_DISC_IN = "ap3kpc"
+# core aperture; the disc = OUT minus IN (an annulus)
+P21_DISC_OUT = "ap10kpc"
+# the temporal test, in time order
+P21_STAGES = ["qt", "post_quench", "gas_min", "anchor"]
+# the outcome: "dtm" (dust-to-metal) | "dh2" | "lfd"
+P21_DUST = "dtm"
+# A mediator may NOT be made of dust: Sigma_dust and D/H2 per zone are the outcome seen through a smaller aperture, so their
+# correlation with the dust is circular. They are still printed in block (2) — flagged — because they say WHERE the dust is;
+# only the H2 / kinematic structure is allowed to mediate.
+P21_CIRCULAR = ["lsig_dust_core", "lsig_dust_disc", "dh2_core", "dh2_disc"]
+P21_NMIN = 12
 P35_BOXES = ["cis100", "cis50", "cis25"]
 # Asplund+09 Z_sun: log Z is drawn in solar units, the depletion does not depend on it
 P35_ZSUN = 0.0134
@@ -480,7 +559,7 @@ P35_PLANE_LIM = "None"
 P1B_CMAP = "magma"
 # what FIG 2 carries the three
 # groups onto (the peeled quantity itself is always dropped from that list)
-P1D_Q = ["comp", "lsig_h2", "kappa_gas", "lssfr", "age", "lmdot"]
+P1D_Q = ["kappa_gas", "lfh2", "lfgas", "lssfr", "age", "lmdot"]
 # print what other (P1D_BRIGHT, P1D_NHIT) settings would give
 P1D_SCAN = true
 # True = write the peel_labels product (+ its .prov.json); False = compare with the file only
@@ -507,39 +586,8 @@ P1C_NB = 26
 P1C_MINN = 8
 # run Silverman on the whole axis as well (~1 min)
 P1C_TEST = false
-P2_SHOW = ["comp @ sft > qt+0.5", "comp @ sft", "comp_c", "lsig_h2 @ jet > sft : max", "ltauq"]
-P2_ADOPT = "peel"
-P2_CUT = "dip"
-# a cut per box (the boxes differ in resolution, so most axes are offset between them)
-P2_PERBOX = true
-# the distributions are over GALAXIES, not anchors
-P2_UNIQ = true
-# True = an epoch that falls off the end of a branch is read AT the end instead of NaN
-P2_CLAMP = false
-# the two names in their SHORT form, for the printed tables (None = P2_LABELS cut)
-P2_SHORT = "None"
-# ("high side", "low side") renames the two groups in every figure from here down.
-# The Part 0 names are "starburst" / "aging" and they belong to an H2-DENSITY axis —
-# say what the groups are when the division is on something else, in a few words:
-# P2_LABELS = ("the gas contracted", "the gas spread out")
-P2_LABELS = "None"
-# True = cut the axis RANKED INSIDE (epoch x mass) cells, not its raw value
-P2_ZCTRL = false
-# "dip" only: a KDE minimum that leaves less than this share on a side is refused and
-# the median is used instead (and said out loud).  None = take the dip wherever it is.
-P2_MINFRAC = 0.15
-# the KDE bandwidth (None = Scott)
-P2_BW = "None"
-P2_NGRID = 512
-# no KDE and no dip below this many galaxies
-P2_MINN = 20
-# ALSO run Silverman on each axis drawn
-P2_TEST = false
-P2_SILV_K = 1
-P2_SILV_N = 200
-P2_SILV_P = 0.1
 # any of P1_TRK; an untracked name now RAISES instead of vanishing
-P3_TRK = ["ldh2", "lms", "lssfr", "age", "lmdot", "lsig_h2", "comp", "kappa_gas", "lfgas", "lfd", "lfh2"]
+P3_TRK = ["ldh2", "lms", "lssfr", "age", "lmdot", "kappa_gas", "lfgas", "lfd", "lfh2"]
 # "sft" | "jet" | "x1" — which event the abscissa is zeroed on
 P3_CLOCK = "sft"
 # one row per galaxy (an object with four anchors would otherwise count four times)

@@ -1,0 +1,164 @@
+# Knobs of the Q2 notebooks (G8): each notebook reads its own section (simbanator.io.params.load). Values carried
+# over from the source notebooks on 2026-12-01; tune them here, never in the cells. TOML has no null: "None" = None.
+
+
+[scaling]
+BOXES = ["cis100", "cis50", "cis25", "cis50nox"]
+BOX_LABEL = { cis100 = "m100n1024", cis50 = "m50n512", cis25 = "m25n512", cis50nox = "m50n512 s50nox (X-ray off)" }
+# THE SAMPLE (view V1: the m25 quenched rule on the catalogue cache)
+MASS_FLOOR = 10.0
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 50
+NSTAR_MIN = 500
+DUST_TO_H2_MIN = 1e-15
+MASS_MIN = 10.25
+# anchors at or below this redshift (None = every anchor)
+Z_MAX = "None"
+# no age cut here (Q4 cuts at 1.5 Gyr): the scaling relations run over the whole quenched population
+AGE_MIN = "None"
+DUSTY_CUT = -4.0
+FLOOR = -6.5
+SSFR_FLOOR = 1e-19
+HE = 1.36
+JET_LOGMBH = 7.5
+JET_FEDD = 0.2
+XRAY_FGAS_MAX = 0.2
+W_FULL = 0.999
+ETA_RAD = 0.1
+DROP_BROKEN = true
+TOL = 0.4
+# THE DIVISIONS drawn (D4): "qmode" (fast / slow) and "peel" (the Q4 product)
+DIVISIONS = ["qmode", "peel"]
+FAST_CUT = -1.25
+# 7b3294", "slow": "#a6761d"}
+QMODE_COLORS = { fast = "#7b3294", slow = "#a6761d" }
+PEEL_GROUPS = ["dusty QGs", "dust-poor QGs"]
+# d7191c", "dust-poor QGs": "#2c7bb6"}
+PEEL_COLORS = { "dusty QGs" = "#d7191c", "dust-poor QGs" = "#2c7bb6" }
+# the clock of the tracks (Part 3) [Gyr]
+TG_LO = -3.0
+TG_HI = 4.0
+TG_STEP = 0.25
+PAPER_DPI = 300
+PAPER_RC = { "font.size" = 18, "axes.labelsize" = 21, "xtick.labelsize" = 18, "ytick.labelsize" = 18, "legend.fontsize" = 15, "pdf.fonttype" = 42 }
+# Part 1 (V7): the boxes drawn (one figure per box and division); the gas row ("fgas" = whole-galaxy gas, "fh2")
+V7_BOXES = ["cis100", "cis50", "cis25"]
+V7_GAS_ROW = "fgas"
+# the panels: rows x (abscissa, ordinate) of plotting.ism_grid.ISM_AXES. NO Sigma_e column (2026-12-01, user): the
+# simulated R_e is 0.75 x the 3-D stellar half-mass radius of a few-particle galaxy (m100 / m50), the observed one a
+# projected half-light size; one axis cannot hold both. Add ["sigma_e", "fdust"] back to a row to draw it anyway.
+V7_GRID = [[["age", "fdust"], ["ssfr", "fdust"]], [["age", "fh2"], ["ssfr", "fh2"]]]
+# Part 2 (V11): the boxes and the figures (histories.quench_clock V11_FIGURES names)
+V11_BOXES = ["cis100", "cis50", "cis25"]
+V11_FIGURES = ["timing", "agn", "dust", "kinematics", "extent"]
+# Part 3: the divisions the f_dust-age planes are drawn for
+P3B_DIVISIONS = ["qmode", "peel"]
+# agn_states Part 0's log floors of the tracks (a dormant BH lands on them, it is not dropped) and its zero-dust floor
+P9_FLOOR = -8.5
+FEDD_FLOOR = 1e-06
+MDOT_FLOOR = 1e-07
+FGAS_FLOOR = 0.001
+# Part 6: the events of the ledger (the sSFR peak `pk` = branch_pass t_pk), the e-folding fit window after QT [Gyr]
+P6_EVENTS = ["pk", "sft", "qt", "anc"]
+P6_FIT_WINDOW = 6.0
+P6_FIT_NMIN = 4
+NMIN = 5
+# the clock the track is walked on
+P3B_CLOCK = "sft"
+P3B_UNIQ = true
+# a clock step is drawn only with this many galaxies
+P3B_NMIN = 5
+# the stretch of the clock drawn [Gyr]
+P3B_TLIM = [-2.0, 4.0]
+# the faint cloud of every galaxy at its anchor
+P3B_SCAT = true
+# write the clock time beside the track every P3B_DT Gyr
+P3B_ANN = true
+P3B_DT = 1.0
+# one figure per box; cis50nox = the X-ray-off control (its AGN-state rows are WOULD-BE states)
+P17_BOXES = ["cis100", "cis50nox"]
+# the anchor snapshot; None = the one with the most quenched galaxies in that box
+P17_SNAP = "None"
+P17_CUTS = "no_age"
+# the dust variable the colour bins are cut on: "lfd" = log M_dust/M* (what an observer reports),
+# "dh2" = log M_dust/M_H2, "dtm" = log dust-to-metal (M_dust / (Z_gas M_gas + M_dust)) — the survival versions
+P17_SPLIT = "lfd"
+# age bins; P17_AGE_EDGES overrides with explicit edges [Gyr]
+P17_NAGE = 3
+P17_AGE_EDGES = "None"
+# dust bins INSIDE each age bin (quantiles there, so the split is not the age-dust correlation)
+P17_NFD = 3
+# explicit edges of P17_SPLIT, shared by every age bin, if you want fixed dust bins instead
+P17_FD_EDGES = "None"
+# how far back the histories are drawn [Gyr of lookback from the snapshot]
+P17_TMAX = 4.0
+# the lookback grid step [Gyr]; a galaxy contributes the nearest snapshot within this distance
+P17_DT = 0.1
+# an epoch is drawn only where this many galaxies of the group contribute
+P17_NMIN = 5
+P17_NBOOT = 200
+# the dust bins, dust-poor -> dusty
+P17_CMAP = "plasma"
+# one box; rerun with "cis25" for the resolution arm of (C), "cis50nox" for the channel-off arm
+P18_BOX = "cis25"
+# None = every anchor of the box, matched WITHIN each anchor and then pooled (a galaxy can recur across anchors:
+# the printed count says how many unique branches the pairs come from); an int restricts to one snapshot
+P18_SNAP = "None"
+# what "dusty" means here: "dtm" (dust-to-metal, the grain-survival variable) | "dh2" | "lfd"
+P18_SPLIT = "dtm"
+P18_QBOT = 0.33
+# the bottom / top quantile of P18_SPLIT inside the anchor
+P18_QTOP = 0.67
+# matched on these, standardised inside the anchor
+P18_MATCH = ["age", "log_mstar", "lfgas", "lzgas"]
+P18_MAXD = 0.75
+# ... and no single matching variable may differ by more than this many sigma (the caliper that keeps
+# the metallicity honest: dust-to-metal has Z in its denominator, so a sloppy Z match would fake the result)
+P18_CALIPER = 0.5
+# the resupply windows [Gyr] before the anchor
+P18_WIN = [0.5, 1.0]
+# where the pairing happens: "snap" = inside one anchor (cleanest: identical redshift) | "box" = all
+# anchors together, with z ADDED to the matching axes | "auto" = per anchor if the anchors are rich
+# enough (P18_MIN_PER_SNAP), pooled otherwise — the small boxes have ~15 quenched galaxies per anchor
+P18_POOL = "auto"
+P18_MIN_PER_SNAP = 40
+P18_NBOOT = 500
+
+[m25_resolved]
+SIM_NAME = "cis25"
+DIVISIONS = ["qmode", "peel"]
+FAST_CUT = -1.25
+# 7b3294", "slow": "#a6761d"}
+QMODE_COLORS = { fast = "#7b3294", slow = "#a6761d" }
+PEEL_GROUPS = ["dusty QGs", "dust-poor QGs"]
+# d7191c", "dust-poor QGs": "#2c7bb6"}
+PEEL_COLORS = { "dusty QGs" = "#d7191c", "dust-poor QGs" = "#2c7bb6" }
+# ks_tracks Part 0: the stages drawn on the K-S plane, the relations, the apertures, the observed redshift
+STAGES_DRAW = ["sft", "qt", "end"]
+STAGES_PLOT = ["sf_peak", "sft", "qt", "post_quench", "gas_min", "anchor"]
+END_STAGES = ["anchor", "end"]
+RELATIONS_DRAW = ["B08"]
+RELATIONS_FAINT = ["K98"]
+FIDUCIAL_AP = "R50_H2"
+FIDUCIAL_SFR = "sfr100"
+Z_OBS = 0.37
+STAGE_LABEL = { sf_peak = "sSFR peak", ssfr_min = "sSFR min", sft = "SFT (quench start)", qt = "QT (quench end)", post_quench = "post-quench", gas_min = "H$_2$ trough", anchor = "anchor", end = "track end", agn_ign = "AGN ignition", jet_on = "jet-mode onset" }
+STAGE_MARKER = { sf_peak = "*", ssfr_min = "x", sft = "^", qt = "s", post_quench = "D", gas_min = "v", anchor = "o", end = "o" }
+# 1b9e77", "sft": "#e6ab02", "qt": "#d95f02", "post_quench": "#a6761d", "gas_min": "#7570b3", "anchor": "#1f1f1f", "end": "#1f1f1f", "ssfr_min": "0.5"}
+STAGE_COLOR = { sf_peak = "#1b9e77", sft = "#e6ab02", qt = "#d95f02", post_quench = "#a6761d", gas_min = "#7570b3", anchor = "#1f1f1f", end = "#1f1f1f", ssfr_min = "0.5" }
+AP_TITLE = { ap1kpc = "$r<1$ kpc", ap3kpc = "$r<3.2$ kpc", ap10kpc = "$r<10$ kpc", R50_H2 = "$r<R_{50}({\\rm H_2})$", R50_star = "$r<R_{50}(\\star)$", R50_SFR = "$r<R_{50}({\\rm SFR})$" }
+# the branch pass of cis25 (V5 prints tau_q and the burst per side)
+DROP_BROKEN = true
+C_OBS = "#e7298a"
+# e7298a", "#3b0f2a"
+C_OBS_EDGE = "#3b0f2a"
+# uncensored galaxies needed for a stage median inside one bin
+NMIN_BIN = 4
+# True: terciles recomputed inside every z panel (balanced N, z-dependent bins)
+EDGES_PER_PANEL = false
+# thin black dashed track = median of ALL Q galaxies of the panel
+SHOW_ALL_MEDIAN = true
+# 2166ac", "#4dac26", "#d6604d", "#762a83"]
+BIN_COLORS = ["#2166ac", "#4dac26", "#d6604d", "#762a83"]
+# region colours / labels shared by Figure 0, the ksreg scheme and Figure 3
+REGION_ORDER = ["below", "within", "above", "undef"]

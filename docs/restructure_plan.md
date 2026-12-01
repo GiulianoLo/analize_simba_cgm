@@ -536,6 +536,95 @@ User decisions 2026-12-01: three notebooks (the_split / origin / paper_figures) 
   the funnel only; m25_cigale catalogue metadata and rt_campaign's census without the class; builders updated and
   checked (m25_selection / m25_cigale rebuild identically). Root legacy notebooks untouched (step 8).
 
+### Step 7 — Q1 q1_environment/ (2026-12-01, branch omega-feasibility, uncommitted, not deployed, NOT run)
+
+User decisions 2026-12-01: Q1 takes the ENVIRONMENT parts of residual_dust (V.3 §7b-7h, Part 8 §7i / §7L / §7N, V.9
+§8 setup / 8a / 8b / 8c / 8d, §8h's central + N_sat); §8e-8g are views V1 / V11 (not ported), §8i waits for Q5,
+§8j-8n for Q3. Mergers = G2's star-ID mergers (`histories.mergers.branch_mergers`), not merger_tracking's
+search-sphere companions (merger_tracking.ipynb goes in step 8). quench_mode Part 4a = the branch pass's `uniq`.
+- DONE: `projects/q1_environment/environment.ipynb` (13 cells) + `params.toml [environment]` (44 knobs) + README, built
+  by `tools/restructure/build_q1.py` (new cells, no source cell copied whole: the sources ran on residual_dust's own
+  progenitor index). Setup = V1's branch pass (TRACKED + FEEDBACK) per box + `attach_environment` (G5), one row per
+  galaxy (`uniq`), `qmode` = fast / slow on ltauq < FAST_CUT, halo bins on lmhalo_anc (§7's edges). Parts: 1 the
+  environment at ign / jet / sft / qt / anc per halo bin (fractions with the Beta band, else median + bootstrap;
+  Mann-Whitney / Fisher table); 2 infall vs SFT (§7L indicators, Fisher, KS, backsplash); 3 SHMR residual (ridge at the
+  event redshift) + twins + partial correlations; 4 stacks on t_ign / t_infall / t_qt (25-75 % band, lmhalo also
+  relative to the trigger), lead-lags, by SHMR branch, M_halo at the triggers; 5 G2 mergers before / after the SFT.
+- Deviations: every box and anchor (not m100 z = 0); G3 events (ignition = first radiative state, no sf_peak / z0);
+  §7N overdensity not reproduced (the product's fixed box); §8b's E_AGN dropped, R_gas/R_* drawn as comp; paper style.
+- Static check only (every name resolves, pyflakes clean): nothing was run, `environment_histories` is not built yet.
+- NEXT: q2_scaling.
+
+### Step 7 — Q2 q2_scaling/ (2026-12-01, branch omega-feasibility, uncommitted, not deployed, NOT run)
+
+User decisions 2026-12-01: two notebooks (scaling = catalogue / branch level, every box; m25_resolved = the m25
+particle products); the views under the quenching mode (fast / slow) AND the peel (`peel_labels`), knob DIVISIONS;
+quench_mode Parts 6-7 NOT mined (coupling-split or on the face-on-bug profile cache).
+- DONE: built by `tools/restructure/build_q2.py`; `params.toml` [scaling] 76 knobs, [m25_resolved] 26; README.
+  `scaling.ipynb`: setup = V1 branch pass (TRACKED + FEEDBACK + V11_QUANTITIES; every anchor row, `uniq` kept) +
+  qmode + grp_peel (merged by box, snap, gal_id); Part 1 V7 per box x division (catalogue rows of the sides through
+  selection.ism_columns, obs.ism_observations); Part 2 V11 per division; Part 3 = sba Part 3b COPIED, looped over
+  P3B_DIVISIONS via use_division() (GK / GLAB / GSH / GCOL, F["grp"]; T[q]["sft"] tracks built on demand); Parts 4-5
+  = agn Parts 17 / 18 COPIED (they read the anchor_histories groups as HIST_FILE, agn Part 0's wrapper agn_states and
+  floors as knobs); Part 6 = rdq IV.4 REWRITTEN on the branch pass (ledger at pk / sft / qt / anc, transition
+  fractions, post-QT e-folding on snapshots with dust, standardised OLS with t-test p; no halo bins: Q1's).
+  `m25_resolved.ipynb`: reads `ks_tracks` (Part 4a, the writer, stays in ks_tracks: pipeline work, the parallel
+  pipeline edits were left alone); ks cells 18-27 COPIED with the AGN scheme replaced by `qmode` / `peel` schemes and
+  Figure 2 fast vs slow (QMODE_OF / PEEL_OF on gkey "<anchor snap>_<gal_id>"); V5 (view_closeup) and V6
+  (view_sequence_grid, ALMA-C11 bands) per division on the RT quenched anchors; ks conventions copied with the
+  coupling-class passages replaced. No trace of the AGN coupling classes in either notebook (code, text, outputs).
+- Static check only (every name resolves, pyflakes clean but for f-strings without placeholders in copied cells).
+- User 2026-12-01: no Sigma_e (mass-size) axis in V7 - the simulated R_e (0.75 x 3-D stellar half-mass radius of a
+  few-particle galaxy) is not the observed projected half-light R_e. Knob `V7_GRID` = age, sSFR columns only.
+- User 2026-12-01 (sizes): NO galaxy size where an observer's definition is implied or the size is few-particle:
+  Q1 Part 3 drops the `comp` driver; pipeline m25_selection Part 3b drops the van der Wel+14 R_e overlay (caesar R50 =
+  3-D half-mass radius, used only for flag_too_large / flag_unresolved; its text said the radii came from the
+  histories: they come from the Groups files; figure renamed r50_aperture_qc.png); the_split's displayed quantities
+  lose comp / Sigma_H2 (built on R50(gas): caesar has no H2 radius): P1D_Q = kappa_gas, lfh2, lfgas, lssfr, age, lmdot;
+  P2_SHOW = kappa_gas @ sft, lfh2 @ jet > sft : max, lfgas @ sft, ltauq; P3_TRK without lsig_h2 / comp (edits in
+  build_q4.py). STILL size-based, untouched pending the user: [common] P1_TRK / P1_PKQ = lsig_h2 / P1_MNQ = lr_gas
+  (window_stats), paper_figures Figure 3 / 3b (PF3_Q = kappa_gas, lsig_h2, comp; "the gas at the onset"), Q2
+  m25_resolved's R50(H2) aperture and the sigdust scheme (R50*), V2's Sigma_dust - Sigma_H2 plane (V2_QUANTITIES).
+- User 2026-12-01: the_split Part 2's axis browser (starburst Part 2: KDEs / dips / cuts of scalar axes) is NOT
+  ported - its plot is useless; Part 2 is one cell adopting the peel (burst / aging = the peel's upper / lower group,
+  names and colours GCOL from the peel). [the_split] loses every P2_* knob (40 -> 23).
+- NEXT: q3_agn_mergers.
+
+### Step 7 — Q3 q3_agn_mergers/ (2026-12-01, started)
+
+User decisions 2026-12-01: THREE notebooks - feedback.ipynb (branch level, every box: V10 + its copies pdf 2d/2e,
+pfig 1, pxr 1; the X-ray exposure after quenching ism 9 + pxr 5 + nox 9; agn 8 / 9 / 21; ism 4; kap 9 / 12d / 13;
+rdq V.1 + the residual_dust §8j-8n AGN block deferred from Q1; a NEW G2 merger part: post-SFT/QT mergers vs the
+post-quench gas and dust, fast/slow + peel, cis25 (+ cis100 by knob)); nox.ipynb (nox intro, 1, 2, 2b, 3, 6d);
+dust_fate.ipynb (m25 particles: sba 5, 6, 6b, 6c, 13-15, 18; kap 10, 12b, 12c, 17 (+ agn 19 / 20), 18; agn 25 ->
+sba 13). DELETED (rejected cuts): agn Part 11 (the three routes), ism Part 5 (AGN states per variant), ism Part 9's
+class panels, pxr 5d.
+- DONE (uncommitted, not run): `projects/q3_agn_mergers/_q3.py` (dose_table = the continuous AGN dose of B Parts 6a / 9
+  on anchor_histories + critical_points with agn.exposure_integrals; t_x1 onset, D1 / D2; cis50nox = would-be dose) and
+  `nox.ipynb` (14 cells, [nox] 33 knobs; built by `tools/restructure/build_q3.py`): new Part 0 (dose_table instead of
+  the removed products; no size relation / Sigma_e / R_e), Parts 1 / 2 / 2b copied (size axes and agn_class removed:
+  Part 1 loses the "extended" criterion, its CDF grid shows log M_gas/M* and log M_BH instead of dlog R_e / Sigma_e,
+  Part 2's second plane is kappa* - kappa_gas), Part 3 rewritten (no class block, no onset categories: t_x1 - t_SFT as
+  a number), Part 6d copied (anchor_histories, ks_tracks without the class tag) after a setup cell with 6c's quadrant
+  helpers and Part 6's cuts. Static check clean; no class / size trace in sources or outputs.
+- DECIDED 2026-12-01 (user): kap 9 / 12d / 13 and agn 8 / 21 go to Q4 origin.ipynb (they run on _kap.py / _agn.py);
+  agn 9 (routes) and rdq §8j (coupling strength) DELETED; ism 9 (+ its merges pxr 5, nox 9), rdq V.1 and §8k-8n
+  DELETED. feedback.ipynb = V10 (fast/slow + peel) + ism 4 (the 50 Mpc variants) + the G2 merger part.
+- DONE 2026-12-01 (uncommitted, not run): feedback.ipynb (9 cells, [feedback] 42 knobs: V10 per division, ism 4 on V7
+  without Sigma_e + the offsets table, Part 3 = G2 branch_mergers after MERGER_AFTER (qt): merged vs not on the change
+  QT -> anchor of lfd / lfh2 / ldg, MW + AUC per division, tracks aligned on the first merger, major / minor). Q4
+  origin.ipynb gained kappa 9 / 12d / 13 + agn 8 / 21 (32 cells; parts renumbered 1-12): kappa 9's branch index is now
+  the anchor histories' cat_idx (was a caesar-progen walk over the progen_links sidecars, cached in
+  kappa_m25_branch_ids: two different chains), a cell rebuilds kappa Part 12's ST12 + _leg12b for 12d, _kap.py gained
+  _catcfg3 (Simulation's catalog_dir / file_format) for kappa 13's halo potential, agn 21 no longer selects agn_class.
+- User 2026-12-01: dust_fate.ipynb NOT made - none of the m25 dust-fate parts is ported (starburst 5, 6, 6b, 6c,
+  13-15, 18; kappa 10, 12b, 12c, 17, 18; agn 19, 20, 25). Q3 = feedback + nox + _q3.py. Q3 COMPLETE (static checks only).
+- DONE 2026-12-01 (user): the routes stripped from Q4. origin Part 10 (agn 16) = the DGR under the quenching speed
+  only + the r_q bimodality (panels (a) route split, route rows / pairs, best pair, cross-tab gone; outputs cleared);
+  _agn.py no longer computes CATS / ROUTES / route_cat / route_grp / DOSE["cat"] / DOSE["grp"]; PF_EX / PF_TQ left
+  [origin_agn].
+- NEXT: q5_observable.
+
 ## Step 6: the divisions project
 
 - D4: `projects/divisions/` defines named schemes (X-ray injection, AGN activation, ...; the
