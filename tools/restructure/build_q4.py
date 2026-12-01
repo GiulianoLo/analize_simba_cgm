@@ -12,7 +12,8 @@ User decisions 2026-12-01: three notebooks + one panel of the rejected divisions
   origin         dusty_qgs_kappa_selection Parts 4, 4b, 11, 14, 15 (fixed: no double exponential), 16 on _kap.py
                  (its Parts 0 + 2 + 3, params [origin]), then agn_states_dusty_vs_pure Parts 16, 35 on _agn.py (its
                  Parts 0 + 2a, params [origin_agn]); both standalone (no [common]): their samples are their own
-  (next: paper_figures, rejected)
+  paper_figures  starburst_vs_aging Parts 10-12b on _ba.py; the peel re-run and checked against peel_labels
+  (next: rejected)
 
 Knobs: the Part 0 / Part 1 / peel knobs -> [common] (both the_split and paper_figures peel with them); every other
 cell's literal knobs -> its notebook's section. The environment-variable knobs become literals first (their defaults).
@@ -67,6 +68,8 @@ ENV_EDITS = [
     ("agn", 1, 'float(os.environ.get("XRAY_FGAS_MAX", "0.2"))', "0.2"),
     ("agn", 1, 'int(os.environ.get("AGN_NBOOT", "500"))', "500"),
     ("agn", 5, 'float(os.environ.get("P7_FEDD_ACT", "1e-4"))', "1e-4"),
+    # paper_figures: Part 10's Silverman switch
+    ("sba", 33, 'bool(int(os.environ.get("BA_PSILV", "0")))', "False"),
 ]
 for nb, i, old, new in ENV_EDITS:
     s = src(nb, i)
@@ -569,6 +572,82 @@ def origin():
     ]
 
 
+# ── paper_figures ─────────────────────────────────────────────────────────────────────────────────────────────
+# starburst_vs_aging Parts 10, 10b, 10c, 11, 12, 12b (paper figures 1, 1b, 1c, 2, 3, 3b), copied with their knobs.
+# They need Part 1 (the branch pass: _ba.branch_state), Part 1b's map and regions (PEEL, _YE, _YC, _CALB: the peel is
+# RE-RUN here with the [common] knobs and checked against the peel_labels product) and Part 2 under P2_ADOPT = "peel"
+# (grp = burst / aging / "" from grp_peel, the group names and the paper colours PFC) — that much of Part 2, not its
+# axis browser.
+PF_INTRO = """# Q4 — the paper figures: the split, and the gas at the onset
+
+Figures 1-3 of the paper on the Q4 division. They draw `the_split`'s division and nothing else:
+
+- **Part 10 — figure 1**: where the two dust modes are on the jet-clock map, and when they appear;
+- **Part 10b — figure 1b**: the selection alone, one map per resolution; **Part 10c — figure 1c**: the peel stage by
+  stage in the 100 Mpc box;
+- **Part 11 — figure 2**: the two groups through the truncation, with the statistics behind them;
+- **Part 12 — figure 3**: the gas at the onset (the jet activation); **Part 12b — figure 3b**: the same in the 25 Mpc box.
+
+Split from `starburst_vs_aging.ipynb` (Parts 10-12b) on 2026-12-01; the part numbers are that notebook's. What changed:
+- Part 0-1 are `_ba.py` (view V1 on `anchor_histories` + `critical_points`), as in `the_split`;
+- **the peel is re-run here** with the same `[common]` knobs and checked against the `peel_labels` product: if the
+  product exists and a label differs the notebook stops (`PF_PEEL_CHECK`), so a figure can never show a division the
+  other projects do not read;
+- the division is Part 2 under `P2_ADOPT = "peel"` and nothing more: dusty QGs -> `grp = "burst"`, dust-poor QGs ->
+  `"aging"`, the intermediates in neither; the group names are the peel's, the colours the peel's red and blue;
+- `PF1_SILV` (was the env variable BA_PSILV) is a knob; everything is written to `output/box_resolution/q4_dgr_split/`.
+
+The outputs under the copied cells are the source notebook's last saved run on the old inputs, where it had one.
+"""
+
+PF_KNOBS = '''# ── the peel's figure knob and the check against the product ──
+P1B_CMAP  = "magma"      # the colour map of the jet-clock dust maps (the same knob as the_split's)
+PF_PEEL_CHECK = True     # True = stop if the re-run peel differs from the peel_labels product on any common row;
+                         # False = only print the difference (a missing product is never an error)
+'''
+
+PF_PEEL_CODE = '''# ── THE PEEL, re-run (Part 1b's map and regions) and checked against the peel_labels product; THE DIVISION (Part 2) ──
+PEELRES = run_peel(B1, _BX1)
+PEEL, _YE, _YC = PEELRES["boxes"], PEELRES["ye"], PEELRES["yc"]
+_CALB = PEELRES["calibrated_on"]
+FR = pd.concat([B1[b]["F"] for b in _BX1], ignore_index=True)
+_st = products.check("peel_labels")
+if _st["status"] == "missing":
+    print(f"peel_labels not written yet ({_st[\'path\']}): nothing to check against — the_split writes it")
+else:
+    _old = pd.read_csv(_st["path"]).fillna({"grp_peel": ""})
+    _m = peel_table(B1, _BX1).merge(_old, on=KEY, how="inner", suffixes=("", "_disk"))
+    _nd = int((_m["grp_peel"] != _m["grp_peel_disk"]).sum())
+    print(f"the peel vs peel_labels ({_st[\'status\']}): {len(_m)} common branch rows, {_nd} labels differ")
+    if _nd and PF_PEEL_CHECK:
+        raise RuntimeError(f"{_nd} peel labels differ from {_st[\'path\']}: the knobs or the products changed since "
+                           "the_split wrote it — re-run the_split (WRITE_PEEL_LABELS = true) or set PF_PEEL_CHECK = false")
+
+# Part 2 under P2_ADOPT = "peel": the upper group -> "burst", the lower -> "aging", the intermediates in neither
+_GMAP = {P1D_NAMES[0]: "burst", P1D_NAMES[1]: "aging"}
+for _b in _BX1:
+    B1[_b]["F"]["grp"] = [_GMAP.get(g, "") for g in B1[_b]["F"]["grp_peel"]]
+FR["grp"] = [_GMAP.get(g, "") for g in FR["grp_peel"]]
+GLAB.update(GLAB0); GSH.update(GSH0)
+GLAB["burst"], GLAB["aging"] = str(P1D_NAMES[0]), str(P1D_NAMES[1])
+GSH["burst"], GSH["aging"] = str(P1D_NAMES[0]), str(P1D_NAMES[1])
+PFC = {"burst": P1D_COL[P1D_NAMES[0]], "aging": P1D_COL[P1D_NAMES[1]]}      # the paper colours: the peel's own
+print("THE DIVISION (the peel): " + "; ".join(
+    f"{b} {int((B1[b][\'F\'][\'grp\'] == \'burst\').sum())} {GSH[\'burst\']} / {int((B1[b][\'F\'][\'grp\'] == \'aging\').sum())} "
+    f"{GSH[\'aging\']} / {int((B1[b][\'F\'][\'grp\'] == \'\').sum())} neither" for b in _BX1) + "  (branch rows)")
+'''
+
+
+def paper_figures():
+    return [
+        ("md", PF_INTRO),
+        setup("paper_figures"),
+        ("knobs_code", PF_KNOBS, "paper_figures"),
+        ("code", PF_PEEL_CODE),
+        ("knobs", "sba", 32, 43, "paper_figures"),
+    ]
+
+
 # ── assembly (knob-carrying new cells are extracted the same way as copied ones) ─────────────────────────────────
 def assemble(spec):
     knobs, kept, real = {}, {}, []
@@ -602,7 +681,8 @@ def main():
     setup_names = {"origin": {k for k, _, _ in ORIGIN_SETUP}, "origin_agn": {k for k, _, _ in ORIGIN_AGN_SETUP}}
     texts = {"common": [open(OUT / "_ba.py").read()], "origin": [open(OUT / "_kap.py").read()],
              "origin_agn": [open(OUT / "_agn.py").read()]}
-    for name, fn, md_edits in (("the_split", the_split, {2: P1_MD_EDITS}), ("origin", origin, {})):
+    for name, fn, md_edits in (("the_split", the_split, {2: P1_MD_EDITS}), ("origin", origin, {}),
+                                ("paper_figures", paper_figures, {})):
         nb, knobs, kept = assemble(fn())
         for i, pairs in md_edits.items():
             _md_edit(nb, i, pairs)

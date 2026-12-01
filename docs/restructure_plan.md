@@ -511,8 +511,17 @@ User decisions 2026-12-01: three notebooks (the_split / origin / paper_figures) 
   from the products (cis100 SFT 4264 vs 4266: D1; cis25 162 vs 160 chains: star-ID links). Whole notebook runs locally
   in 85 s on product copies (Part 2 / Part 4 outflow / Part 5 CGM skip: cluster-only products). the_split and
   [common] / [the_split] unchanged by the rebuild. 241 tests.
-- NEXT: paper_figures (sba 10-12b, re-run the peel via _ba.run_peel and assert it equals peel_labels), rejected
-  (pxr 5e); rdq P2 / SII.2 / SIV.5 "mine": covered by G3 + Part 1c, to confirm.
+- DONE (uncommitted, not deployed): `paper_figures.ipynb` = sba Parts 10, 10b, 10c, 11, 12, 12b copied with their knobs
+  ([paper_figures], PF1_SILV was env BA_PSILV) on `_ba.py`; one cell re-runs the peel (`run_peel`) and compares it with
+  the `peel_labels` product (stops on any differing label unless PF_PEEL_CHECK = false; a missing product is not an
+  error), then does Part 2 under P2_ADOPT = "peel" only (grp burst / aging / "" from grp_peel, GLAB / GSH = the peel's
+  names, PFC = the peel's colours). Checked locally: grp and grp_peel = the_split's full Part 2 on 5136/5136 branch
+  rows; the product check passes on a fresh peel_labels and stops on one changed label; 6 figures, 21 s.
+- FIX `products.check`: `tree_links` is compared with `registry.tree_links_for(box)` (per run), a {box: links} stamp box
+  by box, a list stamp against the links some run uses. Before, every cis50 / cis50nox product stamped "progen" (e.g.
+  anchor_histories) and every peel_labels file (the_split stamps a per-box dict) read "stale". tests/test_products.py;
+  242 tests.
+- NEXT: rejected (pxr 5e); rdq P2 / SII.2 / SIV.5 "mine": covered by G3 + Part 1c, to confirm.
 
 ## Step 6: the divisions project
 

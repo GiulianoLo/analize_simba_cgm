@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from .paths import output_dir, repo_root
-from .registry import CONVENTIONS, PRODUCTS, TAG_DEFAULTS
+from .registry import CONVENTIONS, PRODUCTS, TAG_DEFAULTS, TREE_LINKS_BY_BOX, tree_links_for
 from .tables import read_table, to_frame
 
 PROV_PREFIX = "prov_"          # HDF5 attribute / FITS keyword prefix of the provenance stamp
@@ -195,6 +195,26 @@ def provenance(file):
     return out
 
 
+def _expected(key, tags, stamped=None):
+    """The current value of convention ``key`` for a file with these tags. ``tree_links`` is per run
+    (registry.tree_links_for: caesar progen for the runs without particle files); a multi-box product
+    stamps a {box: links} dict, compared box by box."""
+    if key != "tree_links":
+        return CONVENTIONS[key]
+    box = tags.get("box", tags.get("sim"))
+    if isinstance(stamped, dict):
+        return {b: tree_links_for(b) for b in stamped}
+    return tree_links_for(box) if box else CONVENTIONS[key]
+
+
+def _conforms(key, value, tags):
+    if key == "tree_links" and isinstance(value, (list, tuple)):
+        # several runs, no box recorded: every value must be one some run uses today
+        ok = set(TREE_LINKS_BY_BOX.values()) | {CONVENTIONS[key]}
+        return all(v in ok for v in value)
+    return value == _expected(key, tags, value)
+
+
 def check(name, **tags):
     """Status of one product file: a dict with ``status`` and ``why``.
 
@@ -212,8 +232,8 @@ def check(name, **tags):
     if not prov:
         res.update(status="unstamped", why=e.get("stale", ""), dependents=dependents(name))
         return res
-    bad = [f"{k}={prov.get(k)!r} (now {CONVENTIONS[k]!r})" for k in e.get("params", ())
-           if prov.get(k, CONVENTIONS[k]) != CONVENTIONS[k]]
+    bad = [f"{k}={prov.get(k)!r} (now {_expected(k, tags, prov.get(k))!r})" for k in e.get("params", ())
+           if not _conforms(k, prov.get(k, CONVENTIONS[k]), tags)]
     if bad:
         res.update(status="stale", why="; ".join(bad), dependents=dependents(name))
     else:

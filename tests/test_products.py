@@ -91,3 +91,26 @@ def test_stamp_and_check(out_root, name, tags, suffix):
 def test_conventions_match_the_library():
     from simbanator.particles.grains import H2_RECIPE
     assert registry.CONVENTIONS["h2_recipe"] == H2_RECIPE
+
+
+def test_tree_links_are_checked_per_run(out_root):
+    """tree_links is per run (caesar progen where no particle files): a cis50 product on progen and a
+    multi-box product stamped {box: links} are ok; the wrong links for a run are stale."""
+    p = products.path("anchor_histories", box="cis50")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    h5py.File(p, "w").close()
+    products.stamp(p, "anchor_histories", tree_links="progen")
+    assert products.check("anchor_histories", box="cis50")["status"] == "ok"
+    products.stamp(p, "anchor_histories", tree_links="starid_skip")
+    assert products.check("anchor_histories", box="cis50")["status"] == "stale"
+    q = products.path("peel_labels")
+    q.parent.mkdir(parents=True, exist_ok=True)
+    q.write_text("box,snap,gal_id\n")
+    good = {b: registry.tree_links_for(b) for b in ("cis100", "cis50", "cis25", "cis50nox")}
+    products.stamp(q, "peel_labels", tree_links=good)
+    assert products.check("peel_labels")["status"] == "ok"
+    products.stamp(q, "peel_labels", tree_links=dict(good, cis25="progen"))
+    st = products.check("peel_labels")
+    assert st["status"] == "stale" and "tree_links" in st["why"]
+    products.stamp(q, "peel_labels", tree_links=["progen", "starid_skip"])
+    assert products.check("peel_labels")["status"] == "ok"

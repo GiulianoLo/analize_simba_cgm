@@ -550,3 +550,187 @@ P3_MARKS = true
 P3_XLIM = "None"
 # a separation counts only if the bands stay disjoint for this many consecutive epochs
 P3_RUN = 3
+
+[paper_figures]
+P1B_CMAP = "magma"
+# True = stop if the re-run peel differs from the peel_labels product on any common row;
+# False = only print the difference (a missing product is never an error)
+PF_PEEL_CHECK = true
+PF1_STEM = "ba_paper_dust_modes"
+# ROW 1 ONLY: the X-ray-off box as a further map panel — the SAME cells, calibrated on
+# the X-ray-on boxes, laid over a run in which the channel does not exist.  The count
+# it prints for the dust-poor region is the control: there is nobody in it.
+PF1_NOX = false
+# row 3: the nearest LADDER snapshot to each is used and its true z printed
+PF1_ZS = [3.0, 1.5, 1.0, 0.7, 0.3]
+# row 3: True = only the branches that are already QUENCHED at that redshift
+# (Part 1's own per-snapshot flag), False = every branch alive there, progenitors included
+PF1_ZQ = false
+# row 3: draw the ALREADY-QUENCHED subset of the reference box as a second, thin
+# curve inside the same panel.  It is the control on the whole row: a second mode
+# that is in the full sample and NOT in this one is the quenched / still-forming
+# MIXTURE being seen, not two modes of the quenched population.  (Nothing to draw
+# when PF1_ZQ is already True.)
+PF1_ZSPLIT = false
+# rows 2-3: the per-box KDE curves over the histogram (the diagnostic version).  The
+# paper version is the HISTOGRAM of the reference box alone and the division line —
+# only m100n1024 has the statistics, and the mode counts stay in the table.
+PF1_KDE = false
+# rows 2-3: the mode count / N / shares written in the panel (diagnostic)
+PF1_ANNOT = false
+# row 1: the two group counts in the corner of each map
+PF1_COUNTS = true
+# the boxed
+# label at the left of each row (None = none)
+PF1_ROWLAB = { map = "the selection", epoch = "critical points", redshift = "redshifts" }
+# the KDE bandwidth of rows 2 and 3 (None = Scott)
+PF1_BW = "None"
+# dex: a value this close to FLOOR is ON the censoring floor — no dust at all.  It is
+# counted and reported separately and never smeared into the KDE, which is what
+# Part 1b's P1B_FLOORS does to the map for exactly the same reason.
+PF1_FTOL = 0.05
+# no curve, no mode count, below this many galaxies
+PF1_NMIN = 20
+PF1_MED = true
+# the observable threshold DUSTY_CUT as a line in rows 2 and 3
+PF1_CUT = true
+# the histogram of the reference box behind the curves
+PF1_NBIN = 34
+# 111111", "cis50": "#1b9e77", "cis25": "#7570b3", "cis50nox": "#a6761d"}
+PF1_BOXCOL = { cis100 = "#111111", cis50 = "#1b9e77", cis25 = "#7570b3", cis50nox = "#a6761d" }
+PF1_BOXLS = { cis100 = "-", cis50 = "--", cis25 = ":", cis50nox = "-." }
+PF1_SILV = false
+PFS_STEM = "ba_paper_selection"
+# the X-ray-off box as a further panel: the same cells over a run without the channel
+# (the count it prints for the dust-poor region is the control: there is nobody in it)
+PFS_NOX = false
+PFS_MED = false
+# the two group counts in the corner of each panel
+PFS_COUNTS = true
+PFS_CBAR = true
+# the fill of the regions (0 = outline only)
+PFS_ALPHA = 0.26
+# None = the whole clock TG; or (t_lo, t_hi) in Gyr
+PFS_TLIM = "None"
+# None = the map's own range (Part 1b's _YE); or (y_lo, y_hi)
+PFS_YLIM = "None"
+# the observable threshold DUSTY_CUT as a horizontal line (it is not the selection)
+PFS_CUT = false
+PFP_STEM = "ba_paper_peel"
+# the box shown (the regions themselves are calibrated on P1D_CAL, m100 + m50 pooled)
+PFP_BOX = "cis100"
+# the stages drawn, in order: 0 = the whole map, 1 = the dusty tracks removed, 2 = the residual
+PFP_STAGES = [0, 1, 2]
+# dim each stage's columns by the share of its galaxies still in play (Part 1b's convention)
+PFP_DIM = true
+PFP_MED = false
+# a two-line note per panel: what the map holds, what the region takes
+PFP_TEXT = true
+# the colour bar
+PFP_CBAR = true
+# the fill of the region found at that stage (0 = outline only)
+PFP_ALPHA = 0.26
+# None = the whole clock TG; or (t_lo, t_hi) in Gyr
+PFP_TLIM = "None"
+# None = the map's own range (Part 1b's _YE); or (y_lo, y_hi)
+PFP_YLIM = "None"
+PFP_FS = 2.0
+# [inch] one panel, wide x high (the room the doubled labels need; was 5.9 x 6.0)
+PFP_PANEL = [8.6, 9.0]
+# the colour bar's name (2026-09-19, the user's wording)
+PFP_CBLAB = "counts normalized by peak at epoch"
+# what the two peeled regions are CALLED on this figure — the legend
+# and the in-panel notes (the stages keep their order; None = Part 1b's own group names)
+PFP_REGLAB = ["dusty branch", "dust-poor branch"]
+PF2_STEM = "ba_paper_tracks"
+# any of P1_TRK; an untracked name RAISES
+PF2_TRK = ["lms", "age", "kappa_gas", "comp", "ldg", "ldtm"]
+# "sft" | "jet" | "x1" | "qt" — any clock Part 1 gridded (P1_CLOCKS)
+PF2_CLOCK = "sft"
+# one row per galaxy
+PF2_UNIQ = true
+# None = NBOOT
+PF2_NBOOT = "None"
+PF2_NCOL = 3
+# the galaxy count behind each track — the whole point of the cell
+PF2_HIST = true
+# the share of the panel height the LARGEST count in the whole figure takes, so the
+# back of every panel is on ONE scale and thin epochs are thin everywhere
+PF2_HFRAC = 0.3
+# the median jet / first-X-ray position of each group on the clock
+PF2_MARKS = true
+# None = the whole clock TG
+PF2_XLIM = "None"
+# the clock points the printed gap table is read at
+PF2_TSHOW = [0.0, 1.0, 2.0]
+PF2_FS = 2.0
+# [inch] one panel, wide x high (was 4.6 x 3.05 at PF2_FS = 1)
+PF2_PANEL = [7.2, 5.6]
+# per-quantity y-labels for THIS figure (P1_LAB otherwise): the mass-weighted
+# age's full label is taller than a panel at PF2_FS = 2 — "mass-weighted" goes to the caption
+PF2_YLAB = { age = "stellar age  [Gyr]" }
+# the figure title (the paper figures carry none; True puts the old one back)
+PF2_TITLE = false
+PF3_STEM = "ba_paper_onset"
+# "tracks" = the median track + band on the clock with the critical points on it;
+# "violins" = the distributions at the events alone
+PF3_STYLE = "tracks"
+# any of P1_TRK: tracked on the clock AND read at the events
+PF3_Q = ["kappa_gas", "lsig_h2", "comp"]
+PF3_CLOCK = "sft"
+# tracks: one marker per event
+PF3_MARK = { jet = "v", sft = "s", anc = "o", x1 = "P", qt = "D" }
+PF3_TSTEP = "None"
+PF3_TLIM = [-4.0, 4.0]
+PF3_NAMES = false
+# tracks: the events of PF3_EV drawn in a NARROW STRIP beside the clock instead of on
+# it — the observation has no clock position (the anchors spread over gigayears, the
+# dusty group's median sits past the end of the clock), so it is read the way the
+# violins read it: the two groups side by side, at no time.  [] puts every event on
+# the clock.
+PF3_STRIP = ["anc"]
+# tracks: the width of that strip, as a fraction of the panel
+PF3_STRIPW = 0.16
+# tracks: where each reference-line label sits —
+# "left" | "right", with "-below" to hang it under the line (default above it); a
+# plain string applies to every quantity
+PF3_HLPOS = { kappa_gas = "left", comp = "left-below" }
+# tracks: a thin horizontal bar through each marker = the 16-84 spread of the
+# event's own offset on the clock (the median offset is where the marker sits)
+PF3_XERR = false
+# tracks: the bootstrap behind the band (None = NBOOT)
+PF3_NBOOT = "None"
+# violins: a vertical line is drawn BEFORE each of these events
+PF3_SEP = ["anc"]
+# ("lag_sft", label) adds the lead-time panel back; it is a rung of Part 14 instead
+PF3_LEAD = "None"
+# write the AUCs in the panels (they are always printed and in the CSV)
+PF3_AUC = false
+PF3_UNIQ = true
+# a violin, a marker, or a clock step of a track needs this many galaxies
+PF3_NMIN = 5
+PF3_YLIM = [1.0, 99.0]
+PF3_LEADLOG = false
+PF3B_STEM = "ba_paper_onset_m25"
+PF3B_STYLE = "None"
+PF3B_BOX = "cis25"
+PF3B_CLOCK = "sft"
+PF3B_EV = ["jet", "qt", "anc"]
+# of those, the ones drawn in the strip beside the clock (no clock position)
+PF3B_STRIP = ["anc"]
+# THE LEGEND NAMES THE EVENTS BY SYMBOL ONLY (2026-09-19): t_jet, t_q,end, t_obs — not
+# "t_jet, jet activation".  False = Part 12's full descriptions.
+PF3B_EVSHORT = true
+PF3B_LEGTITLE = "markers: median + 16th to 84th percentile"
+# the stretch of the clock [Gyr]; may reach beyond TG (the tracks are re-gridded)
+PF3B_TLIM = [-6.0, 4.0]
+PF3B_TSTEP = "None"
+PF3B_Q = ["kappa_gas", "comp", "lsig_h2", "lssfr", "lms", "ldtm"]
+PF3B_NCOL = 3
+# the quantity alone
+PF3B_LAB = { kappa_gas = "$\\kappa_{\\rm gas}$", comp = "$-\\log R_{50,\\rm gas}/R_{50,\\star}$", lsig_h2 = "$\\log \\Sigma_{\\rm H_2}$  [M$_\\odot$ kpc$^{-2}$]", lssfr = "$\\log$ sSFR  [yr$^{-1}$]", lms = "$\\log M_\\star$  [M$_\\odot$]", ldtm = "$\\log M_{\\rm dust}/M_{\\rm metals}$" }
+PF3B_NAME = false
+# the box has 14 and 20 galaxies: a violin, a marker or a clock step needs this many
+PF3B_NMIN = 3
+# tracks: the bootstrap behind the band (None = NBOOT)
+PF3B_NBOOT = "None"
