@@ -1,0 +1,371 @@
+# Knobs of the Q5 notebooks (G8): each notebook reads its own section (simbanator.io.params.load). Values carried
+# over from the source notebooks on 2026-12-01; tune them here, never in the cells. TOML has no null: "None" = None.
+
+
+[kinematic_selection]
+BOXES = ["cis100", "cis50", "cis25"]
+BOX_LABEL = { cis100 = "m100n1024 (sim100)", cis50 = "m50n512 s50 (sim50)", cis25 = "m25n512 (sim25)", cis50nox = "m50n512 s50nox [X-ray off]" }
+# the colours of noxray Parts 5 / 5b
+# D55E00", "label": "m100n1024 (fiducial)"}, "cis50": {"color": "#009E73", "label": "m50n512 s50 (fiducial)"}, "cis25": {"color": "#0072B2", "label": "m25n512 (fiducial)"}}
+BOX_STYLE = { cis100 = { color = "#D55E00", label = "m100n1024 (fiducial)" }, cis50 = { color = "#009E73", label = "m50n512 s50 (fiducial)" }, cis25 = { color = "#0072B2", label = "m25n512 (fiducial)" } }
+# the m25 quenched rule on the catalogue (dusty_qgs_kappa_selection Part 0 = Q4 [origin])
+MASS_FLOOR = 10.0
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 50
+NSTAR_MIN = 500
+DUST_TO_H2_MIN = 1e-15
+# log M* strictly above this
+MASS_MIN = 10.25
+# anchors at or below this redshift (10 = every anchor of the ladder)
+Z_MAX = 10
+# Gyr, the mass-weighted stellar age at the anchor: at or above this
+AGE_MIN = 1.5
+AGE_MAX = "None"
+# log M_dust/M*: at or above = a dusty QG. THE LABEL, never the selection
+DUSTY_CUT = -4.5
+# zero dust is kept at this log (never dropped)
+P9_FLOOR = -6.5
+SSFR_FLOOR = 1e-19
+HE = 1.36
+# THE CUT: rotating = kappa > 1/3 + ROT_SIG s_iso(N)
+ROT_SIG = 5.0
+# THE SECOND AXIS: log M* strictly above this, ANDed with the kinematic cut (None = off)
+ROT_MASS = "None"
+# the catalogue columns the axis is built from (whole-galaxy kappa_rot of the gas, and its particle count)
+KAPPA_COL = "kappa_gas"
+NGAS_COL = "ngas"
+# the bootstrap of Part 2
+NBOOT = 500
+PAPER_DPI = 300
+# equal-count bins of z in panel (c)
+P2_NBIN = 6
+# the drawing range of the significance axis (values outside are piled into the end bins)
+P2_ZLIM = [-25, 25]
+# "rotation-supported" in the classical sense — reported alongside the significance cut
+P2_HIROT = 0.5
+P2_NBINZ = 40
+# the second figure: the z x log M* plane and what the mass axis adds to the selection
+P2_MASSFIG = true
+# folds of the out-of-fold score behind that figure
+P2_CVK = 5
+# noxray Part 4 (merged): the other cheap axes scored toward the dust label in block (d) - (column, label)
+P1_CHEAP = [["kappa_star", "kappa_rot stars"], ["age", "age [Gyr]"], ["lssfr", "log sSFR"]]
+# the significance cut of the practical block: kappa > 1/3 + P34_SIG s_iso(N)
+P34_SIG = 2.0
+# a "false positive" is a dust-poor galaxy above this kappa (0.5 = a disc, not a ratio near 1/3)
+P34_HIFP = 0.5
+# the noise levels of row (c), in units of the isotropic variance
+P34_FGRID = [1, 2, 4, 9, 20, 50, 120, 300, 800, 2000]
+# the pessimistic ceilings: if the gas is clumped so that N_eff = N / this
+P34_NEFF = [4, 9]
+# equal-count bins of N for the variance check
+P34_NBIN = 8
+P34_MS = 3.0
+P5_NDRAW = 2000
+P5_NBOOT = 2000
+P5_TWIN_DM = 0.2
+P5_BOXES = ["cis50", "cis100", "cis25"]
+# realisations of the degraded sample (each galaxy re-drawn)
+P5B_NREAL = 200
+# the m100 / m50 gas particle mass: n100 = member gas mass / this
+P5B_M100 = 18200000.0
+# smoke test: only the first N galaxies (0 = all)
+P5B_LIMIT = 0
+
+[observer]
+BOXES = ["cis100", "cis50", "cis25"]
+BOX_LABEL = { cis100 = "m100n1024", cis50 = "m50n512", cis25 = "m25n512", cis50nox = "m50n512 s50nox (X-ray off)" }
+# starburst_vs_aging Part 0 (= Q4 [common]): the m25 quenched rule, the cuts, the label
+MASS_FLOOR = 10.0
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 50
+NSTAR_MIN = 500
+DUST_TO_H2_MIN = 1e-15
+MASS_MIN = 10.25
+Z_MAX = "None"
+AGE_MIN = 1.5
+AGE_MAX = "None"
+# log M_dust/M*: THE observable threshold — the user's f_dust > 1e-4
+DUSTY_CUT = -4.0
+# zero dust is kept at this log (never dropped)
+FLOOR = -6.5
+SSFR_FLOOR = 1e-19
+# helium correction on the simulated (hydrogen-only) M_H2
+HE = 1.36
+JET_LOGMBH = 7.5
+JET_FEDD = 0.2
+W_FULL = 0.999
+XRAY_FGAS_MAX = 0.2
+# "high kappa" in Part 1 = kappa > 1/3 + ROT_SIG s_iso(N) (starburst Part 0)
+ROT_SIG = 3.0
+# the branch pass (view V1): drop broken chains, the event tolerance [Gyr]
+DROP_BROKEN = true
+TOL = 0.4
+SEED = 11
+PAPER_DPI = 300
+# the band on every fraction: the Beta posterior, a = 1 ("flat") or 1/2 ("jeffreys")
+BETA_PRIOR = "flat"
+# the peel's group names (Q4 the_split P1D_NAMES[:2]) -> starburst's "burst" / "aging", and their colours
+PEEL_GROUPS = ["dusty QGs", "dust-poor QGs"]
+# d7191c", "dust-poor QGs": "#2c7bb6"}
+PEEL_COLORS = { "dusty QGs" = "#d7191c", "dust-poor QGs" = "#2c7bb6" }
+P4_NDRAW = 2000
+# only snapshots after the truncation are eligible (a QG, not a still-forming one)
+P4_POST = true
+P4_UNIQ = true
+# "observable" is a depth: the answer must be quoted with its cut
+P4_LADDER = [-3.5, -4.0, -4.5, -5.0, -5.5]
+P4_KLAD = [0.0, 2.0, 5.0, 8.0]
+# a probability is quoted only above this many contributing galaxies
+P4_MINN = 3
+P4_SEED = 4
+P9_BOXES = ["cis50", "cis100"]
+# THE ADOPTED CUT: "disky" = kappa_rot(*) above this
+P9_KSTAR = 0.5
+# ... drawn as thin lines beside it, because the answer depends on where it is put
+P9_KALT = [0.4, 0.45]
+P9_RULE = "ssfr"
+# a point is drawn only with this many disky QGs behind it
+P9_NMIN = 5
+# ... and a kappa_* bin of panel (a) needs this many: the lowest bin holds
+# a handful of oddities and would put a spurious upturn at the left edge
+P9_KNMIN = 25
+# A BULGE-TO-TOTAL RATIO INSTEAD?  Not a measured one — nothing in the catalogue decomposes the light.  What
+# CAN be written down is the two-component reading of kappa_* itself: if a galaxy is a disc with
+# kappa_disc and a bulge that is isotropic (kappa = 1/3), then kappa_* = (1-B/T) kappa_disc + (B/T)/3 and
+# B/T  =  (kappa_disc - kappa_*) / (kappa_disc - 1/3)
+# Panel (a) carries that as a SECOND AXIS on top.  It is a relabelling, not a new measurement: B/T is a
+# monotone function of kappa_* here, so it cannot rank galaxies differently — it only puts the threshold in
+# units an observer recognises (kappa_* = 0.50 is B/T = 0.66, 0.40 is 0.85).  A real B/T needs a bulge-disc
+# decomposition of the mock images, which is the m25 imaging products' business, not this catalogue's.
+# draw the implied B/T axis on panel (a)
+P9_BT = true
+# the kappa_rot a pure disc is given in that reading
+P9_KDISC = 0.85
+# the kappa_* bins of panel (a)
+P9_KB = [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.75]
+# the jitter of the individual galaxies in panel (b), in redshift
+P9_JIT = 0.01
+PF7_STEM = "ba_paper_guidance"
+# the box with the statistics (m50n512 has 1/8 of the volume)
+PF7_BOX = "cis100"
+# the anchors nearest these (None = every anchor with PF7_NMIN QGs)
+PF7_ZS = [0.3, 0.7, 1.0, 1.3, 1.8, 2.0]
+# "disky" = B/T at or below this — the diskiest cut first.  WHERE THE POPULATION
+# IS: under kappa_disc = 0.85 the median quenched galaxy of m100n1024 sits at
+# kappa_* = 0.30, i.e. B/T = 1 — the relabelling saturates — and B/T <= 0.8 / 0.9 /
+# 0.95 (kappa_* >= 0.44 / 0.39 / 0.36) are its 5 / 13 / 20 % most rotation-
+# supported members.  B/T <= 0.7 keeps 1.5 %, B/T <= 0.5 a few dozen galaxies.
+PF7_BT = [0.95, 0.85, 0.75]
+# the quenched rule, as in Part 9: "ssfr" | "notebook"
+PF7_RULE = "ssfr"
+# quenched galaxies an anchor needs to get a panel
+PF7_NMIN = 80
+# disky galaxies a curve needs
+PF7_CMIN = 10
+# "conditional" = P(dusty | disky QG);  "joint" = P(disky AND dusty | QG)
+PF7_MODE = "conditional"
+PF7_NCOL = 3
+# the y axis stops here [%]: no curve goes above it and the rest is room for the labels
+PF7_YMAX = 80
+# 5c2a0a", "#b5541b", "#e0a06a", "#f0d0a8"]   # the cuts, diskiest first, in dust: dark to pale
+# brown; every QG is grey
+PF7_COL = ["#5c2a0a", "#b5541b", "#e0a06a", "#f0d0a8"]
+# the no-morphology curve: every quenched galaxy
+PF7_ALL = true
+# write the share of the quenched population each cut keeps
+PF7_SHARE = true
+PF7B_STEM = "ba_paper_guidance_contrast"
+# THE CLASSES, by B/T: <= edges[0], then (edges[i-1], edges[i]], then (edges[-1], 1), then
+# B/T = 1 (PF7B_SAT).  Under kappa_disc = 0.85: B/T 0.8 / 0.9 = kappa_* 0.44 / 0.39.
+PF7B_EDGES = [0.8, 0.9]
+# the galaxies the relabelling SATURATES (kappa_* <= 1/3, B/T clipped to 1 — the pure
+# spheroids, ~60 % of the quenched population) as their own class and the REFERENCE
+# of the ratio strip; False folds them into the last bin
+PF7B_SAT = true
+PF7B_ZS = "None"
+# the ratio is drawn only where BOTH classes still hold this many dusty galaxies
+PF7B_KMIN = 3
+# the ratio band: draws from the two Beta posteriors — numerical, no approximation
+PF7B_NDRAW = 4000
+# the ratio axis (log)
+PF7B_RLIM = [0.5, 20.0]
+PF7B_RBG = "#f1f1ee"
+PF7B_RGAP = 0.12
+PF7B_NCOL = 3
+# 5c2a0a", "#b5541b", "#e0a06a", "#4a6fa5", "#9aa7b8"]   # the classes, diskiest first; the reference
+# (the pure spheroids) always takes the LAST colour
+PF7B_COL = ["#5c2a0a", "#b5541b", "#e0a06a", "#4a6fa5", "#9aa7b8"]
+# THE BLOCK ON EACH PANEL (2026-09-18, v4): the typical dust-to-molecular-gas ratio of every
+# class, delta_DGR = log M_dust / M_H2 (PF7B_DGR_HE: M_H2 x HE, Part 1's ldh2 convention — SIMBA's
+# M_H2 is hydrogen only), the PF7B_DGR_STAT ("median" | "mean") over the class's galaxies that
+# hold H2 and dust, in the class colours.  No counts, no test statistics on the figure: those
+# go to the printout and the CSV (PF7B_STATS_FULL).
+PF7B_DGR = true
+PF7B_DGR_STAT = "median"
+PF7B_DGR_HE = true
+PF7B_STATS_FS = 15.0
+PF7B_ZFS = 17.0
+PF7B_DISC_BT = 0.85
+# ... and its dusty SPHEROIDS: B/T above this
+PF7B_SPH_BT = 0.9
+# the printout: N_QG, dusty discs vs dusty spheroids, AUC(kappa_*), P(ordered), rho_S per anchor
+PF7B_STATS_FULL = true
+# THE LEVEL TO EMPHASISE [%]: a marked line with a light band below it on every probability panel
+PF7B_YMARK = 30.0
+# the probability axis: None = per ROW of panels, the smallest multiple of 10 % above every band
+# in the row (the low-z row then stops at ~50 % instead of 80 %); a number fixes it everywhere
+PF7B_YMAX = "None"
+PF7C_STEM = "ba_bt_populations"
+# True = one panel, every anchor pooled
+PF7C_POOL = false
+PF7C_NCOL = 3
+# 2b6ca3", "Q": "#c0392b"}
+PF7C_COL = { SF = "#2b6ca3", Q = "#c0392b" }
+PF10_STEM = "ba_paper_ks"
+PF10_BOX = "cis25"
+# the aperture: the face-on H2 half-mass radius (the observed convention)
+PF10_AP = "R50_H2"
+# the legend names things and nothing else (no N, no criteria, no run, no fit numbers)
+PF10_TERSE = true
+PF10_NMIN = 3
+# which reference relations to draw (any key of KS_RELATIONS)
+PF10_RELS = ["VERTICO"]
+# the star-forming galaxies of the box: their contours (+ a faint cloud)
+PF10_SF = true
+# the individual galaxy tracks, faint (off: the medians alone)
+PF10_TRACKS = false
+# KDE contours of the OBSERVED points — the SF galaxies, and each group at
+# PF10_CSTAGE — enclosing PF10_CLEV of the density
+PF10_CONT = true
+PF10_CSTAGE = "end"
+PF10_CLEV = [0.5, 0.9]
+# points a contour needs
+PF10_CMIN = 5
+# only galaxies anchored below this redshift (None = every anchor) — the
+# epoch a z = 0 Virgo reference can be held against; the SF cloud too
+PF10_ZMAX = 0.5
+# what "dusty" / "dust-poor" mean HERE: "fdust" = the observable threshold,
+# log M_dust/M* >= DUSTY_CUT at the anchor, applied to EVERY quenched galaxy
+# of the box in the tracks (the catalogue's pop label — many more points);
+# "peel" = Part 1b's two groups (the sample of the rest of the notebook)
+PF10_SPLIT = "fdust"
+# ks_tracks_lib.HE_FACTOR, verbatim (the tracks store the He-corrected column)
+HE_FACTOR_KS = 1.36
+KS_REF_IMF = "kroupa"
+# multiply an SFR by this to put it on Chabrier
+# (Madau & Dickinson 2014: Salpeter -> Kroupa 0.67, -> Chabrier 0.63)
+KS_IMF_TO_CHABRIER = { chabrier = 1.0, kroupa = 0.94, salpeter = 0.63 }
+
+[box_comparison]
+SIMS = ["cis25", "cis100"]
+# same snap <-> z mapping in both boxes
+ANCHORS = [134, 105]
+# selection
+LOGM_MIN = 10.0
+NSTAR_MIN = 20
+MASS_BINS = [[10.0, 10.4], [10.4, 10.8], [10.8, 11.6]]
+# quenched: sSFR <  0.2 / t_H(z)
+PASSIVE_FACTOR = 0.2
+# SF:       sSFR >= 0.5 / t_H(z)   (between the two = green valley, dropped)
+SF_FACTOR = 0.5
+# satellites carry part of the environment difference between boxes
+CENTRALS_ONLY = false
+SEED = 42
+# cosmic-variance jackknife: box divided into N_JK_SIDE^3 sub-volumes
+N_JK_SIDE = 2
+# cis100 divided into N_CV_SIDE^3 sub-volumes of exactly the cis25 box size (100/25 = 4 per side): their scatter measures the
+# cosmic variance of a 25 Mpc/h volume directly (Part 1c)
+N_CV_SIDE = 4
+# minimum gravitational softening, Plummer-equivalent [comoving kpc/h] (Dave+19); forces are Newtonian only beyond ~2.8 eps
+EPS_MIN_CKPC_H = { cis25 = 0.25, cis100 = 0.5 }
+# measurement: the RT apertures [physical kpc]
+APERTURES_KPC = [1.0, 3.162, 10.0, 31.62]
+# False: all stars in the 100 kpc reduced aperture (same in both boxes)
+STAR_MEMBER_ONLY = false
+# Okabe-Ito, CVD-safe
+# 0072B2", "cis100": "#D55E00"}
+COLORS = { cis25 = "#0072B2", cis100 = "#D55E00" }
+BOXLAB = { cis25 = "cis25 (m25n512)", cis100 = "cis100 (m100n1024)" }
+CLASSES = ["Q", "SF"]
+CLSLAB = { Q = "quenched", SF = "star-forming" }
+N_BOOT = 400
+PROF_KEYS = ["sig_star", "sig_dust", "sig_h2"]
+
+[number_counts]
+SIM_NAME = "cis100"
+# Mpc/h, used for sanity only
+BOX = 100
+# z ~ 0 end of the snapshot axis (snap 151 == z = 0; 150 ~ z < 0.01) and z ~ 4.8 start
+START_SNAP = 150
+END_SNAP = 44
+# log10(M*/Msun) floor of the census
+MASS_FLOOR = 9.5
+# passive if sSFR < PASSIVE_FACTOR / t_H
+PASSIVE_FACTOR = 0.2
+# radiative / feedback efficiency for the AGN energy proxy
+EPS_R = 0.1
+Z_TARGET_OBS = 0.3
+OBS_LOGM = [10.0, 12.0]
+OBS_LOGMH = [13.0, 14.5]
+OBS_LSSFR_W = [-2.0, -1.0]
+MH2_DET = 1000000000.0
+FEDD_EFF = 0.01
+FEDD_HIGH = 0.1
+# 'not acting': L_bol = 0.1*Mdot*c^2 below this [erg/s]
+DORM_LBOL = 1e+40
+C_LOW = "0.45"
+C_MID = "#FF8C00"
+C_HI = "#C2185B"
+# FF8C00", "#C2185B", "#0173B2"
+C_JET = "#0173B2"
+# 7570B3"
+C_DORM = "#7570B3"
+FS_IN_TICK = 17
+FS_IN_TITLE = 18
+# 'dusty' cuts on log10(Mdust/M*)
+DFRAC_THRESH = [-5.0, -4.0, -3.0]
+# cold-dust bracket [K] for quiescent ISM
+T_DUST_LIST = [20.0, 25.0]
+# emissivity index
+BETA_MBB = 1.8
+# observed-frame bands
+LAM_OBS_UM = { 850um = 850.0, "1.2mm" = 1200.0 }
+# drop local shells (d_L -> 0 blow-up)
+ZMIN_COUNTS = 0.1
+Z_TARGET = 0.3
+FS_LAB = 26
+FS_TICK = 20
+FS_LEG = 18
+FS_TITLE = 24
+# MS: sSFR > this / t_H(z); quiescent: sSFR < PASSIVE_FACTOR / t_H(z)
+MS_FACTOR = 1.0
+Z_LIST = [0.0, 0.3, 0.4, 0.6, 0.7]
+GRP_LOGMH = [13.0, 14.5]
+# observable-facing anchors [erg/s] (see markdown refs)
+LBOL_MOD = 1e+42
+LBOL_STRONG = 1e+44
+W_BACK = 4
+W_FWD = 4
+# min valid window epochs to classify a galaxy
+MIN_VALID_W = 5
+# duty >= this -> steady ; < TEMP_FRAC -> temporary
+STEADY_FRAC = 0.75
+TEMP_FRAC = 0.25
+# ---- knobs (independent of OBS_LSSFR_W, which now ONLY shades the observed-range band) ----
+# "below_ms": keep galaxies below the cut; "all": every group source
+SAMPLE_MODE = "all"
+# log10 sSFR [Gyr^-1] hand cut for 'below MS'; None -> MS_FACTOR/t_H (MS boundary)
+SSFR_CUT_HAND = "None"
+# log10 sSFR [Gyr^-1] hand value for the MS-ridge line; None -> empirical
+MS_SSFR_HAND = "None"
+
+[analogues_almac11]
+OBS_PHOT_HOOK = "None"
+ARMS = ["dust_on", "dust_off", "nenkova_i90", "nenkova_i60", "nenkova_i30"]
+# b30000", "nenkova_i60": "#e34a33", "nenkova_i30": "#fc8d59"}
+COL = { no_AGN = "tab:blue", AGN = "tab:orange", obs = "k", nenkova_i90 = "#b30000", nenkova_i60 = "#e34a33", nenkova_i30 = "#fc8d59" }
+# the CEERS targets' CIGALE fiducial outputs (analogues_specphot_cis100 Part 0: OBS_DIR, TARGETS[...]['best_model' / 'obs_id'])
+CEERS_OBS_DIR = "obs_data/pilot_specphot_cigale_chab"
+CEERS_FILES = { 719 = ["719_best_model.fits", "719"], 2962 = ["2962_best_model.fits", "2962"] }
+BAND_PIVOT_UM = { "best.MCam_u" = 0.381, "best.subaru.suprime.IB427" = 0.426, "best.SUBARU_B" = 0.446, "best.subaru.suprime.IB464" = 0.464, "best.MCam_g" = 0.487, "best.subaru.suprime.V" = 0.548, "best.subaru.suprime.r" = 0.629, "best.SUBARU_i" = 0.768, "best.vista.vircam.J" = 1.254, "best.vista.vircam.H" = 1.646, "best.vista.vircam.Ks" = 2.149, "best.IRAC1" = 3.557, "best.IRAC2" = 4.504, "best.IRAC3" = 5.738, "best.IRAC4" = 7.927, "best.MIPS1" = 23.68, "best.PACS_green" = 100.0, "best.PSW" = 250.0, "best.ALMA6" = 1250.0 }

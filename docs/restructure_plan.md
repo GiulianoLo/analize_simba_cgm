@@ -712,3 +712,27 @@ class panels, pxr 5d.
   `galaxy_spectrum` = spectra.build_snapshot's per-galaxy arrays (exact lines) on a fake Synthesizer (none
   installed locally). omega_feasibility/ still uses its own copies (not switched: live, uncommitted project).
   219 tests pass.
+
+### Step 7 — Q5 q5_observable/ (2026-12-01, branch omega-feasibility, uncommitted, not deployed)
+
+User decision 2026-12-01: accept the process map's PROPOSED verdicts for Q5. Built by `tools/restructure/build_q5.py`
+(cluster copies of every source = local, checked). Five notebooks + params.toml + README:
+- `kinematic_selection` = kap Part 2 (+ nox Part 4 merged: its cheap-axis AUCs, `P1_CHEAP`; its Sigma_e / R_e rules dropped)
+  -> agn Part 34 (on this sample; `S32` / `_cv32` shim = Part 1's `_cv2`; block (e) = Part 22's dose x geometry removed)
+  -> nox Parts 5, 5b (on this sample and label; `NOX_P5B_LIMIT` -> `P5B_LIMIT`). Sample = anchor_sample with Q4 [origin]'s
+  values (ROT_SIG 5, ROT_MASS None, DUSTY_CUT -4.5). RUN LOCALLY (29 s, product copies): m100 rotating 608 = kap's last
+  cluster output; 4909 rows = 5151 minus the s50nox rows. Part 4 skips off-cluster.
+- `observer` = sba Parts 4, 9 (size warning removed), 16, 16b, 16c (FIX: PF7B_BT -> PF7_BT + PF7B_EDGES), 19 (registry
+  ks_tracks), ism Part 7 REWRITTEN on V7 pieces (no Sigma_e column, no AGN-state / class populations, MW contrast table),
+  rdq Part 7 MINED = R20/R80, R20/R50 per stage from `dust_profiles` (UNSTAMPED June build: warned; no R50 tracks, no
+  clock view, no fast/slow). Groups of Parts 1/4 = `peel_labels` (burst = dusty QGs, aging = dust-poor). RUN LOCALLY (19 s)
+  with a peel_labels made by the_split locally (WRITE_PEEL_LABELS) - peel_labels does NOT exist on the cluster yet.
+- `box_comparison` = box Parts 0, 1, 1b, 1c, 3 (re-run needed: old run used pos @ evecs.T), 4, 4b, 4c; reads the
+  pipeline's boxcomp_extract_sample.fits; figures to q5_observable/box_comparison. Static check only (catalogues).
+- `number_counts` = rdq VII section 10 whole (cells 150-170), setup replaces section 0 (sim, COSMO, snaps, figpath,
+  TABLEDIR, _wilson, EPS_R); census cache reused from output/cis100/caesar_sfh. Cell 162's FS_* stay in code (differ from
+  155's). Static check only.
+- `analogues_almac11` = a11 Parts 0-1 (hyperion import dropped) + Part 1b = cis100 Part 1's CEERS observed side via
+  obs.analogues.observed_sed (checked on the local Chabrier CIGALE files: 22 bands each). FINDING: the CEERS CIGALE run is
+  not on the cluster (obs_data/pilot_specphot_cigale_chab missing) - stage it; Part 1b skips until then.
+- NEXT: q6_radial_av (incl. a11 Parts 3, 7-9), visuals, then step 8.
