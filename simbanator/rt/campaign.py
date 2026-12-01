@@ -265,7 +265,13 @@ def check_snapshots(sim, snaps, pf, hydro_dir_base=None, prefix=None, need_bh=Fa
         if not snp and not cuts:
             pf.fail(f"snap {s}: neither the snapshot (for an extraction) nor cutouts")
         if need_bh and cuts and not p5:
-            pf.fail(f"snap {s}: cutouts lack PartType5 - re-extract before any BH_SED arm")
+            # The extraction step re-extracts every selected cutout without PartType5 from the snapshot, and
+            # verify_bh_cutouts is the gate before staging; only without the snapshot is this unrecoverable.
+            if snp:
+                pf.warn(f"snap {s}: cutouts without PartType5 (first file) - the extraction re-extracts the "
+                        "selected ones from the snapshot; the BH check after it is the gate")
+            else:
+                pf.fail(f"snap {s}: cutouts lack PartType5 and the snapshot is missing - BH_SED arms cannot run")
 
 
 def preflight(arms, sim=None, snaps=(), *, hydro_dir_base=None, prefix=None, masters_dir=MASTERS_DIR,

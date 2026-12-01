@@ -115,3 +115,31 @@ def test_bh_field_check_and_front_end(tmp_path):
     assert rc.powderday_front_end(str(tmp_path / "none.sh")) == (None, None)
     real = os.path.join(MASTERS_DIR, "cosmology_setup_all_cluster.cis.sh")
     assert rc.powderday_front_end(real)[0] is not None
+
+
+class _FakeSim:
+    def __init__(self, root, has_snapshot):
+        self.root, self.has_snapshot = root, has_snapshot
+
+    def get_caesar_file(self, s):
+        p = self.root / f"cat_{s:03d}.hdf5"
+        p.touch()
+        return str(p)
+
+    def get_snapshot_file(self, s):
+        return str(self.root / ("snap.hdf5" if self.has_snapshot else "missing.hdf5"))
+
+
+@pytest.mark.parametrize("has_snapshot", [True, False])
+def test_cutouts_without_bh_fail_only_without_the_snapshot(tmp_path, has_snapshot):
+    """Old cutouts without PartType5 are re-extracted from the snapshot (warn); without it they are a FAIL."""
+    (tmp_path / "snap.hdf5").touch()
+    cdir = tmp_path / "cuts" / "snap_091"
+    cdir.mkdir(parents=True)
+    with h5py.File(cdir / "m100n1024_snap091_gal000001.h5", "w") as f:
+        f.create_group("PartType0")
+    pf = rc.Preflight()
+    rc.check_snapshots(_FakeSim(tmp_path, has_snapshot), [91], pf, hydro_dir_base=str(tmp_path / "cuts"),
+                       prefix="m100n1024", need_bh=True)
+    assert (len(pf.fails) == 0) == has_snapshot
+    assert (len(pf.warns) == 1) == has_snapshot
