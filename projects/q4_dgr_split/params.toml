@@ -1,0 +1,212 @@
+# Knobs of the Q4 notebooks (G8): [common] is read by every notebook (projects/q4_dgr_split/_ba.py: Part 0,
+# Part 1 and THE PEEL of starburst_vs_aging), each notebook reads its own section on top
+# (simbanator.io.params.load). Values carried over from the cluster copies on 2026-12-01; tune them here,
+# never in the cells. TOML has no null: "None" = None.
+
+
+[common]
+# the three X-ray-on resolutions, in this order everywhere
+BOXES = ["cis100", "cis50", "cis25"]
+NOX_BOX = "cis50nox"
+BOX_LABEL = { cis100 = "m100n1024", cis50 = "m50n512", cis25 = "m25n512", cis50nox = "m50n512 s50nox (X-ray off)" }
+MASS_FLOOR = 10.0
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 50
+NSTAR_MIN = 500
+DUST_TO_H2_MIN = 1e-15
+# log M* strictly above this
+MASS_MIN = 10.25
+# anchors at or below this redshift (None = every anchor of the ladder)
+Z_MAX = "None"
+# Gyr, the mass-weighted stellar age at the anchor: at or above this
+AGE_MIN = 1.5
+# Gyr, an upper bound if wanted (None = none)
+AGE_MAX = "None"
+DUSTY_CUT = -4.0
+# zero dust is kept at this log (the end point of the removal, never dropped)
+FLOOR = -6.5
+SSFR_FLOOR = 1e-19
+# helium correction on the simulated (hydrogen-only) M_H2
+HE = 1.36
+JET_LOGMBH = 7.5
+JET_FEDD = 0.2
+# "full-velocity jet": w_jet = clip(log10(0.2/f_Edd), 0, 1) at/above this
+W_FULL = 0.999
+# SIMBA's X-ray condition, M_gas/M_* below this (Dave+19); was the env variable XRAY_FGAS_MAX
+XRAY_FGAS_MAX = 0.2
+ETA_RAD = 0.1
+# an epoch is drawn only where this many galaxies contribute
+NMIN = 5
+# the bootstrap band (was the env variable BA_NBOOT); drop it for a smoke test
+NBOOT = 400
+SEED = 11
+PAPER_DPI = 300
+# THE BAND ON EVERY FRACTION IN THIS NOTEBOOK (2026-09-18, replaces the Wilson interval): the
+# Beta posterior of a binomial fraction — Beta(k + a, n - k + a) with a = 1 ("flat") or 1/2
+# ("jeffreys") — read at the quantiles Phi(-z), Phi(+z), so z = 1 is the 68 % credible band.
+# Exact at k = 0 and k = n and inside [0, 1] by construction; the point estimate stays k / n.
+# It treats the galaxies as independent draws: it is the SAMPLING band of one realisation, not
+# the cosmic variance of a 100 Mpc box (which needs positions and an octant jackknife).
+BETA_PRIOR = "flat"
+KDE_NGRID = 512
+CTRL_COLS = ["t_anchor", "log_mstar"]
+# quantiles per control axis
+CTRL_Q = 3
+FAST_CUT = -1.25
+# None = every box with a histories cache (BOXES_OK)
+P1_BOXES = "None"
+# a branch is kept only with this many existing snapshots
+P1_NMIN = 3
+# drop the broken branches before anything downstream (the peel, the tracks, the gallery); False
+# keeps them, flagged, and the printout says how many
+P1_DROP_BROKEN = true
+# Gyr: an event scalar is read at the nearest snapshot within this of the event time
+P1_TOL = 0.4
+# Gyr before the SFT over which f_burst (the mass formed in the last burst) is integrated
+P1_BURST = 1.0
+# Gyr before the SFT in which the sSFR peak is looked for
+P1_PKW = 3.0
+# the quantity whose PEAK TIME is recorded (t_peak / dt_peak); the peak VALUE is stored for all
+P1_PKQ = "lsig_h2"
+# the quantity whose MINIMUM inside the window defines C (below); its time is t_min / dt_min
+P1_MNQ = "lr_gas"
+P1_TRK = ["lsig_h2", "lsig_gas", "lr_gas", "comp", "kappa_gas", "kz", "lfgas", "lfd", "lfh2", "ldh2", "ldg", "ldtm", "lssfr", "lms", "age", "lmdot", "xr"]
+P1_ZDUST = false
+# the clocks the tracks are gridded on: any key of P1_EV below
+P1_CLOCKS = ["sft", "jet", "x1", "qt"]
+P1_WIN = ["sft", "qt"]
+P1_WOFF = [0.0, 0.5]
+# the event the abscissa is zeroed on: any of P1_CLOCKS  (sft | jet | x1 | qt)
+P1B_CLOCK = "jet"
+# galaxies, not anchors
+P1B_UNIQ = true
+# an epoch column is used at all only with this many galaxies in it
+P1B_NMIN = 3
+# ... and its VALLEY is trusted only with this many: a mode needs a crowd
+P1B_NPER = 50
+# the percentile range of the y axis (over every epoch at once)
+P1B_YLIM = [1, 99]
+P1B_BW = 0.5
+P1B_PROM = 0.15
+# ... and two peaks are two modes only if the valley falls below this x the lower one
+P1B_DEEP = 0.75
+# the quantity whose heatmap is peeled
+P1D_ON = "lfd"
+# Gyr: only look for regions after this point on the clock
+P1D_T0 = 0.0
+# the cells of the map
+P1D_NY = 60
+# a cell is "bright" within this fraction of the peak OF ITS OWN SIDE of the valley.
+# THE FIRST KNOB OF RESTRICTIVENESS: 0.45 takes the whole ridge, 0.75 only its core.
+P1D_BRIGHT = 0.6
+# a bright blob smaller than this many cells is not a region
+P1D_MINCELL = 3
+# ... and a region fewer than this many tracks ever enter is not one either
+P1D_MINGAL = 10
+# epochs of gap a region may jump: a valley is only GRADED in some columns,
+# and the ridge between two of them is the same ridge.  0 = no bridging,
+# which leaves one-column regions no track can be inside twice.
+P1D_BRIDGE = 1
+# THE SECOND: epochs a track has to spend inside a region to belong to it.  2 lets a
+# galaxy that merely crosses the region join it; 4 asks it to live there.
+P1D_NHIT = 3
+# THE THIRD: and at least this FRACTION of the epochs it exists for inside the
+# region's own time window — so a long track is not favoured over a short one.
+# 0 = off.  0.5 asks a galaxy to be inside the region for half of its stay.
+P1D_FHIT = 0.0
+# a track that qualifies for BOTH regions belongs to NEITHER: it is a crosser, not a
+# member, and it goes to the intermediates (the overlap is measured and printed
+# BEFORE this is applied, so the diagnostic survives).  False = the first region
+# wins, which is what a sequential peel does on its own.
+P1D_PURE = true
+# None = find the two regions automatically (above the valley, then the residual);
+# or give them by hand as [(t_lo, t_hi, y_lo, y_hi), (t_lo, t_hi, y_lo, y_hi)]
+P1D_REG = "None"
+# THE BOXES THE REGIONS ARE CALIBRATED ON, pooled — and then the SAME
+# CELLS are peeled off every box, so a box too small to find its own regions
+# (m25 has 82 galaxies) is not asked to.  None = every box finds its own.
+P1D_CAL = ["cis100", "cis50"]
+# the three groups, and what every figure
+# from here down calls them.  The FIRST is the upper region of the map, the
+# second the lower one, the third what never entered either.
+P1D_NAMES = ["dusty QGs", "dust-poor QGs", "intermediate"]
+# THE CLOCK: TG = histories.branches.clock_grid(TG_LO, TG_HI, TG_STEP), t - t_event [Gyr]
+# (starburst_vs_aging's np.arange(-3.0, 4.001, 0.25))
+TG_LO = -3.0
+TG_HI = 4.0
+TG_STEP = 0.25
+
+[the_split]
+P1B_CMAP = "magma"
+# what FIG 2 carries the three
+# groups onto (the peeled quantity itself is always dropped from that list)
+P1D_Q = ["comp", "lsig_h2", "kappa_gas", "lssfr", "age", "lmdot"]
+# print what other (P1D_BRIGHT, P1D_NHIT) settings would give
+P1D_SCAN = true
+# True = write the peel_labels product (+ its .prov.json); False = compare with the file only
+WRITE_PEEL_LABELS = false
+V2_BOXES = ["cis100", "cis50", "cis25"]
+# the boxes Figures 2-3 are drawn for (P6_BOX; None = every box)
+V2_DETAIL = ["cis25"]
+# the dust ratio of the fan and of the axis panel: log M_dust / 1.36 M_H2
+V2_Q = "ldh2"
+V2_CLOCK = "qt"
+# THE KINEMATIC CUT: rotating = (kappa_gas - 1/3)/s_iso(N_gas) above this (dusty_qgs ROT_SIG)
+V2_ROT_SIG = 5.0
+# log M* strictly above this, ANDed with the kinematic cut (dusty_qgs ROT_MASS; None = off)
+V2_ROT_MASS = "None"
+# the box with the resolved products
+V3_BOX = "cis25"
+# the axis tested; any column of FR ("tau_q", "t_feed", "lt_feed" also work)
+P1C_X = "ltauq"
+# the KDE bandwidth of the drawn curves (None = Scott)
+P1C_BW = "None"
+# histogram bins
+P1C_NB = 26
+# a group is drawn and scored only above this many galaxies
+P1C_MINN = 8
+# run Silverman on the whole axis as well (~1 min)
+P1C_TEST = false
+P2_SHOW = ["comp @ sft > qt+0.5", "comp @ sft", "comp_c", "lsig_h2 @ jet > sft : max", "ltauq"]
+P2_ADOPT = "peel"
+P2_CUT = "dip"
+# a cut per box (the boxes differ in resolution, so most axes are offset between them)
+P2_PERBOX = true
+# the distributions are over GALAXIES, not anchors
+P2_UNIQ = true
+# True = an epoch that falls off the end of a branch is read AT the end instead of NaN
+P2_CLAMP = false
+# the two names in their SHORT form, for the printed tables (None = P2_LABELS cut)
+P2_SHORT = "None"
+# ("high side", "low side") renames the two groups in every figure from here down.
+# The Part 0 names are "starburst" / "aging" and they belong to an H2-DENSITY axis —
+# say what the groups are when the division is on something else, in a few words:
+# P2_LABELS = ("the gas contracted", "the gas spread out")
+P2_LABELS = "None"
+# True = cut the axis RANKED INSIDE (epoch x mass) cells, not its raw value
+P2_ZCTRL = false
+# "dip" only: a KDE minimum that leaves less than this share on a side is refused and
+# the median is used instead (and said out loud).  None = take the dip wherever it is.
+P2_MINFRAC = 0.15
+# the KDE bandwidth (None = Scott)
+P2_BW = "None"
+P2_NGRID = 512
+# no KDE and no dip below this many galaxies
+P2_MINN = 20
+# ALSO run Silverman on each axis drawn
+P2_TEST = false
+P2_SILV_K = 1
+P2_SILV_N = 200
+P2_SILV_P = 0.1
+# any of P1_TRK; an untracked name now RAISES instead of vanishing
+P3_TRK = ["ldh2", "lms", "lssfr", "age", "lmdot", "lsig_h2", "comp", "kappa_gas", "lfgas", "lfd", "lfh2"]
+# "sft" | "jet" | "x1" — which event the abscissa is zeroed on
+P3_CLOCK = "sft"
+# one row per galaxy (an object with four anchors would otherwise count four times)
+P3_UNIQ = true
+# None = NBOOT
+P3_NBOOT = "None"
+P3_MARKS = true
+P3_XLIM = "None"
+# a separation counts only if the bands stay disjoint for this many consecutive epochs
+P3_RUN = 3

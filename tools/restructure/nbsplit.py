@@ -110,8 +110,11 @@ def _literal(node):
         return False, None
 
 
-def extract_knobs(src, section, exclude=NOT_KNOBS):
+def extract_knobs(src, section, exclude=NOT_KNOBS, allow=()):
     """Move top-level literal ALL_CAPS assignments out of ``src`` -> (new src, [(knob, value, comments)], kept).
+
+    ``allow``: names moved even though the cell assigns them again further down (a knob whose later assignment
+    only normalises it, e.g. under a mode switch): the FIRST, top-level literal is the knob.
 
     Comments directly above a knob and its trailing inline comment travel with it. Tuple targets of literals
     (``A, B = 1, 2``) split into knobs. ``kept``: ALL_CAPS assignments left in the code (not literal / not TOML).
@@ -133,11 +136,13 @@ def extract_knobs(src, section, exclude=NOT_KNOBS):
             if ok and isinstance(v, tuple):
                 v = list(v)
             empty = ok and isinstance(v, (list, dict)) and not v          # a result container, not a knob
-            pairs = [(tgt.id, ok and not empty and tgt.id not in exclude and stores[tgt.id] == 1 and _tomlable(v), v)]
+            pairs = [(tgt.id, ok and not empty and tgt.id not in exclude and (stores[tgt.id] == 1 or tgt.id in allow)
+                      and _tomlable(v), v)]
         elif isinstance(tgt, ast.Tuple) and all(isinstance(e, ast.Name) and KNOB_RE.match(e.id) for e in tgt.elts):
             ok, v = _literal(node.value)
             if ok and isinstance(v, tuple) and len(v) == len(tgt.elts):
-                pairs = [(e.id, e.id not in exclude and stores[e.id] == 1 and _tomlable(x), x)
+                pairs = [(e.id, e.id not in exclude and (stores[e.id] == 1 or e.id in allow) and _tomlable(x)
+                          and not (isinstance(x, (list, dict)) and not x), x)       # an empty container is a result
                          for e, x in zip(tgt.elts, v)]
             else:
                 pairs = [(e.id, False, None) for e in tgt.elts]
@@ -183,8 +188,9 @@ def _cell(kind, text):
 
 
 def build(spec, sources, edits=(), template=None):
-    """-> (notebook dict, {section: knobs}, {section: kept names}). ``sources``: {name: path}."""
-    nbs = {k: json.load(open(p)) for k, p in sources.items()}
+    """-> (notebook dict, {section: knobs}, {section: kept names}). ``sources``: {name: path or an already loaded
+    notebook dict (e.g. with edited cells)}."""
+    nbs = {k: (copy.deepcopy(p) if isinstance(p, dict) else json.load(open(p))) for k, p in sources.items()}
     for nb_name, i, old, new in edits:
         s = "".join(nbs[nb_name]["cells"][i]["source"])
         assert s.count(old) == 1, f"edit {nb_name}[{i}]: {s.count(old)} matches for {old[:60]!r}"
@@ -205,7 +211,7 @@ def build(spec, sources, edits=(), template=None):
             c.pop("id", None)
             if kind == "knobs" and c["cell_type"] == "code":
                 sec = piece[4]
-                src, kn, kp = extract_knobs("".join(c["source"]), sec)
+                src, kn, kp = extract_knobs("".join(c["source"]), sec, allow=piece[5] if len(piece) > 5 else ())
                 c["source"] = src.splitlines(keepends=True)
                 knobs.setdefault(sec, []).extend(kn)
                 kept.setdefault(sec, []).extend(kp)

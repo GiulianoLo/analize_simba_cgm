@@ -1,0 +1,414 @@
+"""Step 7, Q4 (projects/q4_dgr_split): what separates the high-DGR from the low-DGR quenched galaxies (2026-12-01).
+
+    python tools/restructure/build_q4.py          # writes projects/q4_dgr_split/*.ipynb + params.toml
+
+Sources = the local notebooks (code identical to the cluster copies on 2026-12-01; the local ones keep the outputs).
+User decisions 2026-12-01: three notebooks + one panel of the rejected divisions.
+
+  the_split      starburst_vs_aging Part 0 + Part 1 -> _ba.py (view V1 on the library); Part 1b = THE PEEL
+                 (selection.peel, writes the peel_labels product every project reads), Parts 1c, 2, 3; views V2 / V3
+                 (the canonical dusty_qgs_kappa Parts 6 / 7, agn_states Parts 22 / 23 merged into them) drawn under
+                 the peel AND the kappa_gas division (the two live divisions)
+  (next: origin, paper_figures, rejected)
+
+Knobs: the Part 0 / Part 1 / peel knobs -> [common] (both the_split and paper_figures peel with them); every other
+cell's literal knobs -> its notebook's section. The environment-variable knobs become literals first (their defaults).
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).parent))
+from nbsplit import build, save, write_params, extract_knobs  # noqa: E402
+
+SRC = {"sba": ROOT / "starburst_vs_aging.ipynb"}
+OUT = ROOT / "projects" / "q4_dgr_split"
+NBS = {k: json.load(open(p)) for k, p in SRC.items()}       # loaded once; the env edits are applied in memory
+NB = {k: d["cells"] for k, d in NBS.items()}
+
+
+def src(nb, i):
+    return "".join(NB[nb][i]["source"])
+
+
+def edited(nb, i, *pairs):
+    """Cell source with exact replacements (each asserted once)."""
+    s = src(nb, i)
+    for old, new in pairs:
+        assert s.count(old) == 1, f"{nb}[{i}]: {s.count(old)} matches for {old[:70]!r}"
+        s = s.replace(old, new)
+    return s
+
+
+# ── the environment-variable knobs -> literals (their defaults), before the knobs are extracted ─────────────────
+ENV_EDITS = [
+    ("sba", 1, 'XRAY_FGAS_MAX = float(os.environ.get("XRAY_FGAS_MAX", "0.2"))', "XRAY_FGAS_MAX = 0.2"),
+    ("sba", 1, 'NBOOT = int(os.environ.get("BA_NBOOT", "400"))    # the bootstrap band; drop it for a smoke test',
+     "NBOOT = 400    # the bootstrap band; drop it for a smoke test"),
+    ("sba", 7, 'P1C_TEST  = bool(int(os.environ.get("BA_TEST", "0")))', "P1C_TEST  = False"),
+    ("sba", 9, 'P2_TEST   = bool(int(os.environ.get("BA_TEST", "0")))   # ALSO run Silverman on each axis drawn (env BA_TEST=1)',
+     "P2_TEST   = False   # ALSO run Silverman on each axis drawn"),
+    ("sba", 9, 'P2_SILV_K, P2_SILV_N, P2_SILV_P = 1, int(os.environ.get("BA_SILV", "200")), 0.10',
+     "P2_SILV_K, P2_SILV_N, P2_SILV_P = 1, 200, 0.10"),
+    ("sba", 6, "`BA_TEST=1` adds", "`P1C_TEST = true` (params.toml) adds"),
+    # Part 1c: at k = 0 (or k = n) the flat-prior Beta band does not contain k/n, so the drawn error bar went negative
+    # (older matplotlib drew it silently; 3.5+ raises). The bars are clipped at 0; the printed bands are unchanged.
+    ("sba", 7, '_el.append(_rr[0]["fast"] - _rr[0]["fast_lo"])', '_el.append(max(0.0, _rr[0]["fast"] - _rr[0]["fast_lo"]))'),
+    ("sba", 7, '_eh.append(_rr[0]["fast_hi"] - _rr[0]["fast"])', '_eh.append(max(0.0, _rr[0]["fast_hi"] - _rr[0]["fast"]))'),
+]
+for nb, i, old, new in ENV_EDITS:
+    s = src(nb, i)
+    assert s.count(old) == 1, f"env edit {nb}[{i}]: {s.count(old)} matches for {old[:60]!r}"
+    NB[nb][i]["source"] = s.replace(old, new).splitlines(keepends=True)
+
+# ── [common]: Part 0 + Part 1 + the peel's knobs, the ones the Q4 notebooks use ─────────────────────────────────────
+_PEEL_HEAD = src("sba", 5).split("\n\ndef _col_kde")[0]           # the knob block of Part 1b
+_, _K0, _ = extract_knobs(src("sba", 1), "common")
+_, _K1, _ = extract_knobs(src("sba", 3), "common")
+_, _K5, _ = extract_knobs(_PEEL_HEAD, "common")
+NOT_COMMON = {"P1_LAB", "P1_EV", "EPOCHS", "PK_EPOCH", "P1_FALLBACK", "P1_JUMP", "P1_FP", "P1_FPDEC", "GK", "GCOL",
+              "GLAB", "GSH", "KAPPA_ISO", "KAPPA_VARF", "KAPPA_WEFF", "IN", "KIN", "KSEL", "OUT", "_EVTEX",
+              "P1D_COL", "P1D_KEEP", "P1B_CMAP", "P1D_SCAN", "P1D_Q", "_CTX", "BOXES_ALL", "KEY", "PAPER_RC",
+              "HAVE", "BOXES_OK"}
+# P1_JUMP / P1_FP / P1_FPDEC are the critical_points job's now (broken chains + the de-duplication fingerprint);
+# P1D_KEEP is gone (the membership is always written: the peel_labels product); P1B_CMAP / P1D_SCAN / P1D_Q are the
+# figure knobs of the_split's Part 1.
+EXTRA_COMMON = [
+    ("TG_LO", -3.0, ["THE CLOCK: TG = histories.branches.clock_grid(TG_LO, TG_HI, TG_STEP), t - t_event [Gyr]",
+                     "(starburst_vs_aging's np.arange(-3.0, 4.001, 0.25))"]),
+    ("TG_HI", 4.0, []),
+    ("TG_STEP", 0.25, []),
+]
+COMMON = []
+for k, v, c in _K0 + _K1 + _K5:
+    if k in NOT_COMMON:
+        continue
+    COMMON.append((k, v, c))
+COMMON += EXTRA_COMMON
+for k, _, c in COMMON:                                  # XRAY_FGAS_MAX / NBOOT: say they were environment variables
+    if k == "XRAY_FGAS_MAX":
+        c[:] = ["SIMBA's X-ray condition, M_gas/M_* below this (Dave+19); was the env variable XRAY_FGAS_MAX"]
+    if k == "NBOOT":
+        c[:] = ["the bootstrap band (was the env variable BA_NBOOT); drop it for a smoke test"]
+
+
+# ── the_split ─────────────────────────────────────────────────────────────────────────────────────────────────
+def setup(section, extra=""):
+    return ("code", "# ── setup: the knobs (params.toml [common] + [" + section + "]), Part 0 (_ba.py) and Part 1, the branch "
+            "pass of every box (view V1) ──\n"
+            "from simbanator.io import params\n"
+            f"globals().update(params.load(\"q4_dgr_split\", \"{section}\"))\n"
+            "from _ba import *\n"
+            "B1, FR, _BX1 = branch_state(P1_BOXES)\n"
+            "BOXES_OK = list(_BX1)\n" + extra)
+
+
+SPLIT_INTRO = """# Q4 — the split: which quenched galaxies keep their dust
+
+**The question (Q4).** Long after quenching, some quenched galaxies hold a high dust-to-gas ratio and some a low one.
+What separates them: the quenching time, the AGN mode, or the lead time from the AGN activation to the quenching?
+
+This notebook makes **the division** every other project reads, and draws it:
+
+- **Part 1 — the peel** (`selection.peel`): the map of $\\log M_{\\rm dust}/M_\\star$ on the jet clock, its two bright
+  regions, and the three groups (dusty QGs / dust-poor QGs / intermediate). It writes the **`peel_labels`** product
+  (`output/box_resolution/divisions/peel_labels.csv`): the other projects read the groups from there, never by re-running
+  the peel (D4: an analysis is divided only when it names a division).
+- **Part 1c** — does the peel divide the quenching time (SIMBA's fast / slow modes)?
+- **Part 2** — the division adopted (`P2_ADOPT = "peel"`), and the browser of scalar axes.
+- **Part 3** — the two groups on the clock.
+- **Parts 4-5 — the views V2 / V3** (`plotting.view_division`, `plotting.view_resolved`) under the two live
+  divisions: the peel, and the gas kinematics ($\\kappa_{\\rm gas}$ significance, `dusty_qgs_kappa_selection`'s cut).
+
+Split from `starburst_vs_aging.ipynb` (Parts 0, 1, 1b, 1c, 2, 3), `dusty_qgs_kappa_selection.ipynb` (Parts 6, 7) and
+`agn_states_dusty_vs_pure.ipynb` (Parts 22, 23, merged into them) on 2026-12-01. What changed:
+- Parts 0-1 are `_ba.py` on the library (view V1): the histories are the shared G4 product `anchor_histories`
+  (star-ID chains, the kinematics on the same chain) and the events the G3 product `critical_points` (D1). The old
+  kinematic sidecar and the SFT / QT of `ism_prediction_agn_classes` are not read any more.
+- The peel is `simbanator.selection.peel`, the same cell line by line (checked on the cluster products: identical
+  groups, regions, stage maps and overlaps); its knobs are in `params.toml [common]` so `paper_figures` peels the same
+  way. Everything is written to `output/box_resolution/q4_dgr_split/`.
+- No environment variables: `XRAY_FGAS_MAX`, `NBOOT`, `P1C_TEST`, `P2_TEST`, `P2_SILV_N` are knobs.
+
+Next: `origin.ipynb` (where and when the split is made), `paper_figures.ipynb` (figures 1-3), `rejected.ipynb`.
+"""
+
+P1_MD_EDITS = [
+    ("## Part 1b — the selection: the peel", "## Part 1 — the selection: the peel"),
+]
+
+_c5 = src("sba", 5)
+_FIG = _c5[_c5.index("# ── FIG 1 — the three stages"):_c5.index("# ── the membership, carried back to the branch table")]
+
+P1_CODE = '''# ── Part 1 — THE SELECTION: the peel (simbanator.selection.peel; knobs P1B_* / P1D_* in params.toml [common]) ──
+# STAGE 1  the whole map: the brightest connected region at HIGH f_dust -> GROUP 1 (P1D_NAMES[0]).
+# STAGE 2  the same map WITHOUT group 1's tracks: the brightest region at LOW f_dust -> GROUP 2.
+# STAGE 3  what is left -> GROUP 3, the intermediates.  Calibrated on P1D_CAL (pooled), the same cells peeled off
+#          every box.  The membership is written to the peel_labels product (every project reads it from there).
+# figure knobs: P1B_CMAP, P1D_Q, P1D_SCAN (params.toml [the_split])
+from simbanator.selection import peel as _P
+PEELRES = run_peel(B1, _BX1)
+PEEL, _YE, _YC = PEELRES["boxes"], PEELRES["ye"], PEELRES["yc"]
+_CALB, _MASKS, _NOTE = PEELRES["calibrated_on"], PEELRES["masks"], PEELRES["notes"]
+print(f"THE PEEL on {P1D_ON} over the {P1B_CLOCK} clock  —  regions after t = {P1D_T0:+g} Gyr, bright = "
+      f"{P1D_BRIGHT:g} of the peak of its own side of the valley, a track joins at {P1D_NHIT} epochs inside")
+if _CALB:
+    print(f"  CALIBRATED on {' + '.join(_CALB)} pooled ({sum(len(PEEL[b]['A']) for b in _CALB)} galaxies) and the "
+          f"SAME CELLS peeled off every box — a box is never asked to find regions it has no statistics for."
+          + ("   [" + "; ".join(_NOTE) + "]" if _NOTE else ""))
+else:
+    print("  each box finds its own regions (P1D_CAL = None)")
+
+# ── how restrictive to be: what the other settings would give ──
+if P1D_SCAN and _CALB:
+    _w3 = max(10, max(len(str(g)) for g in _G3) + 2)
+    print(f"  HOW RESTRICTIVE?  the calibration pool under other settings — the row marked <- is the one in force:")
+    print(f"      {'bright':>8s} {'nhit':>5s}" + "".join(f"{g:>{_w3}s}" for g in _G3) + f"{'crossers':>10s}{'overlap':>9s}")
+    for _s in _P.restrictiveness(np.vstack([PEEL[b]["A"] for b in _CALB]), TG, _YE, _YC, PEELRES["config"]):
+        print(f"      {_s['bright']:8.2f} {_s['nhit']:5d}" + "".join(f"{_s[g]:{_w3}d}" for g in _G3)
+              + f"{_s['crossers']:10d}" + (f"{_s['overlap'] * 100:8.0f} %" if np.isfinite(_s['overlap']) else "      n/a")
+              + (" <-" if _s["current"] else "   "))
+    print("      crossers = tracks that qualify for BOTH regions (P1D_PURE sends them to the intermediates);\\n"
+          "      overlap = the share of the upper group that also enters the lower region, measured BEFORE that.")
+
+# ── the membership, box by box ──
+ROW1D = []
+for _b in _BX1:
+    _p = PEEL[_b]; _grp, _xo, _xo2, _nb = _p["grp"], _p["overlap"], _p["overlap_back"], _p["crossers"]
+    print(f"  {_b:9s} " + "  ".join(f"{g} {int((_grp == g).sum()):4d}" for g in _G3)
+          + f"   unlabelled {int((_grp == '').sum()):4d} of {len(_grp)}"
+          + (f";  {_xo * 100:3.0f} % of the {_G3[0]} group ALSO enters the {_G3[1]} region" if np.isfinite(_xo) else
+             ";  no " + ("upper" if _p["masks"][0] is None else "lower") + " region")
+          + (f", {_xo2 * 100:3.0f} % the other way" if np.isfinite(_xo2) else "")
+          + (f";  {_nb} crossers -> the intermediates" if _nb and P1D_PURE else
+             f";  {_nb} crossers kept in {_G3[0]}" if _nb else "")
+          + ("   [" + "; ".join(_p["notes"]) + "]" if _p["notes"] and not _CALB else ""))
+    for _g in _G3:
+        ROW1D.append(dict(box=_b, group=_g, n=int((_grp == _g).sum()), overlap_hi_into_lo=_xo,
+                          calibrated_on="+".join(_CALB) if _CALB else _b, quantity=P1D_ON, clock=P1B_CLOCK))
+print("      THE OVERLAP IS THE POINT OF STAGE 2: a high fraction means the two bright regions are the SAME\\n"
+      "      galaxies caught at two times — one story, seen twice.  A low one means they are two populations.")
+
+''' + _FIG + '''# ── the membership: on every branch row (B1[box]["F"]["grp_peel"], set by run_peel), FR, and the product ──
+FR = pd.concat([B1[b]["F"] for b in _BX1], ignore_index=True)
+print(f"\\nthe membership is in FR['grp_peel'] (anchors of one galaxy inherit it through gid): "
+      + ", ".join(f"{g} {int((FR['grp_peel'] == g).sum())}" for g in _G3)
+      + f", unlabelled {int((FR['grp_peel'] == '').sum())} branch rows")
+pd.DataFrame(ROW1D).to_csv(os.path.join(OUT, f"split_peel_{P1D_ON}_{P1B_CLOCK}.csv"), index=False)
+PEEL_LABELS = peel_table(B1, _BX1)
+if WRITE_PEEL_LABELS:
+    _pl = products.path("peel_labels")
+    os.makedirs(os.path.dirname(_pl), exist_ok=True)
+    PEEL_LABELS.to_csv(_pl, index=False)
+    products.stamp(_pl, "peel_labels", tree_links={b: tree_links_for(b) for b in _BX1},
+                   peel={k: (list(v) if isinstance(v, tuple) else v) for k, v in peel_knobs().items()},
+                   boxes=list(_BX1))
+    print(f"product peel_labels -> {_pl}  ({len(PEEL_LABELS)} branch rows)")
+else:
+    _st = products.check("peel_labels")
+    print(f"WRITE_PEEL_LABELS = false: nothing written; the product on disk is {_st['status']} ({_st['path']})")
+    if _st["status"] != "missing":
+        _old = pd.read_csv(_st["path"]).fillna({"grp_peel": ""})
+        _m = PEEL_LABELS.merge(_old, on=KEY, how="outer", suffixes=("", "_disk"), indicator=True)
+        _b = _m[_m["_merge"] == "both"]
+        print(f"  vs the file: {int((_m['_merge'] == 'both').sum())} rows in both, "
+              f"{int((_m['_merge'] == 'left_only').sum())} only here, {int((_m['_merge'] == 'right_only').sum())} only "
+              f"on disk; the label differs on {int((_b['grp_peel'] != _b['grp_peel_disk']).sum())} common rows")
+print("table ->", os.path.join(OUT, f"split_peel_{P1D_ON}_{P1B_CLOCK}.csv"))
+'''
+
+P1_FIGKNOBS = '''# ── Part 1's figure knobs (the peel's own knobs are in [common]) ──
+P1B_CMAP  = "magma"
+P1D_Q     = ["comp", "lsig_h2", "kappa_gas", "lssfr", "age", "lmdot"]    # what FIG 2 carries the three
+                         # groups onto (the peeled quantity itself is always dropped from that list)
+P1D_SCAN  = True         # print what other (P1D_BRIGHT, P1D_NHIT) settings would give
+WRITE_PEEL_LABELS = False   # True = write the peel_labels product (+ its .prov.json); False = compare with the file only
+'''
+
+V2_MD = """## Part 4 — the division picture (view V2) under the two live divisions
+
+`plotting.view_division` is `dusty_qgs_kappa_selection` Part 6 out of the notebook (`agn_states_dusty_vs_pure` Part 22
+merged into it, Part 33 deleted): **Figure 1** per box, (a) the fan of the dust ratio on each galaxy's own quenching
+clock, one curve before $t_{\\rm QT}$ and one per side after it, (b) with `axis` the dust against the division's own
+continuous axis; **Figures 2-3** per box (`V2_DETAIL`): the gas and its kinematics walked through the critical
+points, the $\\Sigma_{\\rm dust}$-$\\Sigma_{\\rm H_2}$ plane walked on the quenching clock, and the rejuvenation test.
+One row per galaxy (the de-duplicated branches).
+
+It is drawn twice, once per live division:
+- **the peel** (`grp_peel`, Part 1): dusty QGs against dust-poor QGs, the intermediates in neither;
+- **the gas kinematics**: rotating = $(\\kappa_{\\rm gas} - 1/3)/s_{\\rm iso}(N_{\\rm gas}) >$ `V2_ROT_SIG` at the anchor
+  (`dusty_qgs_kappa_selection`'s `ROT_SIG = 5`, `ROT_MASS` off as the cluster ran it), with that significance as
+  Figure 1 (b)'s axis.
+
+The view runs its own branch pass with `V2_QUANTITIES` (V1's quantities + $\\Sigma_{\\rm dust}$, $\\Sigma_{\\rm SFR}$)
+and the AGN ignition as an extra epoch; the labels are merged onto it by (box, snap, gal_id).
+"""
+
+V2_CODE = '''# ── Part 4 — view V2 under the peel and under the gas kinematics ──
+from simbanator.histories import V2_QUANTITIES
+from simbanator.plotting import view_division
+V2_RUNS = {}
+for _b in [b for b in V2_BOXES if b in _BX1]:
+    _ev = pd.read_csv(products.require("critical_points", box=_b))
+    _F, _R = branch_pass(_b, sample=QM, hist_file=str(products.require("anchor_histories", box=_b)), events=_ev,
+                         quantities=V2_QUANTITIES, epochs=("ign",) + tuple(EPOCHS), drop_broken=P1_DROP_BROKEN,
+                         he=HE, floor=FLOOR, ssfr_floor=SSFR_FLOOR, zdust=P1_ZDUST, passive_factor=PASSIVE_FACTOR,
+                         mass_floor=MASS_FLOOR, tol=P1_TOL, gate=XRAY_FGAS_MAX, jet_logmbh=JET_LOGMBH,
+                         jet_fedd=JET_FEDD, w_full=W_FULL, verbose=False)
+    _F = _F.merge(B1[_b]["F"][KEY + ["grp_peel"]], on=KEY, how="left")
+    _rot = _F["kz_cat"].to_numpy(float) > V2_ROT_SIG
+    if V2_ROT_MASS is not None:
+        _rot &= _F["log_mstar"].to_numpy(float) > V2_ROT_MASS
+    _F["rot"] = np.where(np.isfinite(_F["kz_cat"].to_numpy(float)), _rot, None)     # no kappa -> no side
+    V2_RUNS[_b] = (_F, _R)
+V2_OUT = {}
+V2_OUT["peel"] = view_division(V2_RUNS, "grp_peel", q=V2_Q, clock=V2_CLOCK, order=_G3[:2], colors=P1D_COL,
+                               detail=V2_DETAIL, outdir=OUT, stem="split_v2_peel")
+V2_OUT["kappa"] = view_division(V2_RUNS, "rot", q=V2_Q, clock=V2_CLOCK, axis="kz_cat", cut=V2_ROT_SIG,
+                                names={True: "rotating gas", False: "no resolved rotation"}, detail=V2_DETAIL,
+                                outdir=OUT, stem="split_v2_kappa")
+'''
+
+V3_MD = """## Part 5 — the division in the resolved m25 products (view V3)
+
+`plotting.view_resolved` is `dusty_qgs_kappa_selection` Part 7 out of the notebook (`agn_states_dusty_vs_pure` Part 23
+merged into it): **(A)** the radial anatomy of the two sides with the m25 star-forming controls, **(B)** the K-S plane
+in the H$_2$ half-mass aperture through the critical points, intrinsic and as ALMA-C11 would see it (the two-tier
+beam rule), with the observed table and one relation, **(C)** printed: the offsets from the relation, and with V1's
+`F` / `R` of the box, $\\tau_q$ and the burst before the SFT per side.
+
+The resolved products exist for the m25 RT sample (`powderday_selection`, the quenched rows). A label is a table keyed
+on (anchor snap, gal_id):
+- **the peel**: `grp_peel` of the anchors in both the RT sample and Part 1's sample (log M* > 10.25, age >= 1.5 Gyr);
+  the RT quenched anchors outside it are unlabelled;
+- **the gas kinematics**: every RT quenched anchor, rotating at $(\\kappa_{\\rm gas} - 1/3)/s_{\\rm iso} >$ `V2_ROT_SIG`
+  (the catalogue's kappa).
+"""
+
+V3_CODE = '''# ── Part 5 — view V3 under the peel and under the gas kinematics (the m25 resolved products) ──
+from simbanator.plotting import view_resolved
+_need = ["powderday_selection", "annulus_ism_truth", "aperture_truth", "annulus_kinematics"]
+_miss = [n for n in _need if products.check(n, sim=V3_BOX)["status"] == "missing"]
+if _miss or V3_BOX not in V2_RUNS:
+    print(f"Part 5 skipped: {V3_BOX} " + (f"lacks {_miss}" if _miss else "has no branch pass above"))
+else:
+    _S = read_table(products.require("powderday_selection", sim=V3_BOX)).to_pandas()
+    _Q = _S[_S["pop"].astype(str).str.strip() == "Q"][["snap", "gal_id"]].astype(int)
+    _C = CAT[CAT["box"].astype(str).str.strip() == V3_BOX][["snap", "gal_id", "kappa_gas", "ngas"]]
+    V3_LAB = _Q.merge(_C, on=["snap", "gal_id"], how="left")
+    V3_LAB["kz_cat"] = kappa_z(V3_LAB["kappa_gas"], V3_LAB["ngas"])
+    V3_LAB["rot"] = np.where(np.isfinite(V3_LAB["kz_cat"]), V3_LAB["kz_cat"] > V2_ROT_SIG, None)
+    _pl = B1[V3_BOX]["F"][["snap", "gal_id", "grp_peel"]]
+    V3_LAB = V3_LAB.merge(_pl, on=["snap", "gal_id"], how="left")
+    V3_LAB["grp_peel"] = V3_LAB["grp_peel"].where(V3_LAB["grp_peel"].isin(_G3[:2]), None)
+    print(f"V3 labels: {len(V3_LAB)} RT quenched anchors of {V3_BOX};  peel: "
+          + ", ".join(f"{g} {int((V3_LAB['grp_peel'] == g).sum())}" for g in _G3[:2])
+          + f";  rotating {int((V3_LAB['rot'] == True).sum())} / not {int((V3_LAB['rot'] == False).sum())}")
+    _F3, _R3 = V2_RUNS[V3_BOX]
+    V3_OUT = {}
+    V3_OUT["peel"] = view_resolved(V3_LAB, "grp_peel", box=V3_BOX, F=_F3, R=_R3, order=_G3[:2], colors=P1D_COL,
+                                   outdir=OUT, stem="split_v3_peel")
+    V3_OUT["kappa"] = view_resolved(V3_LAB, "rot", box=V3_BOX, F=_F3, R=_R3,
+                                    names={True: "rotating gas", False: "no resolved rotation"},
+                                    outdir=OUT, stem="split_v3_kappa")
+'''
+
+V_KNOBS = '''# ── Parts 4-5's knobs ──
+V2_BOXES  = ["cis100", "cis50", "cis25"]   # Figure 1: one column per box (dusty_qgs Part 6's P6_BOXES)
+V2_DETAIL = ["cis25"]    # the boxes Figures 2-3 are drawn for (P6_BOX; None = every box)
+V2_Q      = "ldh2"       # the dust ratio of the fan and of the axis panel: log M_dust / 1.36 M_H2
+V2_CLOCK  = "qt"         # the fan's clock
+V2_ROT_SIG = 5.0         # THE KINEMATIC CUT: rotating = (kappa_gas - 1/3)/s_iso(N_gas) above this (dusty_qgs ROT_SIG)
+V2_ROT_MASS = None       # log M* strictly above this, ANDed with the kinematic cut (dusty_qgs ROT_MASS; None = off)
+V3_BOX    = "cis25"      # the box with the resolved products
+'''
+
+
+# Part 2's mode switch re-assigns these under P2_ADOPT = "peel"; their top-level values are still the user's knobs
+P2_ALLOW = {"P2_SHOW", "P2_ADOPT", "P2_CUT", "P2_PERBOX", "P2_SHORT", "P2_LABELS"}
+
+
+def the_split():
+    spec = [
+        ("md", SPLIT_INTRO),
+        setup("the_split"),
+        ("cells", "sba", 4, 4),
+        ("knobs_code", P1_FIGKNOBS, "the_split"),
+        ("code", P1_CODE),
+        ("knobs", "sba", 6, 11, "the_split", P2_ALLOW),
+        ("md", V2_MD),
+        ("knobs_code", V_KNOBS, "the_split"),
+        ("code", V2_CODE),
+        ("md", V3_MD),
+        ("code", V3_CODE),
+    ]
+    return spec
+
+
+# ── assembly (knob-carrying new cells are extracted the same way as copied ones) ─────────────────────────────────
+def assemble(spec):
+    knobs, kept, real = {}, {}, []
+    for piece in spec:
+        if piece[0] == "knobs_code":
+            s, kn, kp = extract_knobs(piece[1], piece[2])
+            knobs.setdefault(piece[2], []).extend(kn)
+            kept.setdefault(piece[2], []).extend(kp)
+            real.append(("code", s))
+        else:
+            real.append(piece)
+    nb, kn2, kp2 = build(real, NBS)
+    for k, v in kn2.items():
+        knobs.setdefault(k, []).extend(v)
+    for k, v in kp2.items():
+        kept.setdefault(k, []).extend(v)
+    return nb, knobs, kept
+
+
+def _md_edit(nb, i, pairs):
+    c = nb["cells"][i]
+    s = "".join(c["source"])
+    for old, new in pairs:
+        assert s.count(old) == 1, f"md edit [{i}]: {s.count(old)} matches for {old!r}"
+        s = s.replace(old, new)
+    c["source"] = s.splitlines(keepends=True)
+
+
+def main():
+    sections = {"common": COMMON}
+    texts = [open(OUT / "_ba.py").read()]
+    for name, fn, md_edits in (("the_split", the_split, {2: P1_MD_EDITS}),):
+        nb, knobs, kept = assemble(fn())
+        for i, pairs in md_edits.items():
+            _md_edit(nb, i, pairs)
+        for sec, kn in knobs.items():
+            sections.setdefault(sec, []).extend(kn)
+        save(nb, OUT / f"{name}.ipynb")
+        texts += ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
+        print(f"{name}: {len(nb['cells'])} cells; knobs " + ", ".join(f"[{s}] {len(k)}" for s, k in knobs.items())
+              + (f"; kept in code: {sorted(set(sum(kept.values(), [])))}" if any(kept.values()) else ""))
+    # [common] keeps only the knobs something reads (Part 0 had knobs of the parts that went to other projects)
+    _all = "\n".join(texts)
+    unused = [k for k, _, _ in sections["common"] if not re.search(r"(?<![\w.])" + k + r"\b", _all.replace(f"{k} =", ""))]
+    sections["common"] = [x for x in sections["common"] if x[0] not in unused]
+    print("[common] dropped (read by no Q4 notebook):", unused)
+    for sec, kn in sections.items():                  # a knob defined twice in one section would be ambiguous
+        names = [k for k, _, _ in kn]
+        dup = {k for k in names if names.count(k) > 1}
+        assert not dup, f"[{sec}] knobs defined twice: {dup}"
+    common = {k for k, _, _ in sections["common"]}
+    for sec, kn in sections.items():
+        if sec != "common":
+            clash = common & {k for k, _, _ in kn}
+            assert not clash, f"[{sec}] redefines [common] knobs {clash}"
+    write_params(OUT / "params.toml", sections, header=(
+        "# Knobs of the Q4 notebooks (G8): [common] is read by every notebook (projects/q4_dgr_split/_ba.py: Part 0,\n"
+        "# Part 1 and THE PEEL of starburst_vs_aging), each notebook reads its own section on top\n"
+        "# (simbanator.io.params.load). Values carried over from the cluster copies on 2026-12-01; tune them here,\n"
+        "# never in the cells. TOML has no null: \"None\" = None."))
+    print("params ->", OUT / "params.toml", {s: len(k) for s, k in sections.items()})
+
+
+if __name__ == "__main__":
+    main()

@@ -14,7 +14,7 @@ library (`simbanator/`) holds everything used by two projects or more; a project
 | `q6_radial_av/` | Q6 — radial A_V: do redder centres mean higher DGR and a specific evolutionary path |
 | `visuals/` | renders, galleries, time GIFs |
 
-Only `pipeline/` exists so far; the others are created as their notebooks move.
+`pipeline/` and `q4_dgr_split/` exist so far; the others are created as their notebooks move.
 
 ## Rules
 

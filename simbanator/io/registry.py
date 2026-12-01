@@ -255,6 +255,16 @@ PRODUCTS = {
         depends_on=("anchor_histories",), params=("keep_zero", "smooth_window"),
         note="G3: THE event times of every anchor branch (histories.events.EVENTS, Gyr): AGN onsets, "
              "SFT / QT, anchor, broken-chain flag, de-duplication fingerprint (dedup_branches)"),
+    "peel_labels": dict(
+        path="box_resolution/divisions/peel_labels.csv",
+        producer="projects/q4_dgr_split/the_split.ipynb Part 1 (selection.peel)",
+        depends_on=("anchor_histories", "critical_points", "ism_prediction_catalogue"),
+        params=("tree_links", "keep_zero", "smooth_window"),
+        note="Q4: THE selection (a live division, D4: read only by an analysis that names it). One row per branch "
+             "row of the V1 branch pass (box, snap, gal_id, gid, uniq, grp_peel = 'dusty QGs' / 'dust-poor QGs' / "
+             "'intermediate' / '' = no track after t0); the anchors of one galaxy share its gid. The peel knobs "
+             "are in projects/q4_dgr_split/params.toml [the_split] and in the .prov.json. Replaces "
+             "burst_aging/ba_peel_members.csv (starburst_vs_aging Part 1b, unique rows only)"),
     "ism_prediction_agn_classes": dict(
         path="box_resolution/ism_prediction/ism_prediction_agn_classes.csv",
         producer="paper_ism_prediction_boxes Part 6",

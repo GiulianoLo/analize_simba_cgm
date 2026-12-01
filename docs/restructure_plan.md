@@ -477,6 +477,28 @@ q4_dgr_split, q5_observable, q6_radial_av, visuals}`.
   their builders, READMEs. Root legacy notebooks NOT edited (they still print the old sbatch lines; they move later).
   Left at the root for step 8: `submit_flux_extraction.{sh,py}` (dead: run_extract_flux.py is gone).
 
+### Step 7 — Q4 q4_dgr_split/ (2026-12-01, branch omega-feasibility, uncommitted, not deployed, not run on the cluster)
+
+User decisions 2026-12-01: three notebooks (the_split / origin / paper_figures) + rejected.ipynb = ONE panel
+(paper_xray_classes Section 5e, the AUC specificity); the other rejected-division sections are deleted.
+- DONE: `the_split.ipynb` (built by `tools/restructure/build_q4.py`; cluster copies of every Q4 source = local).
+  `_ba.py` = starburst_vs_aging Parts 0-1 on V1 (anchor_sample + branch_pass + window_stats + tracks), the env-var
+  knobs (XRAY_FGAS_MAX, BA_NBOOT, BA_TEST, BA_SILV) are params; output dir `box_resolution/q4_dgr_split`.
+- `simbanator.selection.peel` = Part 1b line by line; checked on the cluster products (4 boxes): groups, region masks,
+  stage maps, overlaps, restrictiveness table and grp_peel on every branch row IDENTICAL to the exec'd cell. Against
+  the Oct-12 cluster run (old histories / events): 3734 galaxies in both, 21 change group (star-ID chains + D1).
+  Tests: tests/test_peel.py (241 pass).
+- New product `peel_labels` (box_resolution/divisions/peel_labels.csv; WRITE_PEEL_LABELS default false = compare).
+- V2 drawn under the peel and under kz_cat > 5 (= the earlier V2 check: m50 +1.83 dex, m25 +1.59); V3 cell untested
+  locally (resolved products only on the cluster).
+- Fix in the moved Part 1c: error bars clipped at 0 (flat-prior Beta band excludes k/n at k = 0; new matplotlib raises).
+- nbsplit: build() takes loaded notebooks; extract_knobs(allow=) for knobs a mode switch re-assigns; empty containers
+  in tuple assignments are not knobs.
+- Whole notebook runs locally in 39 s on copies of the cluster products (scratchpad run_nb.py, not durable).
+- NEXT: origin (kap 4, 4b, 11, 14, 15 fix: keep the state-at-jet, drop the double exponential superseded by Part 18;
+  16; agn 16, 35), paper_figures (sba 10-12b, re-run the peel via _ba.run_peel and assert it equals peel_labels),
+  rejected (pxr 5e); rdq P2 / SII.2 / SIV.5 "mine": covered by G3 + Part 1c, to confirm.
+
 ## Step 6: the divisions project
 
 - D4: `projects/divisions/` defines named schemes (X-ray injection, AGN activation, ...; the
