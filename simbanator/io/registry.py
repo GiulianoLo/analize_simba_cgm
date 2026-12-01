@@ -50,16 +50,16 @@ PRODUCTS = {
     # ── pipeline: merger trees, histories, particle files (shared by every project) ────────────
     "progen_links": dict(
         path="{sim}/progen_links/{catalog}",
-        producer="find_progen_m25_job.py (submit_find_progen_m25.sh)",
+        producer="projects/pipeline/jobs/find_progen_m25_job.py (sbatch projects/pipeline/jobs/submit_find_progen_m25.sh)",
         note="caesar catalogues with tree_data, when the shared ones are read-only (cis25)"),
     "starid_links": dict(
         path="{sim}/starid_links/links_{snap}.hdf5",
-        producer="build_starid_links_job.py (submit_starid_links.sh; also runs locally)",
+        producer="projects/pipeline/jobs/build_starid_links_job.py (sbatch projects/pipeline/jobs/submit_starid_links.sh; also runs locally)",
         note="pair snap-1 -> snap: every shared-star contributor, main / second progenitor, descendant "
              "(histories.links); the mergers are read from it (histories.mergers.starid_mergers)"),
     "starid_skip_links": dict(
         path="{sim}/starid_links/skip_{snap}.hdf5",
-        producer="build_starid_skip_links_job.py (submit_starid_skip_links.sh; also runs locally)",
+        producer="projects/pipeline/jobs/build_starid_skip_links_job.py (sbatch projects/pipeline/jobs/submit_starid_skip_links.sh; also runs locally)",
         depends_on=("starid_links",),
         note="the non-reciprocal main links of snapshot snap (a satellite blended into its host, a blended "
              "near-equal pair) matched 2..kmax snapshots back (histories.links.skip_links); used by the walk "
@@ -100,11 +100,11 @@ PRODUCTS = {
         depends_on=("history_passive_z0",), params=("keep_zero",)),
     "dust_profiles": dict(
         path="{sim}/caesar_sfh/{kind}_allcrit.hdf5",
-        producer="build_profiles_job.py + merge_profiles.py (kind = dust_profiles / cgm_profiles / cgm_temperature)",
+        producer="projects/pipeline/jobs/build_profiles_job.py + merge_profiles.py (kind = dust_profiles / cgm_profiles / cgm_temperature)",
         depends_on=("dust_profile_plan_cis100",), params=("h2_recipe", "frame")),
     "reduced_particles": dict(
         path="{sim}/reduced_particles/snap_{snap:03d}/{prefix}_snap{snap:03d}_gal{gal:06d}.h5",
-        producer="build_reduced_particles_job.py (submit_reduced_particles.sh <plan>)",
+        producer="projects/pipeline/jobs/build_reduced_particles_job.py (sbatch projects/pipeline/jobs/submit_reduced_particles.sh <plan>)",
         depends_on=("dust_profile_plan",), params=("h2_recipe",)),
     "filtered_particles": dict(
         path="{sim}/filtered_particles/snap_{snap:03d}/{prefix}_snap{snap:03d}_gal{gal:06d}.h5",
@@ -226,7 +226,7 @@ PRODUCTS = {
         depends_on=("ism_prediction_catalogue",), params=("tree_links",), stale=_G1),
     "anchor_histories": dict(
         path="box_resolution/histories/anchor_histories_{box}.hdf5",
-        producer="build_anchor_histories_job.py (submit_anchor_histories.sh; also runs locally)",
+        producer="projects/pipeline/jobs/build_anchor_histories_job.py (sbatch projects/pipeline/jobs/submit_anchor_histories.sh; also runs locally)",
         depends_on=("ism_prediction_catalogue", "starid_links"), params=("tree_links",),
         note="G4: replaces ism_prediction_histories (same layout, one group snapNNN per anchor); main branches "
              "on the star-ID links; default sample = the m25 quenched rule on the catalogue cache. Since V1 "
@@ -236,7 +236,7 @@ PRODUCTS = {
              "files built before that lack them -> histories.branch_pass reports NaN kinematics"),
     "environment_histories": dict(
         path="box_resolution/histories/environment_histories_{box}.hdf5",
-        producer="build_environment_histories_job.py (submit_environment_histories.sh; also runs locally)",
+        producer="projects/pipeline/jobs/build_environment_histories_job.py (sbatch projects/pipeline/jobs/submit_environment_histories.sh; also runs locally)",
         depends_on=("anchor_histories",), params=("tree_links",),
         note="G5 (Q1): the environment on the anchor-histories chains (their cat_idx), same layout: central / "
              "satellite, halo members and satellite ISM, parent-halo masses / T_CGM / R200c, distance to the "
@@ -244,14 +244,14 @@ PRODUCTS = {
              "read onto the branch pass with histories.environment.attach_environment"),
     "branch_continuity": dict(
         path="box_resolution/histories/continuity_{box}_{links}_chains.csv",
-        producer="check_branch_continuity_job.py (submit_branch_continuity.sh; also runs locally)",
+        producer="projects/pipeline/jobs/check_branch_continuity_job.py (sbatch projects/pipeline/jobs/submit_branch_continuity.sh; also runs locally)",
         depends_on=("anchor_histories",), params=("tree_links",),
         note="QC of the progenitor links: each step of every anchor branch vs the displacement its velocity "
              "predicts (histories.continuity); jumps = mislinks, breaks = massive chains that stop; "
              "a ..._jumps.csv beside it lists the flagged steps"),
     "critical_points": dict(
         path="box_resolution/events/critical_points_{box}.csv",
-        producer="build_critical_points_job.py (submit_critical_points.sh; also runs locally)",
+        producer="projects/pipeline/jobs/build_critical_points_job.py (sbatch projects/pipeline/jobs/submit_critical_points.sh; also runs locally)",
         depends_on=("anchor_histories",), params=("keep_zero", "smooth_window"),
         note="G3: THE event times of every anchor branch (histories.events.EVENTS, Gyr): AGN onsets, "
              "SFT / QT, anchor, broken-chain flag, de-duplication fingerprint (dedup_branches)"),

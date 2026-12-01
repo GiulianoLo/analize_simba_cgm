@@ -415,84 +415,9 @@ Old import paths still work: `simbanator.analysis.*`, `simbanator.sed.*`, `simba
 `simbanator.visualization.*` and `simbanator.data.convert` are one-line shims that hand back the module
 at its new place (the same object, private names included). New code imports from the new paths.
 
-Repository-root cluster jobs and notebooks (the reduced-particle → Σ-profile pipeline):
+Repository-root notebooks and the cluster jobs (`projects/pipeline/jobs/`):
 
 ```
-├── build_profiles_job.py           # SLURM worker: fixed-binning Σ profiles from a shared plan;
-│                                   #   the physics comes from simbanator.particles.grains
-│                                   #   (gas_components = caesar HI/H2 split, H2 = 0.76·m·fH2 with
-│                                   #   n_H ≥ 0.13 cut, HI = 0.76·m·min(nh, 1−fH2), stamped H2_RECIPE
-│                                   #   — fixed 2026-08-27; nh_from_density, gas_temperature); keeps
-│                                   #   the snapshot readers the reduced job shares (_to_kpc, _to_msun,
-│                                   #   _detect, _components, _halo_of, _XH)
-├── build_reduced_particles_job.py  # SLURM worker: lean 100 kpc reduced particle files (ISM+CGM);
-│                                   #   files carry attr h2_recipe; a stale/absent stamp gets
-│                                   #   m_HI/m_H2 recomputed on the next run (backfill path)
-│                                   #   star fields m_star/member/tform (tform = formation scale
-│                                   #   factor, added 2026-08-27; older files are backfilled);
-│                                   #   `vel` (n,3) km/s peculiar = Velocities x sqrt(a) in BOTH
-│                                   #   groups (added 2026-08-28 for the per-zone kappa_rot of
-│                                   #   the KS notebook; re-running a plan's sbatch backfills it)
-│                                   #   `nh` [cm^-3] per gas particle (added 2026-09-02, the caesar
-│                                   #   recipe of simbanator.particles.grains.nh_from_density, so rho = nh m_p / 0.76):
-│                                   #   the density behind the THERMAL SPUTTERING timescale
-│                                   #   tau_sp = 0.17 Gyr (a/0.1um)(1e-27/rho)[(2e6/T)^2.5 + 1] that
-│                                   #   agn_states_dusty_vs_pure Part 19 measures per particle - the
-│                                   #   files already carried temp, this was the missing ingredient;
-│                                   #   backfills like the others (one snapshot column, no geometry)
-│                                   #   Batched snapshot I/O: _catalog_pass (per-galaxy candidate
-│                                   #   lists, halo-cached), _gather (slab-streamed reads at the
-│                                   #   sorted union of indices; skips unneeded slabs), _Ctx (lazy
-│                                   #   per-snapshot column store serving galaxies from memory).
-│                                   #   Extensible field producers backfill new fields from the
-│                                   #   stored idx without redoing geometry; datasets are lzf.
-│                                   #   Env: DUST_PLAN, REDUCED_RMAX_KPC, REDUCED_PREFIX,
-│                                   #        REDUCED_OVERWRITE, REDUCED_GATHER_MB
-├── submit_reduced_particles.sh     # sbatch wrapper (array over snapshots; plan = 1st script arg
-│                                   #   or DUST_PLAN env, per anchor). Every submit_*.sh runs from
-│                                   #   the directory sbatch was called in (the repo root) and finds
-│                                   #   conda under $CONDA_BASE (default ~/miniconda3)
-├── submit_starid_links.sh          # sbatch wrapper: sbatch submit_starid_links.sh <sim> (4-task array)
-├── build_starid_links_job.py       # star-ID tree links of one run -> output/<sim>/starid_links/
-│                                   #   links_<snap>.hdf5 (h5py + numpy, runs locally too; resumable)
-├── submit_anchor_histories.sh      # sbatch wrapper: sbatch submit_anchor_histories.sh <box> [--links progen ...]
-├── build_anchor_histories_job.py   # the anchor histories of one box (G4; product anchor_histories; replaces
-│                                   #   paper_ism_prediction_boxes Part 6a's build): main branches on the star-ID
-│                                   #   links -> output/box_resolution/histories/anchor_histories_<box>.hdf5;
-│                                   #   sample = the m25 quenched rule on the catalogue cache, or --galaxies csv
-├── submit_environment_histories.sh # sbatch wrapper: sbatch submit_environment_histories.sh <box> [--anchors ..]
-├── build_environment_histories_job.py # the environment on the anchor-histories chains of one box (G5; product
-│                                   #   environment_histories): central / satellite, satellites, parent halo,
-│                                   #   1+delta, Sigma_N -> output/box_resolution/histories/environment_histories_<box>.hdf5
-├── submit_starid_skip_links.sh    # sbatch wrapper: sbatch submit_starid_skip_links.sh <sim> (4-task array)
-├── build_starid_skip_links_job.py # skip links over the non-reciprocal star-ID main links of one run ->
-│                                   #   output/<sim>/starid_links/skip_<snap>.hdf5 (resumable)
-├── submit_nonreciprocal_links.sh   # sbatch wrapper: sbatch submit_nonreciprocal_links.sh <box> [--mmin 1e8 ...]
-├── count_nonreciprocal_links_job.py # how many star-ID main links are non-reciprocal (satellite blended into its
-│                                   #   host), per snapshot / redshift / central-satellite, and per anchor chain
-│                                   #   (vs the continuity jumps) -> nonreciprocal_<box>_{snaps,chains}.csv
-├── plot_volume_tracks.py           # every galaxy in a sphere at one snapshot, followed back on each kind of links
-│                                   #   (one row per kind): projected tracks + a coordinate vs time; link jumps in
-│                                   #   orange with x, major mergers circled -> output/<box>/plots/galaxy_tracks/
-├── plot_galaxy_track.py            # one galaxy + its satellites (halo members at the anchor + what merged in)
-│                                   #   across redshift: projected comoving tracks + distance vs time, link jumps
-│                                   #   marked (QC of the links) -> output/<box>/plots/galaxy_tracks/
-├── submit_branch_continuity.sh     # sbatch wrapper: sbatch submit_branch_continuity.sh <box> [--links starid ...]
-├── check_branch_continuity_job.py  # spatial-continuity QC of a box's anchor histories on every kind of links it
-│                                   #   has -> continuity_<box>_<links>_{chains,jumps}.csv + summary (product
-│                                   #   branch_continuity)
-├── submit_critical_points.sh       # sbatch wrapper: sbatch submit_critical_points.sh <box> [--gate 0.6 ...]
-├── build_critical_points_job.py    # THE critical-points table of one box (G3; product critical_points) from
-│                                   #   its anchor histories -> output/box_resolution/events/
-│                                   #   critical_points_<box>.csv (stamped); also runs locally (--hist / --out)
-├── submit_find_progen_m25.sh       # sbatch wrapper (4-task array over disjoint sidecar ranges)
-├── find_progen_m25_job.py          # one-time cluster job: merger-tree links for the SIMBA_25
-│                                   #   catalogs (they ship WITHOUT tree_data, unlike cis50/100).
-│                                   #   The share is file-level read-only -> progen_finder(save=
-│                                   #   False) + sidecar files output/cis25/progen_links/*.hdf5
-│                                   #   ((ngal,2) progen_galaxy_star; readers fall back via
-│                                   #   progen_tree_file). Needs both snapshots of each pair
-│                                   #   (slist indices -> particle IDs); resumable per sidecar
 ├── quench_mode_vs_sigma_gas.ipynb  # multi-z quench-mode analysis. Part 2 defines the shared
 │                                   #   helpers every stage plot rides on: _stage_key/_stage_stack/
 │                                   #   _cached_rows (record → row_<stage> → progenitor → cached
@@ -508,6 +433,86 @@ Repository-root cluster jobs and notebooks (the reduced-particle → Σ-profile 
 │                                   #   built by tools/restructure/build_pipeline_rt.py)
 │                                   #   + m25_reduced.ipynb (ks_tracks Parts 1-3c: epochs on the star-ID chains, the
 │                                   #   reduced-file plans, Sigma_H2 / kinematics / budget) + boxcomp_plan.ipynb
+│   └── pipeline/jobs/              # the cluster jobs (moved from the root 2026-12-01): submit FROM THE REPOSITORY
+│                                   #   ROOT (sbatch projects/pipeline/jobs/submit_<x>.sh ...: logs/ and relative plan
+│                                   #   paths resolve there); every *.py puts the repo root first on sys.path, so a
+│                                   #   job uses the simbanator beside it (staging copies included)
+│       ├── build_profiles_job.py           # SLURM worker: fixed-binning Σ profiles from a shared plan;
+│       │                                   #   the physics comes from simbanator.particles.grains
+│       │                                   #   (gas_components = caesar HI/H2 split, H2 = 0.76·m·fH2 with
+│       │                                   #   n_H ≥ 0.13 cut, HI = 0.76·m·min(nh, 1−fH2), stamped H2_RECIPE
+│       │                                   #   — fixed 2026-08-27; nh_from_density, gas_temperature); keeps
+│       │                                   #   the snapshot readers the reduced job shares (_to_kpc, _to_msun,
+│       │                                   #   _detect, _components, _halo_of, _XH)
+│       ├── build_reduced_particles_job.py  # SLURM worker: lean 100 kpc reduced particle files (ISM+CGM);
+│       │                                   #   files carry attr h2_recipe; a stale/absent stamp gets
+│       │                                   #   m_HI/m_H2 recomputed on the next run (backfill path)
+│       │                                   #   star fields m_star/member/tform (tform = formation scale
+│       │                                   #   factor, added 2026-08-27; older files are backfilled);
+│       │                                   #   `vel` (n,3) km/s peculiar = Velocities x sqrt(a) in BOTH
+│       │                                   #   groups (added 2026-08-28 for the per-zone kappa_rot of
+│       │                                   #   the KS notebook; re-running a plan's sbatch backfills it)
+│       │                                   #   `nh` [cm^-3] per gas particle (added 2026-09-02, the caesar
+│       │                                   #   recipe of simbanator.particles.grains.nh_from_density, so rho = nh m_p / 0.76):
+│       │                                   #   the density behind the THERMAL SPUTTERING timescale
+│       │                                   #   tau_sp = 0.17 Gyr (a/0.1um)(1e-27/rho)[(2e6/T)^2.5 + 1] that
+│       │                                   #   agn_states_dusty_vs_pure Part 19 measures per particle - the
+│       │                                   #   files already carried temp, this was the missing ingredient;
+│       │                                   #   backfills like the others (one snapshot column, no geometry)
+│       │                                   #   Batched snapshot I/O: _catalog_pass (per-galaxy candidate
+│       │                                   #   lists, halo-cached), _gather (slab-streamed reads at the
+│       │                                   #   sorted union of indices; skips unneeded slabs), _Ctx (lazy
+│       │                                   #   per-snapshot column store serving galaxies from memory).
+│       │                                   #   Extensible field producers backfill new fields from the
+│       │                                   #   stored idx without redoing geometry; datasets are lzf.
+│       │                                   #   Env: DUST_PLAN, REDUCED_RMAX_KPC, REDUCED_PREFIX,
+│       │                                   #        REDUCED_OVERWRITE, REDUCED_GATHER_MB
+│       ├── submit_reduced_particles.sh     # sbatch wrapper (array over snapshots; plan = 1st script arg
+│       │                                   #   or DUST_PLAN env, per anchor). Every submit_*.sh runs from
+│       │                                   #   the directory sbatch was called in (the repo root:
+│       │                                   #   sbatch projects/pipeline/jobs/submit_<x>.sh ...) and finds
+│       │                                   #   conda under $CONDA_BASE (default ~/miniconda3)
+│       ├── submit_starid_links.sh          # sbatch wrapper: sbatch .../jobs/submit_starid_links.sh <sim> (4-task array)
+│       ├── build_starid_links_job.py       # star-ID tree links of one run -> output/<sim>/starid_links/
+│       │                                   #   links_<snap>.hdf5 (h5py + numpy, runs locally too; resumable)
+│       ├── submit_anchor_histories.sh      # sbatch wrapper: sbatch .../jobs/submit_anchor_histories.sh <box> [--links progen ...]
+│       ├── build_anchor_histories_job.py   # the anchor histories of one box (G4; product anchor_histories; replaces
+│       │                                   #   paper_ism_prediction_boxes Part 6a's build): main branches on the star-ID
+│       │                                   #   links -> output/box_resolution/histories/anchor_histories_<box>.hdf5;
+│       │                                   #   sample = the m25 quenched rule on the catalogue cache, or --galaxies csv
+│       ├── submit_environment_histories.sh # sbatch wrapper: sbatch .../jobs/submit_environment_histories.sh <box> [--anchors ..]
+│       ├── build_environment_histories_job.py # the environment on the anchor-histories chains of one box (G5; product
+│       │                                   #   environment_histories): central / satellite, satellites, parent halo,
+│       │                                   #   1+delta, Sigma_N -> output/box_resolution/histories/environment_histories_<box>.hdf5
+│       ├── submit_starid_skip_links.sh    # sbatch wrapper: sbatch .../jobs/submit_starid_skip_links.sh <sim> (4-task array)
+│       ├── build_starid_skip_links_job.py # skip links over the non-reciprocal star-ID main links of one run ->
+│       │                                   #   output/<sim>/starid_links/skip_<snap>.hdf5 (resumable)
+│       ├── submit_nonreciprocal_links.sh   # sbatch wrapper: sbatch .../jobs/submit_nonreciprocal_links.sh <box> [--mmin 1e8 ...]
+│       ├── count_nonreciprocal_links_job.py # how many star-ID main links are non-reciprocal (satellite blended into its
+│       │                                   #   host), per snapshot / redshift / central-satellite, and per anchor chain
+│       │                                   #   (vs the continuity jumps) -> nonreciprocal_<box>_{snaps,chains}.csv
+│       ├── plot_volume_tracks.py           # every galaxy in a sphere at one snapshot, followed back on each kind of links
+│       │                                   #   (one row per kind): projected tracks + a coordinate vs time; link jumps in
+│       │                                   #   orange with x, major mergers circled -> output/<box>/plots/galaxy_tracks/
+│       ├── plot_galaxy_track.py            # one galaxy + its satellites (halo members at the anchor + what merged in)
+│       │                                   #   across redshift: projected comoving tracks + distance vs time, link jumps
+│       │                                   #   marked (QC of the links) -> output/<box>/plots/galaxy_tracks/
+│       ├── submit_branch_continuity.sh     # sbatch wrapper: sbatch .../jobs/submit_branch_continuity.sh <box> [--links starid ...]
+│       ├── check_branch_continuity_job.py  # spatial-continuity QC of a box's anchor histories on every kind of links it
+│       │                                   #   has -> continuity_<box>_<links>_{chains,jumps}.csv + summary (product
+│       │                                   #   branch_continuity)
+│       ├── submit_critical_points.sh       # sbatch wrapper: sbatch .../jobs/submit_critical_points.sh <box> [--gate 0.6 ...]
+│       ├── build_critical_points_job.py    # THE critical-points table of one box (G3; product critical_points) from
+│       │                                   #   its anchor histories -> output/box_resolution/events/
+│       │                                   #   critical_points_<box>.csv (stamped); also runs locally (--hist / --out)
+│       ├── submit_find_progen_m25.sh       # sbatch wrapper (4-task array over disjoint sidecar ranges)
+│       ├── find_progen_m25_job.py          # one-time cluster job: merger-tree links for the SIMBA_25
+│       │                                   #   catalogs (they ship WITHOUT tree_data, unlike cis50/100).
+│       │                                   #   The share is file-level read-only -> progen_finder(save=
+│       │                                   #   False) + sidecar files output/cis25/progen_links/*.hdf5
+│       │                                   #   ((ngal,2) progen_galaxy_star; readers fall back via
+│       │                                   #   progen_tree_file). Needs both snapshots of each pair
+│       │                                   #   (slist indices -> particle IDs); resumable per sidecar
 ├── powderday_flux_quenched_m25.ipynb # Powderday flux catalogs for quenched (0.2/τ, logM*>10,
 │                                   #   ngas>20) cis25 galaxies at z≈0.3/0.6/0.7/1/2, split by
 │                                   #   weak/strong AGN coupling (AGN_CLASSIFIER: pre_threshold =

@@ -20,10 +20,10 @@
 source "${CONDA_BASE:-$HOME/miniconda3}/etc/profile.d/conda.sh"
 conda activate pd39
 
-# submit from the repository root: logs/ and the job script are resolved there
+# submit from the repository root (sbatch projects/pipeline/jobs/submit_find_progen_m25.sh ...): logs/, the job and relative plan paths resolve there
 cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
-if [ ! -f find_progen_m25_job.py ]; then
-    echo "run sbatch from the repository root (find_progen_m25_job.py not found in $(pwd))" >&2
+if [ ! -f projects/pipeline/jobs/find_progen_m25_job.py ]; then
+    echo "run sbatch from the repository root (projects/pipeline/jobs/find_progen_m25_job.py not found in $(pwd))" >&2
     exit 1
 fi
 mkdir -p logs
@@ -33,4 +33,4 @@ HI=${BOUNDS[$SLURM_ARRAY_TASK_ID]}
 LO=${BOUNDS[$((SLURM_ARRAY_TASK_ID + 1))]}
 
 echo "task $SLURM_ARRAY_TASK_ID: progen pairs over snaps $HI -> $LO"
-python find_progen_m25_job.py "$HI" "$LO"
+python projects/pipeline/jobs/find_progen_m25_job.py "$HI" "$LO"

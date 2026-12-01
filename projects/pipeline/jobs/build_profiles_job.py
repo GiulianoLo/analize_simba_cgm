@@ -26,6 +26,9 @@ import gc
 import numpy as np
 import h5py
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[3]))  # the repository root: the simbanator beside this job wins over an installed one
 from simbanator.io.paths import output_dir
 from simbanator.io.simba import Simulation
 from simbanator.particles.cutouts import header_units

@@ -10,9 +10,9 @@ the galaxy against cosmic time (infall, pericentres, the merger). A step that fa
 
 Runs on the cluster or locally (h5py / numpy / pandas / astropy / matplotlib)::
 
-    python plot_galaxy_track.py cis25 --snap 134 --gal 0
-    python plot_galaxy_track.py cis25 --snap 116 --gal 51 --links progen      # the same galaxy, caesar links
-    python plot_galaxy_track.py cis100 --snap 134 --gal 12 --proj xz --max-sat 8
+    python projects/pipeline/jobs/plot_galaxy_track.py cis25 --snap 134 --gal 0
+    python projects/pipeline/jobs/plot_galaxy_track.py cis25 --snap 116 --gal 51 --links progen      # the same galaxy, caesar links
+    python projects/pipeline/jobs/plot_galaxy_track.py cis100 --snap 134 --gal 12 --proj xz --max-sat 8
 """
 import argparse
 from pathlib import Path
@@ -24,6 +24,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from astropy.cosmology import Planck15
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[3]))  # the repository root: the simbanator beside this job wins over an installed one
 from simbanator.histories.continuity import continuity_table, trace_posvel
 from simbanator.histories.links import starid_floor
 from simbanator.histories.properties import ANCHOR_END_SNAP

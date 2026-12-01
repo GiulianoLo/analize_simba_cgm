@@ -13,9 +13,9 @@ star-ID chains. Each catalogue is opened once. Needs h5py + numpy + scipy + astr
 cluster (``submit_environment_histories.sh``) or locally, as long as config/simulations.json points at the
 catalogues::
 
-    python build_environment_histories_job.py cis25
-    python build_environment_histories_job.py cis25 --anchors 134,125 --out /tmp/env.hdf5
-    python build_environment_histories_job.py cis100 --sphere 3.0 --knn 10
+    python projects/pipeline/jobs/build_environment_histories_job.py cis25
+    python projects/pipeline/jobs/build_environment_histories_job.py cis25 --anchors 134,125 --out /tmp/env.hdf5
+    python projects/pipeline/jobs/build_environment_histories_job.py cis100 --sphere 3.0 --knn 10
 """
 import argparse
 import time
@@ -23,6 +23,9 @@ from pathlib import Path
 
 import numpy as np
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[3]))  # the repository root: the simbanator beside this job wins over an installed one
 from simbanator.histories.environment import ENV_DEFAULTS, environment_histories, write_environment_histories
 from simbanator.io import products
 from simbanator.io.simba import Simulation

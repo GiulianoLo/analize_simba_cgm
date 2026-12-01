@@ -23,7 +23,7 @@ def _stub_simbanator(monkeypatch):
 
 
 def _load(name, fname, monkeypatch):
-    spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, fname))
+    spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, "projects/pipeline/jobs", fname))
     mod = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, name, mod)
     spec.loader.exec_module(mod)

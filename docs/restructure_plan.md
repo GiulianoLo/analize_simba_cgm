@@ -469,7 +469,13 @@ q4_dgr_split, q5_observable, q6_radial_av, visuals}`.
   G3 t_ign / t_jet (V10 precedent; Part 2d's windows were the rejected classifier's); catalogue radii physical; no AGN
   relabel on load. `WRITE_EPOCHS = false`: compare with the cached epochs, Parts 2-3 stay on the cached table.
   The box plan reproduces Part 2's subsample (same SEED and loop order). Tests: tests/test_ks_epochs.py (233 pass).
-- Next in pipeline/: jobs/ (the `*_job.py` + `submit_*.sh`, cluster paths change).
+- jobs/ DONE 2026-12-01 (uncommitted, not deployed): the 10 `*_job.py`, 9 `submit_*.sh` and the 2 link-QC plotters
+  `git mv`-ed to `projects/pipeline/jobs/`. Submit from the repository root (`sbatch projects/pipeline/jobs/submit_<x>.sh`;
+  logs/ and relative DUST_PLAN paths unchanged); each `*.py` inserts the repo root first on `sys.path` (the old
+  `python <job>.py` from the root put the root there, so a staging copy such as `staging_g4` keeps running its own
+  package instead of the editable install). Updated: registry producers, tests (233 pass), the pipeline notebooks +
+  their builders, READMEs. Root legacy notebooks NOT edited (they still print the old sbatch lines; they move later).
+  Left at the root for step 8: `submit_flux_extraction.{sh,py}` (dead: run_extract_flux.py is gone).
 
 ## Step 6: the divisions project
 

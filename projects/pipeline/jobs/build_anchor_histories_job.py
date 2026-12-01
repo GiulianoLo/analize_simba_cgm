@@ -19,9 +19,9 @@ An anchor whose ladder has a missing catalogue is reported and skipped. Needs h5
 astropy (no caesar); the star-ID links must exist (build_starid_links_job.py). Runs on the cluster
 (``submit_anchor_histories.sh``) or locally, as long as config/simulations.json points at the catalogues::
 
-    python build_anchor_histories_job.py cis25
-    python build_anchor_histories_job.py cis25 --anchors 134,125 --out /tmp/h.hdf5
-    python build_anchor_histories_job.py cis25 --links progen          # caesar progen (the old files)
+    python projects/pipeline/jobs/build_anchor_histories_job.py cis25
+    python projects/pipeline/jobs/build_anchor_histories_job.py cis25 --anchors 134,125 --out /tmp/h.hdf5
+    python projects/pipeline/jobs/build_anchor_histories_job.py cis25 --links progen          # caesar progen (the old files)
 """
 import argparse
 import time
@@ -30,6 +30,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[3]))  # the repository root: the simbanator beside this job wins over an installed one
 from simbanator.histories.properties import ANCHOR_END_SNAP, anchor_histories, ladder_missing, write_anchor_histories
 from simbanator.io import products
 from simbanator.io.registry import tree_links_for

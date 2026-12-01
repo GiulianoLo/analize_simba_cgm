@@ -10,15 +10,18 @@ fingerprint. Every analysis reads its events from this table; the recipe is star
 Needs h5py + numpy + pandas + scipy (no caesar). Runs on the cluster (``submit_critical_points.sh``)
 or locally, wherever the histories file is readable::
 
-    python build_critical_points_job.py cis25
-    python build_critical_points_job.py cis50nox --gate 0.6      # a different X-ray gate (stamped)
-    python build_critical_points_job.py cis25 --hist /path/to/ism_prediction_histories_cis25.hdf5 --out x.csv
+    python projects/pipeline/jobs/build_critical_points_job.py cis25
+    python projects/pipeline/jobs/build_critical_points_job.py cis50nox --gate 0.6      # a different X-ray gate (stamped)
+    python projects/pipeline/jobs/build_critical_points_job.py cis25 --hist /path/to/ism_prediction_histories_cis25.hdf5 --out x.csv
 """
 import argparse
 from pathlib import Path
 
 import numpy as np
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[3]))  # the repository root: the simbanator beside this job wins over an installed one
 from simbanator.agn import JET_FEDD, JET_LOGMBH, W_FULL, XRAY_FGAS_MAX
 from simbanator.histories.events import CRITICAL_POINT_DEFAULTS as DEF, events_table
 from simbanator.io import products

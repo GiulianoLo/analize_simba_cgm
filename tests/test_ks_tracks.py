@@ -395,9 +395,9 @@ def test_end_stage_anchor_or_last_h2_snapshot():
 
 # ── the job's tform producer (module imported with stubbed cluster-only deps) ─────────────────────
 def _import_job(monkeypatch):
-    monkeypatch.syspath_prepend(ROOT)                        # build_profiles_job (the job's helper module)
+    monkeypatch.syspath_prepend(os.path.join(ROOT, "projects/pipeline/jobs"))  # build_profiles_job (the job's helper module)
     monkeypatch.setenv("DUST_PLAN", "/dev/null")
-    spec = importlib.util.spec_from_file_location("brpj_test", os.path.join(ROOT, "build_reduced_particles_job.py"))
+    spec = importlib.util.spec_from_file_location("brpj_test", os.path.join(ROOT, "projects/pipeline/jobs", "build_reduced_particles_job.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

@@ -14,8 +14,8 @@ flagged step, with the catalogue indices on both sides) to ``output/box_resoluti
 ``--out``), and prints the summary. Needs h5py / numpy / pandas / astropy; runs on the cluster
 (``submit_branch_continuity.sh``) or locally::
 
-    python check_branch_continuity_job.py cis25
-    python check_branch_continuity_job.py cis100 --links starid --anchors 134
+    python projects/pipeline/jobs/check_branch_continuity_job.py cis25
+    python projects/pipeline/jobs/check_branch_continuity_job.py cis100 --links starid --anchors 134
 """
 import argparse
 import time
@@ -24,6 +24,9 @@ from pathlib import Path
 import h5py
 import numpy as np
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[3]))  # the repository root: the simbanator beside this job wins over an installed one
 from simbanator.histories.continuity import continuity_table, step_residuals, trace_posvel
 from simbanator.io import products
 from simbanator.io.registry import tree_links_for

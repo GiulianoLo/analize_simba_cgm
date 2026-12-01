@@ -14,8 +14,8 @@ Prints and writes (``output/box_resolution/histories/`` or ``--out``):
     links alone): the number of non-reciprocal steps and the first one; when the continuity check's
     ``continuity_<box>_starid_chains.csv`` exists, its jump flag is added and the two are cross-tabulated.
 
-    python count_nonreciprocal_links_job.py cis100
-    python count_nonreciprocal_links_job.py cis25 --mmin 1e8
+    python projects/pipeline/jobs/count_nonreciprocal_links_job.py cis100
+    python projects/pipeline/jobs/count_nonreciprocal_links_job.py cis25 --mmin 1e8
 """
 import argparse
 import os
@@ -25,6 +25,9 @@ import h5py
 import numpy as np
 import pandas as pd
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[3]))  # the repository root: the simbanator beside this job wins over an installed one
 from simbanator.histories.links import links_path, nonreciprocal, read_links
 from simbanator.io import products
 from simbanator.io.paths import output_dir

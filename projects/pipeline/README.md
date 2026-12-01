@@ -18,7 +18,7 @@ Shared setup in `_m25.py` (Part 0 derived values + Part 0b helpers), knobs in `p
 ### Run order
 
 1. **cluster** — the shared histories and events (repository root):
-   `sbatch submit_anchor_histories.sh cis25`, then `sbatch submit_critical_points.sh cis25`.
+   `sbatch projects/pipeline/jobs/submit_anchor_histories.sh cis25`, then `sbatch projects/pipeline/jobs/submit_critical_points.sh cis25`.
 2. `m25_selection` Parts 1-3 (compare with the table on disk; `WRITE_SELECTION = true` replaces it, keeping the
    old one as `*_pre_starid.fits`), then **Part 3b** on the cluster (caesar radii -> the size flags in the table).
 3. **cluster** — `m25_particles` Part 4 (Stage 0 cutouts; skips existing ones), then 4b and 4c any time after.
@@ -77,9 +77,30 @@ Built by `tools/restructure/build_pipeline_reduced.py`; knobs in `[m25_reduced]`
 `m25_reduced` Part 1 now walks the star-ID chains (`histories.stage_epochs`); `WRITE_EPOCHS = false` compares the
 new table with the cached one and keeps Parts 2-3 on the cached table (the one the files on disk were planned for).
 `agn_ign` / `jet_on` are G3's `t_ign` / `t_jet`. Run order: Part 1 -> Part 2 (`BUILD_PLAN = true`) -> **cluster**
-`sbatch --array=0-15%4 submit_reduced_particles.sh <plan>` (printed) -> Parts 3, 3b, 3c (incremental: they measure only
+`sbatch --array=0-15%4 projects/pipeline/jobs/submit_reduced_particles.sh <plan>` (printed) -> Parts 3, 3b, 3c (incremental: they measure only
 new files). ks_tracks Parts 4-5 stay in that notebook until Q2 moves.
 
-## Still to move here
+## The cluster jobs (`jobs/`, moved from the repository root 2026-12-01)
 
-- The job scripts (`*_job.py`, `submit_*.sh`) into `pipeline/jobs/`.
+Submit **from the repository root**: `sbatch projects/pipeline/jobs/submit_<x>.sh ...` (logs land in `logs/`, relative
+plan paths resolve there). Every `*.py` puts the repository root first on `sys.path`, so a job uses the `simbanator`
+beside it (a staging copy runs its own package, as before the move); they also run locally,
+`python projects/pipeline/jobs/<x>.py --help`.
+
+| submitter | job | product (registry) |
+|---|---|---|
+| `submit_starid_links.sh <sim>` | `build_starid_links_job.py` | `starid_links` |
+| `submit_starid_skip_links.sh <sim>` | `build_starid_skip_links_job.py` | `starid_skip_links` |
+| `submit_find_progen_m25.sh` | `find_progen_m25_job.py` | `progen_links` (one-time, cis25 caesar progen) |
+| `submit_anchor_histories.sh <box>` | `build_anchor_histories_job.py` | `anchor_histories` |
+| `submit_critical_points.sh <box>` | `build_critical_points_job.py` | `critical_points` |
+| `submit_environment_histories.sh <box>` | `build_environment_histories_job.py` | `environment_histories` |
+| `submit_reduced_particles.sh <plan>` | `build_reduced_particles_job.py` (+ helpers from `build_profiles_job.py`) | the reduced particle files |
+| — | `build_profiles_job.py` | `dust_profiles` / `cgm_profiles` (residual_dust; its submitters and `merge_profiles.py` are gone) |
+| `submit_branch_continuity.sh <box>` | `check_branch_continuity_job.py` | `branch_continuity` (QC) |
+| `submit_nonreciprocal_links.sh <box>` | `count_nonreciprocal_links_job.py` | QC tables |
+| — | `plot_galaxy_track.py`, `plot_volume_tracks.py` | QC plots of the links |
+
+The root notebooks not yet moved (ks_tracks, box_resolution, starburst, dusty_qgs, ...) still PRINT the old
+`sbatch submit_reduced_particles.sh` lines: put `projects/pipeline/jobs/` in front of the submitter. Not moved:
+`submit_flux_extraction.{sh,py}` (its `run_extract_flux.py` no longer exists; step 8).

@@ -69,7 +69,7 @@ nearest-mass star-forming galaxy (`pop = 'SF'`, `match_gal_id`).
 Split from `powderday_flux_quenched_m25.ipynb` Parts 1-3b (2026-12-01). What changed:
 - **Part 1** (per-anchor caesar-progen histories, `BUILD_MULTI_Z` / `BUILD_BH`) is gone: the histories are the shared
   G4 product `anchor_histories` (star-ID chains) and the events the G3 product `critical_points`, both built by the
-  jobs in the repository root (`submit_anchor_histories.sh`, `submit_critical_points.sh`).
+  jobs in `projects/pipeline/jobs/` (`submit_anchor_histories.sh`, `submit_critical_points.sh`; submit from the repository root).
 - **Part 2** runs `selection.rt_sample` on them. Same galaxies as before (266 Q + 266 SF, checked 2026-12-01), so
   the RT products stay valid; the SFT / QT and AGN columns move with the chains, D1 and D2 (82 % of SFTs identical,
   the AGN class unchanged for 94 %).
@@ -87,8 +87,8 @@ passes the quenched rule without the dust/H2 cut, with the BH series on the same
 `critical_points_cis25.csv` (G3: THE event times, D1). Both are built on the cluster:
 
 ```bash
-sbatch submit_anchor_histories.sh cis25
-sbatch submit_critical_points.sh cis25        # after the histories
+sbatch projects/pipeline/jobs/submit_anchor_histories.sh cis25
+sbatch projects/pipeline/jobs/submit_critical_points.sh cis25        # after the histories
 ```
 
 This cell only reports their status; nothing is built here.

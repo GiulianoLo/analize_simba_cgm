@@ -29,8 +29,8 @@ sidecars are skipped, so a killed task resumes where it stopped.
 Run ON the cluster (pd39 has caesar 0.2b0 + pyGadgetReader), via ``submit_find_progen_m25.sh``
 (4-task array over disjoint sidecar ranges) or manually::
 
-    python find_progen_m25_job.py             # full run: sidecars for snaps 20..151
-    python find_progen_m25_job.py 134 133     # single-pair smoke test (sidecar for snap 134)
+    python projects/pipeline/jobs/find_progen_m25_job.py             # full run: sidecars for snaps 20..151
+    python projects/pipeline/jobs/find_progen_m25_job.py 134 133     # single-pair smoke test (sidecar for snap 134)
 
 Afterwards delete the stale empty ``output/cis25/progenitors/progenitors_anchor_*.fits`` and
 re-run the notebook's BUILD_MULTI_Z cell (expect ~97/5382 pre-selected at z=0.31).
@@ -43,6 +43,9 @@ import numpy as np
 import caesar
 from caesar.progen import progen_finder
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[3]))  # the repository root: the simbanator beside this job wins over an installed one
 from simbanator.io.paths import output_dir
 from simbanator.io.simba import Simulation
 

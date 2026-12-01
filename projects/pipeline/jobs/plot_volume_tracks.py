@@ -12,9 +12,9 @@ is drawn dashed back from the snapshot before the merger (fragments - clumps of 
 split off for a few snapshots - are not mergers); a jump AT a merger can be legitimate (going back, the main
 progenitor switches to the other galaxy of a near-equal pair).
 
-    python plot_volume_tracks.py cis25 --snap 134 --around 0 --radius 1.5
-    python plot_volume_tracks.py cis25 --snap 116 --around 51 --links starid,progen
-    python plot_volume_tracks.py cis100 --snap 100 --center 50.2,61.0,12.3 --radius 2 --mmin 3e9
+    python projects/pipeline/jobs/plot_volume_tracks.py cis25 --snap 134 --around 0 --radius 1.5
+    python projects/pipeline/jobs/plot_volume_tracks.py cis25 --snap 116 --around 51 --links starid,progen
+    python projects/pipeline/jobs/plot_volume_tracks.py cis100 --snap 100 --center 50.2,61.0,12.3 --radius 2 --mmin 3e9
 """
 import argparse
 from pathlib import Path
@@ -26,6 +26,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from astropy.cosmology import Planck15
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[3]))  # the repository root: the simbanator beside this job wins over an installed one
 from simbanator.histories.continuity import continuity_table, trace_posvel
 from simbanator.histories.links import starid_floor
 from simbanator.histories.properties import ANCHOR_END_SNAP

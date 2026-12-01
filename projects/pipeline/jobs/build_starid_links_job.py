@@ -9,9 +9,9 @@ progenitor and the descendant. Finished files are skipped, so a killed run resum
 Needs h5py + numpy only (no caesar). It runs on the cluster (``submit_starid_links.sh``) or locally,
 as long as config/simulations.json points at readable catalogues and snapshots::
 
-    python build_starid_links_job.py cis25                 # every pair the run has
-    python build_starid_links_job.py cis25 --hi 151 --lo 100
-    python build_starid_links_job.py cis25 --ntasks 4 --task 0   # one chunk of a SLURM array
+    python projects/pipeline/jobs/build_starid_links_job.py cis25                 # every pair the run has
+    python projects/pipeline/jobs/build_starid_links_job.py cis25 --hi 151 --lo 100
+    python projects/pipeline/jobs/build_starid_links_job.py cis25 --ntasks 4 --task 0   # one chunk of a SLURM array
 """
 import argparse
 import os
@@ -21,6 +21,9 @@ import time
 import h5py
 import numpy as np
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[3]))  # the repository root: the simbanator beside this job wins over an installed one
 from simbanator.histories.links import build_links, galaxy_star_ids, links_path, write_links
 from simbanator.io.simba import Simulation
 

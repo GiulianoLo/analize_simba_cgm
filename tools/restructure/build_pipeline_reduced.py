@@ -172,7 +172,7 @@ P2B = r"""# ── Part 2b — the post-SFT plan (gated): every main-branch snap
 # sbatch) and keeps the (anchor, gal_id) <-> (snap, gx) map with the times in ks_postsft_map.csv (Part 3c, agn_states Part 25).
 PLAN2B_PATH = str(products.path("dust_profile_plan", sim=SIM_NAME, plan="kstracks_postsft"))
 POSTSFT_MAP = str(products.path("ks_postsft_map", sim=SIM_NAME))
-SBATCH_CMD_2B = ("cd /mnt/home/glorenzon/analize_simba_cgm && mkdir -p logs && sbatch --array=0-15%4 submit_reduced_particles.sh "
+SBATCH_CMD_2B = ("cd /mnt/home/glorenzon/analize_simba_cgm && mkdir -p logs && sbatch --array=0-15%4 projects/pipeline/jobs/submit_reduced_particles.sh "
                  + os.path.relpath(PLAN2B_PATH, "/mnt/home/glorenzon/analize_simba_cgm"))
 if BUILD_PLAN_POSTSFT:
     _M2B = pd.DataFrame(postsft_rows(str(products.require("anchor_histories", box=SIM_NAME)),
@@ -280,7 +280,7 @@ is idempotent: galaxies already extracted for other campaigns are skipped). Then
 ```bash
 cd /mnt/home/glorenzon/analize_simba_cgm && mkdir -p logs
 for s in cis25 cis100; do
-  sbatch --array=0-1 submit_reduced_particles.sh output/$s/caesar_sfh/prof_boxcomp/dust_profile_plan_boxcomp.hdf5
+  sbatch --array=0-1 projects/pipeline/jobs/submit_reduced_particles.sh output/$s/caesar_sfh/prof_boxcomp/dust_profile_plan_boxcomp.hdf5
 done
 ```
 

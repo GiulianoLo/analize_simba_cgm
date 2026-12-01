@@ -83,6 +83,9 @@ import gc
 import numpy as np
 import h5py
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[3]))  # the repository root: the simbanator beside this job wins over an installed one
 from simbanator.io.paths import output_dir
 from simbanator.io.simba import Simulation
 from simbanator.particles.cutouts import header_units
@@ -574,7 +577,7 @@ def main():
     n_task = int(os.environ.get("SLURM_ARRAY_TASK_COUNT", 1))
 
     if not PLAN_PATH:
-        raise SystemExit("DUST_PLAN is not set — run  sbatch submit_reduced_particles.sh "
+        raise SystemExit("DUST_PLAN is not set — run  sbatch projects/pipeline/jobs/submit_reduced_particles.sh "
                          "output/<sim>/caesar_sfh/prof_<tag>/dust_profile_plan_<tag>.hdf5")
     with h5py.File(PLAN_PATH, "r") as f:
         sim_name = str(f.attrs["sim_name"])

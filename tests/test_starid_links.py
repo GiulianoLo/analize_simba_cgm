@@ -235,7 +235,7 @@ def test_skip_links_job_writes_a_file_per_snapshot(run, monkeypatch):
     for s in (100, 101, 102):
         LK.skip_path("toy", s).unlink()                    # the fixture wrote them; the job must write them again
     spec = importlib.util.spec_from_file_location("skipjob", str(__import__("pathlib").Path(__file__).parents[1]
-                                                                  / "build_starid_skip_links_job.py"))
+                                                                  / "projects/pipeline/jobs" / "build_starid_skip_links_job.py"))
     job = importlib.util.module_from_spec(spec); spec.loader.exec_module(job)
     run.get_catalog_file = run.get_caesar_file
     monkeypatch.setattr(job, "Simulation", lambda sim: run)

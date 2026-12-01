@@ -10,6 +10,7 @@ Three branches on 31 snapshots, t = 1..10 Gyr (written newest-first, as the hist
 """
 import json
 import subprocess
+import pathlib
 import sys
 
 import h5py
@@ -82,7 +83,7 @@ def test_table_and_job(tmp_path):
     E = events_table(hf, box="toy")
     assert list(E.columns[:3]) == ["box", "snap", "gal_id"] and len(E) == 2
     out = tmp_path / "cp.csv"
-    subprocess.run([sys.executable, "build_critical_points_job.py", "toy", "--hist", str(hf), "--out", str(out),
+    subprocess.run([sys.executable, str(pathlib.Path(__file__).parents[1] / "projects/pipeline/jobs/build_critical_points_job.py"), "toy", "--hist", str(hf), "--out", str(out),
                     "--gate", "0.6"], check=True, capture_output=True)
     J = pd.read_csv(out)
     assert np.allclose(J["t_jet"], E["t_jet"], equal_nan=True)

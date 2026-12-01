@@ -12,8 +12,8 @@ which the walk uses with ``links="starid_skip"``. Finished files are skipped, so
 Needs the star-ID links of the run (build_starid_links_job.py) and the particle files of s - kmax .. s.
 h5py + numpy only; runs on the cluster (``submit_starid_skip_links.sh``) or locally::
 
-    python build_starid_skip_links_job.py cis25
-    python build_starid_skip_links_job.py cis100 --ntasks 4 --task 0
+    python projects/pipeline/jobs/build_starid_skip_links_job.py cis25
+    python projects/pipeline/jobs/build_starid_skip_links_job.py cis100 --ntasks 4 --task 0
 """
 import argparse
 import os
@@ -22,6 +22,9 @@ import time
 
 import numpy as np
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[3]))  # the repository root: the simbanator beside this job wins over an installed one
 from simbanator.histories.links import (SKIP_KMAX, galaxy_star_ids, links_path, nonreciprocal, read_links,
                                         skip_links, skip_path, write_skips)
 from simbanator.io.simba import Simulation
