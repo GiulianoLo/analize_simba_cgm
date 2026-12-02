@@ -206,6 +206,8 @@ fmt = ["gif"]
 # true: each GIF frame gets its own palette + Floyd-Steinberg dithering (without it the 256-colour palette shared by the
 # three panels and the strip bands every gradient into contour-like steps); "mp4" in fmt avoids the palette altogether
 gif_dither = true
+# the mp4's H.264 profile: "baseline" plays everywhere (no High-profile decoder needed), "main", "high" (smallest)
+mp4_profile = "baseline"
 frames_png = false
 
 [multiscale_figure]

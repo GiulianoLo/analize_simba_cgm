@@ -163,3 +163,10 @@ def test_dithered_gif_has_no_bands():
     dith = np.asarray(dith.convert("RGB"), float)
     err = lambda g: np.abs(uniform_filter(g, (5, 5, 1)) - uniform_filter(ref, (5, 5, 1))).mean()
     assert err(dith) < 0.5 * err(plain)
+
+
+
+def test_mp4_args_profile():
+    a = M._mp4_args("baseline")
+    assert a[a.index("-profile:v") + 1] == "baseline" and a[a.index("-pix_fmt") + 1] == "yuv420p"
+    assert "-profile:v" not in M._mp4_args(None)

@@ -37,7 +37,7 @@ MOVIE_DEFAULTS = dict(
     fields=("rgb", "dust", "vr"), chan=("star", "gas", "dust"), dyn=(1.5, 2.4, 2.4), pmax=99.9, rgb_scale="grid",
     pct=(2.0, 99.5), mapdyn=4.0, cmap={}, vr_bulk="members", vr_pct=99.0, vr_max=None,
     strip=("lssfr", "lfd"), events=("jet_on", "sft", "qt"), fps=4, dpi=110, panel_in=3.4, strip_in=1.6, fs=1.0,
-    ruler_kpc=10.0, fmt=("gif",), gif_dither=True, frames_png=False)
+    ruler_kpc=10.0, fmt=("gif",), gif_dither=True, mp4_profile="baseline", frames_png=False)
 """The movie's knobs. ``frame_at``: "anchor" (the anchor snapshot's spin, or the last frame before it), "first", an event name of the chain
 (``jet_on`` / ``sft`` / ``qt``: its snapshot), an ``esnap``, or None (each frame its own spin: the jumpy original).
 ``rgb_scale``: "grid" (one white point per channel over the movie) or "panel" (per frame), or a dict per channel.
@@ -45,7 +45,10 @@ MOVIE_DEFAULTS = dict(
 ``fmt``: "gif" and/or "mp4" (needs ffmpeg); ``frames_png`` also writes every frame as a PNG.
 ``gif_dither``: a GIF holds 256 colours per frame, shared by every panel and the strip, so smooth gradients are cut
 into flat bands with hard edges (a "contour plot" look); True = each frame gets its own adaptive palette and is
-Floyd-Steinberg dithered onto it (:class:`DitheredGifWriter`), False = matplotlib's PillowWriter as is."""
+Floyd-Steinberg dithered onto it (:class:`DitheredGifWriter`), False = matplotlib's PillowWriter as is.
+``mp4_profile``: the H.264 profile of the mp4 - "baseline" (plays everywhere, incl. players without a High-profile
+decoder), "main" or "high" (ffmpeg's default; smallest file, not every player decodes it); always yuv420p, even
+dimensions, and the index at the front of the file (+faststart) so it starts playing before it is fully loaded."""
 
 STRIP_LABELS = {"lssfr": r"$\log\,{\rm sSFR}$", "lfd": r"$\log\,M_{\rm dust}/M_\star$", "lfh2": r"$\log\,M_{\rm H_2}/M_\star$",
                 "lfgas": r"$\log\,M_{\rm gas}/M_\star$", "lms": r"$\log\,M_\star$", "kappa_gas": r"$\kappa_{\rm rot}$(gas)",
@@ -77,6 +80,12 @@ def _gif_writer(fps, dither=True):
                        optimize=False)
 
     return DitheredGifWriter(fps=fps) if dither else PillowWriter(fps=fps)
+
+
+def _mp4_args(profile="baseline"):
+    """ffmpeg output arguments of a widely playable H.264 mp4 (``mp4_profile``; None = ffmpeg's default)."""
+    a = ["-pix_fmt", "yuv420p", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-movflags", "+faststart"]
+    return a + (["-profile:v", str(profile)] if profile else [])
 
 
 def radial_velocity(rr, bulk="members"):
@@ -408,7 +417,8 @@ def view_movie(frames, cells, outdir=None, stem="movie", box="cis25", label=None
                 if not FFMpegWriter.isAvailable():
                     print("  mp4 skipped: ffmpeg is not available here")
                     continue
-                ani.save(p, writer=FFMpegWriter(fps=o["fps"]), dpi=o["dpi"], savefig_kwargs=dict(facecolor="k"))
+                ani.save(p, writer=FFMpegWriter(fps=o["fps"], codec="h264", extra_args=_mp4_args(o["mp4_profile"])),
+                         dpi=o["dpi"], savefig_kwargs=dict(facecolor="k"))
             else:
                 raise ValueError(f"fmt {fmt!r}: gif | mp4")
             paths.append(p)
