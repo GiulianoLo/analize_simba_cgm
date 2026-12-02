@@ -244,6 +244,13 @@ MU_MINOR = 0.1
 MU_MAJOR = 0.25
 # the movie starts this many chain snapshots before the jet activation (the snapshot nearest t_jet)
 PRE_JET = 3
+# true: the movie runs on past the observation, on the main branch of the z = 0 descendant at Z0SNAP (galaxy_movie's
+# forward leg), up to and including the first snapshot with NO gas (the catalogue's M_gas = 0); a galaxy that merges
+# into a bigger one as the minor partner stops at the anchor
+TO_GAS_END = true
+Z0SNAP = 151
+# -inf: "no gas" = M_gas = 0 exactly; a finite value: log M_gas/M* below it counts as no gas
+NOGAS_LFGAS = -inf
 # print this many ranked candidates per class
 LIST = 8
 # by hand, overriding the ranking: { disky = [anchor_snap, gal_id], spheroidal = [anchor_snap, gal_id] }

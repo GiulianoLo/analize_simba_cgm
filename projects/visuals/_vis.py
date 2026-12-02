@@ -82,12 +82,26 @@ def branch_rows(box, knobs, quantities=("lms", "lssfr", "lfd", "lfh2", "kappa_ga
     return F, R, CAT
 
 
-def jet_window(F, R, key, pre=3, quantities=()):
+def gas_end_leg(after, lfgas_min=-np.inf):
+    """The forward leg (one value of ``histories.gallery.descendant_chains``) cut at the first snapshot with NO gas,
+    that snapshot kept (the movie's last frame): no gas = the catalogue's M_gas = 0 (``lfgas`` NaN) or, with a finite
+    ``lfgas_min``, log M_gas/M* below it. ``attrs["gas_end"]`` = that snapshot (None: gas to the end of the leg)."""
+    if after is None or not len(after):
+        return after
+    lf = after["lfgas"].to_numpy(float) if "lfgas" in after else np.full(len(after), np.nan)
+    gone = np.flatnonzero(~np.isfinite(lf) | (lf < float(lfgas_min)))
+    out = after.iloc[: int(gone[0]) + 1] if len(gone) else after
+    out = out.copy()
+    out.attrs = dict(after.attrs, gas_end=int(after["esnap"].iloc[gone[0]]) if len(gone) else None)
+    return out
+
+
+def jet_window(F, R, key, pre=3, quantities=(), after=None):
     """The chain of ``key`` from ``pre`` chain snapshots before the jet activation (the snapshot nearest ``t_jet``)
     to the anchor, every snapshot kept -> ``chain_frames`` DataFrame (``attrs`` kept, + ``i_jet``), or None when
-    the chain has no jet activation."""
+    the chain has no jet activation. ``after``: a forward leg past the anchor (e.g. :func:`gas_end_leg`), appended."""
     from simbanator.histories import gallery as G
-    fr = G.chain_frames(F, R, key, quantities=list(quantities))
+    fr = G.chain_frames(F, R, key, quantities=list(quantities), after=after)
     tj = fr.attrs["events"].get("jet_on")
     if tj is None or not len(fr):
         return None

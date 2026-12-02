@@ -222,3 +222,22 @@ def test_find_ffmpeg_takes_an_explicit_path(tmp_path, monkeypatch):
     monkeypatch.setitem(mpl.rcParams, "animation.ffmpeg_path", "ffmpeg")
     hit, _ = find_ffmpeg()
     assert hit is not None
+
+
+def test_gas_end_leg_stops_at_the_first_gas_free_snapshot():
+    """qg_pair_movies TO_GAS_END: the forward leg ends ON the first snapshot with M_gas = 0, appended after the anchor."""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "projects", "visuals"))
+    from _vis import gas_end_leg, jet_window
+    A = pd.DataFrame(dict(esnap=[110, 111, 112, 113], gx=[1, 1, 2, 2], t=[10.0, 11, 12, 13], z=[0.3, 0.2, 0.1, 0.0],
+                          lfgas=[-1.0, -2.5, np.nan, -1.0]))       # gas gone at 112, back at 113: stop at 112
+    leg = gas_end_leg(A)
+    assert list(leg["esnap"]) == [110, 111, 112] and leg.attrs["gas_end"] == 112
+    assert list(gas_end_leg(A, lfgas_min=-2.0)["esnap"]) == [110, 111]          # a threshold: 111 counts as gas-free
+    assert gas_end_leg(A.assign(lfgas=-1.0)).attrs["gas_end"] is None and gas_end_leg(None) is None
+    t = np.arange(10, dtype=float)
+    R = [dict(t=t, z=9.0 - t, snap=np.arange(100, 110), cat_idx=np.arange(10) + 0.0, lssfr=-10 - t)]
+    F = pd.DataFrame([dict(snap=109, gal_id=7, ridx=0, t_jet=5.2, t_sft=7.0, t_qt=8.0, t_anchor=9.0)])
+    w = jet_window(F, R, (109, 7), pre=3, after=leg)
+    assert list(w["esnap"]) == list(range(102, 113)) and list(w["leg"])[-3:] == ["descendant"] * 3
+    assert w.attrs["i_jet"] == 3
