@@ -10,6 +10,12 @@ Per box (cis25 = m25n512, cis100 = m100n1024):
          catalogue): the progenitor index at the z~6-8 snapshots for every galaxy (forward test) and
          the full tracks of the quiescent sample (figure a)
          -> omega_progenitors.{parquet|h5}, omega_tracks.npz
+  stars  (not in the default stages) the young star particles of every galaxy with >= N_STAR_MIN stars at the
+         z~8/7/6 snapshots: the input of the Synthesizer line stage (lines.py)
+         -> omega_stars.h5
+  allstars (not in the default stages) every star particle of the same galaxies, any age: the input of the
+         Synthesizer spectrum stage (spectra.py; the stellar continuum needs the old stars too)
+         -> omega_stars_all.h5
 
 Run from the repository root (the m25 merger-tree sidecars are found under output/<sim>/progen_links):
     python -m omega_feasibility.build_catalogue --sims cis25 cis100 --stages highz lowz trees
@@ -207,6 +213,49 @@ def build_highz_snapshot(s, zt, snap):
     return df
 
 
+def build_stars_snapshot(s, zt, snap, age_max=C.LINE_AGE_MAX_MYR):
+    """The star particles younger than age_max [Myr] (None: all) of every galaxy with >= N_STAR_MIN stars
+    (Synthesizer input).
+
+    Per particle: owner galaxy_id, age [Myr], current mass [Msun] (SIMBA stores no initial mass: < 50 Myr the
+    difference is a few per cent) and the Metallicity columns Z, He, C, N, O (mass fractions, inherited from the
+    star-forming gas at birth). Returned as a dict of arrays + the snapshot attributes.
+    """
+    t0 = time.time()
+    cat, cols, lists = catalogue(s, snap)
+    cosmo, z = sim_cosmology(cat)
+    t_now = cosmo.age(z).value * 1e3
+    a_to_t = make_a_to_t(cosmo, a_min=0.01)
+    start, end, flat = lists["slist"]
+    keep = np.asarray(cols["nstar"]) >= C.N_STAR_MIN
+    start, end = np.where(keep, start, 0), np.where(keep, end, 0)
+    sidx, sown = members(start, end, flat)
+    order = np.argsort(sidx); sidx, sown = sidx[order], sown[order]
+    with h5py.File(s.get_snapshot_file(snap), "r") as f:
+        age = t_now - a_to_t(read_rows(f["PartType4/StellarFormationTime"], sidx)) * 1e3
+        if age_max is not None:
+            y = age < age_max
+            sidx, sown, age = sidx[y], sown[y], age[y]
+        mst = read_rows(f["PartType4/Masses"], sidx).astype(float) * 1e10 / cosmo.h
+        met = read_rows(f["PartType4/Metallicity"], sidx, cols=list(C.METAL_COLS.values())).astype(np.float32)
+    print(f"  [{s.name} {snap}] {keep.sum()} galaxies with >= {C.N_STAR_MIN} stars: {len(sidx)} star particles "
+          + (f"younger than {age_max:.0f} Myr" if age_max is not None else "(all ages)") + f", {time.time() - t0:.0f} s", flush=True)
+    return dict(galaxy_id=sown.astype(np.int64), age_myr=age.astype(np.float32), mass=mst.astype(np.float32), met=met,
+                attrs=dict(snap=snap, z_target=zt, z=z, run=C.SIMS[s.name], metal_cols=",".join(C.METAL_COLS)))
+
+
+def write_stars(snaps, path):
+    with h5py.File(path, "w") as f:
+        for d in snaps:
+            g = f.create_group(f"snap{d['attrs']['snap']:03d}")
+            for k, v in d.items():
+                if k == "attrs":
+                    g.attrs.update(v)
+                else:
+                    g.create_dataset(k, data=v, compression="gzip")
+    print("  ->", path, flush=True)
+
+
 # NOTE on the weights: SFR-weighted = sum_i SFR_i x_i / sum_i SFR_i (x = per-particle number density
 # per unit mass, so the ratio of the weighted sums is the SFR-weighted abundance ratio); mass-weighted =
 # sum_i m_i x_i / sum_i m_i, i.e. the ratio of the total numbers of atoms in the star-forming gas.
@@ -301,6 +350,11 @@ def main(argv=None):
         if "highz" in a.stages:
             df = pd.concat([build_highz_snapshot(s, zt, C.HIGHZ_SNAPS[zt]) for zt in a.zt], ignore_index=True)
             write_table(df, os.path.join(od, "omega_highz"))
+        if "stars" in a.stages:
+            write_stars([build_stars_snapshot(s, zt, C.HIGHZ_SNAPS[zt]) for zt in a.zt], os.path.join(od, "omega_stars.h5"))
+        if "allstars" in a.stages:
+            write_stars([build_stars_snapshot(s, zt, C.HIGHZ_SNAPS[zt], age_max=None) for zt in a.zt],
+                        os.path.join(od, "omega_stars_all.h5"))
         if "lowz" in a.stages or "trees" in a.stages:
             lowz = build_lowz(s)
             write_table(lowz, os.path.join(od, "omega_lowz"))

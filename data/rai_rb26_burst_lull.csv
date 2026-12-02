@@ -1,0 +1,9 @@
+sample,quantity,composite,binning,dt_myr,value,err_up,err_dn,source
+OMEGA,logNO,lull,SFR excess,3,-0.28,0.12,0.14,"Rai & Roberts-Borsani (2026), arXiv:2608.10063, Table 5"
+OMEGA,logNO,bursty,SFR excess,3,-0.79,0.13,0.16,"Rai & Roberts-Borsani (2026), arXiv:2608.10063, Table 5"
+OMEGA,logCO,lull,SFR excess,3,-0.83,0.07,0.06,"Rai & Roberts-Borsani (2026), arXiv:2608.10063, Table 5"
+OMEGA,logCO,bursty,SFR excess,3,-0.79,0.06,0.05,"Rai & Roberts-Borsani (2026), arXiv:2608.10063, Table 5"
+OMEGA,oh12,lull,SFR excess,3,7.99,0.05,0.05,"Rai & Roberts-Borsani (2026), arXiv:2608.10063, Table 5"
+OMEGA,oh12,bursty,SFR excess,3,7.63,0.05,0.05,"Rai & Roberts-Borsani (2026), arXiv:2608.10063, Table 5"
+MEGATRON,logNO,lull,Hb EW,,-0.82,,,"Rai & Roberts-Borsani (2026), arXiv:2608.10063 (MEGATRON, Hb EW bins; no errors given)"
+MEGATRON,logNO,bursty,Hb EW,,-1.13,,,"Rai & Roberts-Borsani (2026), arXiv:2608.10063 (MEGATRON, Hb EW bins; no errors given)"

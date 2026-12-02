@@ -119,20 +119,36 @@ def resolution_table(h, sim):
 # 2. overlap
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _kde_inside(x, y, px, py, upper=False):
-    """Is (px, py) inside the KDE_FRACTION contour of (x, y)? For an upper limit: any y' <= py inside."""
+def _lim(p, col):
+    """'upper' / 'lower' when the observed value in column col is a limit (columns <col>_upper / <col>_lower)."""
+    for kind in ("upper", "lower"):
+        v = p.get(f"{col}_{kind}", False)
+        if isinstance(v, (bool, np.bool_)) and v:
+            return kind
+    return None
+
+
+def _kde_inside(x, y, px, py, upper=False, xlim=None, ylim=None):
+    """Is (px, py) inside the KDE_FRACTION contour of (x, y)?
+
+    Censored points: for a limit on y (ylim = "upper" / "lower", or upper=True) any y' <= py (>= py) at px inside;
+    for a limit on x (xlim) any x' <= px (>= px) at py inside. Limits on both axes -> NaN (not tested).
+    """
     from scipy.stats import gaussian_kde
+    ylim = ylim or ("upper" if upper else None)
     ok = np.isfinite(x) & np.isfinite(y)
     x, y = x[ok], y[ok]
-    if len(x) < C.KDE_NMIN or not (np.isfinite(px) and np.isfinite(py)):
+    if len(x) < C.KDE_NMIN or not (np.isfinite(px) and np.isfinite(py)) or (xlim and ylim):
         return np.nan
     pad = lambda v: (v.min() - 1.0, v.max() + 1.0)
     X, Y, Z, lev = kde_levels(x, y, pad(np.r_[x, px]), pad(np.r_[y, py]), [C.KDE_FRACTION], n=200)
     k = gaussian_kde(np.vstack([x, y]))
-    if not upper:
+    if not (xlim or ylim):
         return bool(k([[px], [py]])[0] >= lev[0])
-    yy = np.linspace(min(y.min(), py) - 1.0, py, 200)
-    return bool(np.any(k(np.vstack([np.full_like(yy, px), yy])) >= lev[0]))
+    v, p0, lim = (y, py, ylim) if ylim else (x, px, xlim)
+    scan = np.linspace(min(v.min(), p0) - 1.0, p0, 200) if lim == "upper" else np.linspace(p0, max(v.max(), p0) + 1.0, 200)
+    pts = np.vstack([np.full_like(scan, px), scan]) if ylim else np.vstack([scan, np.full_like(scan, py)])
+    return bool(np.any(k(pts) >= lev[0]))
 
 
 def _offset(x, y, px, py, half=0.25, nmin=5):
@@ -140,19 +156,30 @@ def _offset(x, y, px, py, half=0.25, nmin=5):
     return float(py - np.median(y[ok])) if ok.sum() >= nmin and np.isfinite(py) else np.nan
 
 
-def overlap(H, obs):
+def _plane(pl):
+    """(xs, ys, xo, yo[, opts]) -> xs, ys, xo, yo, opts; opts: 'mask' (obs -> bool Series), 'label'."""
+    return (*pl[:4], (pl[4] if len(pl) > 4 and pl[4] else {}))
+
+
+def overlap(H, obs, planes=PLANES):
+    """Per observed point and plane: inside the 95 % locus (limits censored, see _kde_inside), offset (not for limits)."""
     rows = []
     for sim, h in H.items():
-        for _, p in obs[obs.zt > 0].iterrows():
-            g = h[(h.z_target == p.zt) & h.sf_central & h.resolved]
-            for xs, ys, xo, yo in PLANES:
-                upper = (yo == "logNO") and bool(p.logNO_upper)
+        for pl in planes:
+            xs, ys, xo, yo, opts = _plane(pl)
+            o = obs[obs.zt > 0]
+            if "mask" in opts:
+                o = o[opts["mask"](o).to_numpy(bool)]
+            for _, p in o.iterrows():
+                g = h[(h.z_target == p.zt) & h.sf_central & h.resolved]
+                xl, yl = _lim(p, xo), _lim(p, yo)
                 x, y = g[xs].to_numpy(float), g[ys].to_numpy(float)
-                rows.append(dict(sim=sim, id=p.id, zt=p.zt, plane=f"{yo}-{xo}", upper=upper,
+                rows.append(dict(sim=sim, id=p.id, zt=p.zt, plane=opts.get("label", f"{yo}-{xo}"),
+                                 upper=yl == "upper", limit=(xl or yl or ""),
                                  n_analogues=int((np.isfinite(x) & np.isfinite(y)).sum()),
                                  obs_x=p[xo], obs_y=p[yo],
-                                 inside=_kde_inside(x, y, p[xo], p[yo], upper),
-                                 offset_y=np.nan if upper else _offset(x, y, p[xo], p[yo]),
+                                 inside=_kde_inside(x, y, p[xo], p[yo], xlim=xl, ylim=yl),
+                                 offset_y=np.nan if (xl or yl) else _offset(x, y, p[xo], p[yo]),
                                  above_mass_threshold=np.nan))
     return pd.DataFrame(rows)
 
@@ -254,12 +281,14 @@ def _obs_points(ax, obs, xo, yo, zts=None):
         x, y = p[xo], p[yo]
         if not (np.isfinite(x) and np.isfinite(y)):
             continue
+        xl, yl = _lim(p, xo), _lim(p, yo)
         xe = [[p.get(f"{xo}_errm", np.nan)], [p.get(f"{xo}_errp", np.nan)]]
-        if yo == "logNO" and p.logNO_upper:
-            ax.errorbar(x, y, xerr=np.nan_to_num(xe), yerr=0.15, uplims=True, fmt="D", ms=9, color=INK,
-                        mfc="white", mew=1.6, zorder=6, capsize=0)
+        ye = [[p.get(f"{yo}_errm", np.nan)], [p.get(f"{yo}_errp", np.nan)]]
+        if xl or yl:   # limits: open marker + arrow
+            ax.errorbar(x, y, xerr=0.15 if xl else np.nan_to_num(xe), yerr=0.15 if yl else np.nan_to_num(ye),
+                        uplims=yl == "upper", lolims=yl == "lower", xuplims=xl == "upper", xlolims=xl == "lower",
+                        fmt="D", ms=9, color=INK, mfc="white", mew=1.6, zorder=6, capsize=0)
         else:
-            ye = [[p.get(f"{yo}_errm", np.nan)], [p.get(f"{yo}_errp", np.nan)]]
             ax.errorbar(x, y, xerr=np.nan_to_num(xe), yerr=np.nan_to_num(ye), fmt="D", ms=9, color=INK,
                         mec="white", mew=1.0, elinewidth=1.4, zorder=6, capsize=0)
 
@@ -346,11 +375,16 @@ def fig_tracks(H, D, back, res, obs, outdir):
         return save_figure(fig, "omega_a_tracks", os.path.join(outdir, "figures"))
 
 
-def fig_overlap(H, obs, outdir):
+def fig_overlap(H, obs, outdir, planes=PLANES, name="omega_b_overlap", labels=None, ncols=2):
     import matplotlib.pyplot as plt
+    lab = {**LABEL, **(labels or {})}
+    nrows = -(-len(planes) // ncols)
     with plt.rc_context(PAPER_RC):
-        fig, axs = plt.subplots(2, 2, figsize=(13, 11.5))
-        for ax, (xs, ys, xo, yo) in zip(axs.ravel(), PLANES):
+        fig, axs = plt.subplots(nrows, ncols, figsize=(6.5 * ncols, 5.75 * nrows), squeeze=False)
+        for ax in axs.ravel()[len(planes):]:
+            ax.set_visible(False)
+        for ax, pl in zip(axs.ravel(), planes):
+            xs, ys, xo, yo, opts = _plane(pl)
             for sim, h in H.items():
                 g = h[h.sf_central]
                 r, u = g[g.resolved], g[~g.resolved]
@@ -362,11 +396,14 @@ def fig_overlap(H, obs, outdir):
                     pad = lambda v: (np.nanmin(v) - 0.5, np.nanmax(v) + 0.5)
                     X, Y, Z, lev = kde_levels(x[ok], y[ok], pad(x[ok]), pad(y[ok]), [C.KDE_FRACTION])
                     ax.contour(X, Y, Z, lev, colors=COL[sim], linewidths=1.8, zorder=3)
-            _obs_points(ax, obs, xo, yo)
-            ax.set_xlabel(LABEL[xs]); ax.set_ylabel(LABEL[ys])
+            if xo in obs and yo in obs:
+                _obs_points(ax, obs[opts["mask"](obs).to_numpy(bool)] if "mask" in opts else obs, xo, yo)
+            if "title" in opts:
+                ax.text(0.97, 0.04, opts["title"], transform=ax.transAxes, ha="right", va="bottom", color=MUTED)
+            ax.set_xlabel(lab[xs]); ax.set_ylabel(lab[ys])
         axs[0, 0].legend(loc="upper left", frameon=False, markerscale=2.5)
         fig.tight_layout()
-        return save_figure(fig, "omega_b_overlap", os.path.join(outdir, "figures"))
+        return save_figure(fig, name, os.path.join(outdir, "figures"))
 
 
 def fig_young(H, res, outdir):
