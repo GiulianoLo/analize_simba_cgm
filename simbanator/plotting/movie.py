@@ -38,7 +38,7 @@ MOVIE_DEFAULTS = dict(
     pct=(2.0, 99.5), mapdyn=4.0, cmap={}, vr_bulk="members", vr_pct=99.0, vr_max=None,
     strip=("lssfr", "lfd"), events=("jet_on", "sft", "qt"), fps=4, dpi=110, panel_in=3.4, strip_in=1.6, fs=1.0,
     ruler_kpc=10.0, fmt=("gif",), frames_png=False)
-"""The movie's knobs. ``frame_at``: "anchor" (the last frame's spin), "first", an event name of the chain
+"""The movie's knobs. ``frame_at``: "anchor" (the anchor snapshot's spin, or the last frame before it), "first", an event name of the chain
 (``jet_on`` / ``sft`` / ``qt``: its snapshot), an ``esnap``, or None (each frame its own spin: the jumpy original).
 ``rgb_scale``: "grid" (one white point per channel over the movie) or "panel" (per frame), or a dict per channel.
 ``vr_max`` [km/s]: the symmetric cap of the vr map (None = the ``vr_pct`` percentile of |vr| over the movie).
@@ -84,8 +84,11 @@ def _frame_ref(frames, frame_at):
     """The row of ``frames`` whose spin orients the movie, or None (each frame its own)."""
     if frame_at is None or not len(frames):
         return None
-    if frame_at == "anchor":
-        return frames.iloc[-1]
+    if frame_at == "anchor":                     # the anchor's snapshot (a movie may run past it to z = 0); not
+        es = frames["esnap"].to_numpy(int)       # drawn: the last frame before it, else the first after it
+        an = frames["snap"].to_numpy(int)
+        before = np.flatnonzero(es <= an)
+        return frames.iloc[int(before[-1])] if len(before) else frames.iloc[0]
     if frame_at == "first":
         return frames.iloc[0]
     if isinstance(frame_at, str):

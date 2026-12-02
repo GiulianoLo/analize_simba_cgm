@@ -15,6 +15,8 @@ the caller picks the galaxies (any display, any grouping); the rendering is :mod
                               order, its no-shared-history rule) - the caller may also just name the rows;
 - :func:`chain_frames`        a MOVIE's frames: every snapshot of one galaxy's chain with its catalogue index (the
                               time-GIF of agn_feedback_view section 9, rendered by :mod:`simbanator.plotting.movie`);
+- :func:`descendant_chains`   a movie's forward leg: the snapshots after the anchor on its z = 0 descendant's main
+                              branch (``chain_frames(after=...)`` appends them, so a movie can reach z = 0);
 - :func:`cutout_plan`         the reduced-particle plan for the (snap, gx) of a gallery (or a movie) that have no
                               cutout yet.
 
@@ -28,7 +30,7 @@ Deviations from Part 8:
 import numpy as np
 
 __all__ = ["GALLERY_STAGES", "STAGE_TIME", "gallery_epochs", "z0_descendants", "formation_redshifts", "windows",
-           "pick_pairs", "distinct_rows", "chain_frames", "cutout_path", "cutout_plan"]
+           "pick_pairs", "distinct_rows", "chain_frames", "descendant_chains", "cutout_path", "cutout_plan"]
 
 GALLERY_STAGES = ("sfr_peak", "jet_on", "sft", "qt", "anchor", "z0")
 """Part 8's P8_STAGES: the columns, in time order (any subset in any order is valid)."""
@@ -107,6 +109,31 @@ def gallery_epochs(F, R, stages=GALLERY_STAGES, sfpeak="sfr_max", descendants=No
     return E
 
 
+def _walk_z0(sb, lo, z0snap, links, read, verbose):
+    """Every z0snap galaxy's main branch walked down to ``lo`` (:func:`properties.trace_main_branches` on
+    :func:`links.main_progenitor_steps`, the run's default links) -> ``(branch, {snap: row})``."""
+    import h5py
+    from .links import main_progenitor_steps
+    from .properties import trace_main_branches
+    with h5py.File(sb.get_caesar_file(int(z0snap)), "r") as f:
+        n0 = int(f["galaxy_data/dicts/masses.stellar"].shape[0])
+    T = trace_main_branches({int(z0snap): np.arange(n0)}, int(z0snap), int(lo), read,
+                            lambda s: None if s <= int(lo) else main_progenitor_steps(sb, s, links=links),
+                            verbose=verbose, keep_index=True)
+    br = T[int(z0snap)]
+    return br, {int(s): i for i, s in enumerate(br["snaps"])}
+
+
+def _descendant_column(br, row, a, g):
+    """The column of ``br`` (a z0 galaxy) whose main branch passes through galaxy ``g`` at snapshot ``a``: the
+    LOWEST index (= most massive) one, or None."""
+    if a not in row:
+        return None
+    idx = br["data"]["cat_idx"][row[a]]
+    hit = np.flatnonzero(np.isfinite(idx) & (idx == g))
+    return int(hit[0]) if len(hit) else None                     # ids are sorted: the lowest index first
+
+
 def z0_descendants(sb, keys, z0snap, links=None, verbose=False):
     """``{(anchor snap, gal_id): index at z0snap or None}``: every z0 galaxy's main branch is walked down
     (:func:`properties.trace_main_branches` on :func:`links.main_progenitor_steps`, the run's default links), and
@@ -114,12 +141,9 @@ def z0_descendants(sb, keys, z0snap, links=None, verbose=False):
     passes through it. None = no branch does (merged into a bigger galaxy as the minor partner, or lost)."""
     import os
     import h5py
-    from .links import main_progenitor_steps
-    from .properties import trace_main_branches
     keys = [(int(a), int(g)) for a, g in keys]
     if not keys:
         return {}
-    lo = min(a for a, _ in keys)
 
     def _cols(s):
         p = sb.get_caesar_file(s)
@@ -130,20 +154,59 @@ def z0_descendants(sb, keys, z0snap, links=None, verbose=False):
                     int(f["galaxy_data/dicts/masses.stellar"].shape[0]) if "galaxy_data/dicts/masses.stellar" in f else 0)
         return {"_n": np.zeros(n)}, np.nan
 
-    with h5py.File(sb.get_caesar_file(int(z0snap)), "r") as f:
-        n0 = int(f["galaxy_data/dicts/masses.stellar"].shape[0])
-    T = trace_main_branches({int(z0snap): np.arange(n0)}, int(z0snap), lo, _cols,
-                            lambda s: main_progenitor_steps(sb, s, links=links), verbose=verbose, keep_index=True)
-    br = T[int(z0snap)]
-    row = {int(s): i for i, s in enumerate(br["snaps"])}
+    br, row = _walk_z0(sb, min(a for a, _ in keys), z0snap, links, _cols, verbose)
     out = {}
     for a, g in keys:
-        if a not in row:
+        j = _descendant_column(br, row, a, g)
+        out[(a, g)] = None if j is None else int(br["ids"][j])
+    return out
+
+
+def descendant_chains(sb, keys, z0snap, links=None, derived=None, verbose=False):
+    """The FORWARD leg of a movie: ``{(anchor snap, gal_id): DataFrame or None}``, every snapshot AFTER the anchor
+    on the main branch of its z = 0 descendant (:func:`z0_descendants`' rule: the lowest-index z0snap galaxy whose
+    main branch passes through the anchor galaxy; same links as the anchor histories, so the two legs are one chain).
+
+    Columns ``esnap, gx, t, z`` (t = Planck15 age [Gyr], the anchor histories' clock) + every
+    :func:`branches.derived_quantities` series (``derived`` = its knobs: he, floor, ssfr_floor, gate, ...), read from
+    the catalogues on the same columns as the anchor histories (:data:`properties.ANCHOR_HISTORY_COLUMNS`), in time
+    order. None = no descendant (merged into a bigger galaxy as the minor partner, or lost): the movie stops at the
+    anchor. Each catalogue between the earliest anchor and z0snap is read once for all keys.
+    """
+    import os
+    import pandas as pd
+    from .properties import ANCHOR_HISTORY_COLUMNS, read_history_columns, _default_cosmo
+    from .branches import derived_quantities
+    keys = [(int(a), int(g)) for a, g in keys]
+    if not keys:
+        return {}
+
+    def _read(s):
+        p = sb.get_caesar_file(s)
+        if not os.path.exists(p):
+            return {k: np.zeros(0) for k in ANCHOR_HISTORY_COLUMNS}, np.nan
+        cols, z, _ = read_history_columns(p)
+        return cols, z
+
+    br, row = _walk_z0(sb, min(a for a, _ in keys), z0snap, links, _read, verbose)
+    snaps, zs = np.asarray(br["snaps"], int), np.asarray(br["z"], float)
+    out = {}
+    for a, g in keys:
+        j = _descendant_column(br, row, a, g)
+        if j is None:
             out[(a, g)] = None
             continue
-        idx = br["data"]["cat_idx"][row[a]]
-        hit = np.flatnonzero(np.isfinite(idx) & (idx == g))
-        out[(a, g)] = int(br["ids"][hit[0]]) if len(hit) else None      # ids are sorted: the lowest index first
+        ci = br["data"]["cat_idx"][:, j]
+        m = (snaps > a) & np.isfinite(ci)
+        o = np.flatnonzero(m)[np.argsort(snaps[m])]                  # time order
+        zz = zs[o]
+        tt = np.asarray(_default_cosmo.age(zz).value, float)
+        H = {k: br["data"][k][o, j][:, None] for k in ANCHOR_HISTORY_COLUMNS if k in br["data"]}
+        V = derived_quantities(tt, H, **(derived or {}))[0] if len(o) else {}
+        df = pd.DataFrame(dict(esnap=snaps[o], gx=ci[o].astype(int), t=tt, z=zz,
+                               **{q: np.asarray(v, float)[:, 0] for q, v in V.items()}))
+        df.attrs.update(z0_gal=int(br["ids"][j]), z0snap=int(z0snap))
+        out[(a, g)] = df
     return out
 
 
@@ -257,7 +320,7 @@ def pick_pairs(A, B, E, n=2, skip=0, cols=("lms", "age", "z"), tol=(0.25, 0.75, 
     return pd.DataFrame(rows[skip:])
 
 
-def chain_frames(F, R, key, quantities=None, every=1, t_range=None, keep_events=True):
+def chain_frames(F, R, key, quantities=None, every=1, t_range=None, keep_events=True, after=None):
     """One galaxy's chain as the frames of a movie -> DataFrame ``snap, gal_id`` (the anchor = ``key``), ``stage``
     (= "movie", for :func:`cutout_plan`), ``esnap, gx, t, z`` (every snapshot of its own chain that has a catalogue
     index, in time order), ``event`` (the ``STAGE_TIME`` events whose nearest chain snapshot this is, "+"-joined) and
@@ -265,6 +328,8 @@ def chain_frames(F, R, key, quantities=None, every=1, t_range=None, keep_events=
 
     ``every`` keeps every n-th snapshot (the first and the last always, and with ``keep_events`` every event
     snapshot); ``t_range`` = (t_lo, t_hi) [Gyr], either None. ``.attrs["events"]`` = {stage: event time}.
+    ``after``: the forward leg (one value of :func:`descendant_chains`), appended after the anchor before thinning;
+    column ``leg`` = "history" (the anchor histories, up to the anchor) or "descendant" (after it).
     """
     import pandas as pd
     key = (int(key[0]), int(key[1]))
@@ -278,6 +343,19 @@ def chain_frames(F, R, key, quantities=None, every=1, t_range=None, keep_events=
     ci = np.asarray(s.get("cat_idx", np.full(len(o), np.nan)), float)[o]
     skip = {"t", "z", "snap", "q", "cat_idx"}
     qs = [q for q in (quantities or [k for k in s if k not in skip]) if q in s]
+    qv = {q: np.asarray(s[q], float)[o] for q in qs}
+    leg = np.full(len(tt), "history", object)
+    n_after = 0
+    if after is not None and len(after):
+        A = after[after["esnap"].astype(int) > (int(ss.max()) if len(ss) else -1)]
+        n_after = int(len(A))
+        tt = np.concatenate([tt, A["t"].to_numpy(float)])
+        ss = np.concatenate([ss, A["esnap"].to_numpy(int)])
+        zz = np.concatenate([zz, A["z"].to_numpy(float)])
+        ci = np.concatenate([ci, A["gx"].to_numpy(float)])
+        leg = np.concatenate([leg, np.full(n_after, "descendant", object)])
+        qv = {q: np.concatenate([v, A[q].to_numpy(float) if q in A else np.full(n_after, np.nan)])
+              for q, v in qv.items()}
     ev = {st: float(r[c]) for st, c in STAGE_TIME.items() if c in r and np.isfinite(r[c])}
     tag = {}
     if len(tt):
@@ -296,10 +374,10 @@ def chain_frames(F, R, key, quantities=None, every=1, t_range=None, keep_events=
             keep |= {i for i in tag if ok[i]}
         idx = np.array(sorted(keep), int)
     rows = [dict(snap=key[0], gal_id=key[1], stage="movie", esnap=int(ss[i]), gx=int(ci[i]), t=float(tt[i]),
-                 z=float(zz[i]), event="+".join(tag.get(int(i), [])),
-                 **{q: float(np.asarray(s[q], float)[o][i]) for q in qs}) for i in idx]
-    out = pd.DataFrame(rows, columns=["snap", "gal_id", "stage", "esnap", "gx", "t", "z", "event", *qs])
-    out.attrs.update(events=ev, key=key, n_chain=int(len(tt)), n_indexed=int(np.isfinite(ci).sum()))
+                 z=float(zz[i]), event="+".join(tag.get(int(i), [])), leg=str(leg[i]),
+                 **{q: float(qv[q][i]) for q in qs}) for i in idx]
+    out = pd.DataFrame(rows, columns=["snap", "gal_id", "stage", "esnap", "gx", "t", "z", "event", "leg", *qs])
+    out.attrs.update(events=ev, key=key, n_chain=int(len(tt)), n_indexed=int(np.isfinite(ci).sum()), n_after=n_after)
     return out
 
 

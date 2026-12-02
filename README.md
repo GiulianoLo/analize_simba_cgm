@@ -164,7 +164,8 @@ simbanator/
 │   │                     #   galaxy's (snap, cat_idx) per column on its own chain, collisions stepped forward),
 │   │                     #   z0_descendants, formation_redshifts, pickers windows / pick_pairs / distinct_rows,
 │   │                     #   cutout_path / cutout_plan (drawn by plotting.gallery.view_gallery); chain_frames =
-│   │                     #   a movie's frames (every indexed snapshot of one chain, events tagged; plotting.movie)
+│   │                     #   a movie's frames (every indexed snapshot of one chain, events tagged; plotting.movie);
+│   │                     #   descendant_chains = its forward leg, anchor -> z0 on the z0 descendant's main branch
 │   ├── environment.py    # G5 (Q1, residual_dust Part 8 + §7b + V.9): snapshot_environment (one catalogue: central /
 │   │                     #   satellite, members + satellite ISM, parent halo, d_cen/R200c, 1+delta, Sigma_N on the
 │   │                     #   catalogue's periodic box), environment_histories / write_environment_histories (the

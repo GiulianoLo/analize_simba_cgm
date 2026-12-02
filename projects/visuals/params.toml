@@ -158,6 +158,11 @@ P8S_WRITE_KEYS = false
 # WHICH GALAXIES: "gallery" = the rows gallery.ipynb drew (gallery_rows_<box>.csv), or a list of
 # [anchor_snap, gal_id] (each becomes its own movie)
 GALAXIES = "gallery"
+# true: run on past the anchor to Z0SNAP, on the main branch of the z = 0 descendant (the gallery's z0 rule);
+# false: stop at the anchor (where the anchor histories end)
+TO_Z0 = true
+# the snapshot of z = 0 (m25n512: 151)
+Z0SNAP = 151
 # every n-th snapshot of the chain (the first, the last and every critical point always kept)
 EVERY = 1
 # [t_lo, t_hi] cosmic time [Gyr], "None" = the whole chain
@@ -190,7 +195,7 @@ vr_bulk = "members"
 vr_pct = 99.0
 vr_max = "None"
 strip = ["lssfr", "lfd"]
-events = ["jet_on", "sft", "qt"]
+events = ["jet_on", "sft", "qt", "anchor"]
 fps = 4
 dpi = 110
 panel_in = 3.4

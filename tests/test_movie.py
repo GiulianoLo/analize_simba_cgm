@@ -92,3 +92,56 @@ def test_frame_at_unknown_event_raises(tmp_path):
     E = _frames(tmp_path)
     with pytest.raises(KeyError):
         M.render_frames(E, str(tmp_path), renderer=_Stub, verbose=False, xsize=16, frame_at="z0")
+
+
+def test_forward_leg_appended_and_anchor_orientation(tmp_path):
+    """chain_frames(after=...) runs past the anchor; frame_at = "anchor" stays on the anchor, not on the last frame."""
+    t = np.arange(5, dtype=float)
+    R = [dict(t=t, z=4.0 - t, snap=np.arange(100, 105), cat_idx=np.arange(5) + 0.0, lssfr=-10 - t, lfd=-3 - t / 2)]
+    F = pd.DataFrame([dict(snap=104, gal_id=7, ridx=0, t_jet=1.1, t_sft=2.0, t_qt=3.0, t_anchor=4.0)])
+    A = pd.DataFrame(dict(esnap=[104, 105, 106], gx=[9, 11, 12], t=[4.0, 5.0, 6.0], z=[0.0, -1.0, -2.0],
+                          lssfr=[-14.0, -15.0, -16.0]))          # the 104 row duplicates the anchor: dropped
+    E = G.chain_frames(F, R, (104, 7), after=A)
+    assert list(E["esnap"]) == [100, 101, 102, 103, 104, 105, 106]
+    assert list(E["leg"]) == ["history"] * 5 + ["descendant"] * 2 and E.attrs["n_after"] == 2
+    assert np.isnan(E["lfd"].iloc[-1]) and E["lssfr"].iloc[-1] == -16.0   # a quantity the leg lacks is NaN
+    Et = G.chain_frames(F, R, (104, 7), after=A, t_range=(3.5, None))
+    assert list(Et["esnap"]) == [104, 105, 106]
+    for s, g in zip(E["esnap"], E["gx"]):
+        p = G.cutout_path(tmp_path, s, g)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "w").close()
+    cells, info = M.render_frames(E, str(tmp_path), renderer=_Stub, verbose=False, xsize=16, fields=("dust",))
+    assert info["frame"]["at_snap"] == 104
+
+
+def test_descendant_chains_walks_the_z0_main_branch(tmp_path, monkeypatch):
+    """Toy run, snapshots 10-13: anchor (10, 1) -> 11: 0 -> 12: 2 -> 13: 0 (the z0 galaxy); (10, 0) merges into it as
+    the minor partner (no descendant); every column on the anchor histories' definitions."""
+    import h5py
+    from simbanator.histories import links as L
+    z = {10: 1.0, 11: 0.6, 12: 0.3, 13: 0.0}
+    n = {10: 2, 11: 1, 12: 3, 13: 1}
+    for s in z:
+        with h5py.File(tmp_path / f"c{s}.h5", "w") as f:
+            f.create_group("simulation_attributes").attrs["redshift"] = z[s]
+            m = np.full(n[s], 1e10) * (1 + np.arange(n[s]))
+            f["galaxy_data/dicts/masses.stellar"] = m
+            f["galaxy_data/sfr"] = np.full(n[s], 1e-2 * s)
+            f["galaxy_data/dicts/masses.dust"] = m * 10.0 ** -(s - 6)      # log Md/M* = 6 - s
+    main = {11: np.array([1]), 12: np.array([-1, -1, 0]), 13: np.array([2])}
+
+    class SB:
+        name = "toy"
+
+        def get_caesar_file(self, s):
+            return str(tmp_path / f"c{s}.h5")
+
+    monkeypatch.setattr(L, "main_progenitor_steps", lambda sb, s, links=None: (main.get(s), {}))
+    D = G.descendant_chains(SB(), [(10, 1), (10, 0)], 13, derived=dict(floor=-9.0))
+    assert D[(10, 0)] is None
+    d = D[(10, 1)]
+    assert list(d["esnap"]) == [11, 12, 13] and list(d["gx"]) == [0, 2, 0] and d.attrs["z0_gal"] == 0
+    assert np.all(np.diff(d["t"]) > 0)
+    assert np.allclose(d["lfd"], [-5.0, -6.0, -7.0])
+    assert G.z0_descendants(SB(), [(10, 1), (10, 0)], 13) == {(10, 1): 0, (10, 0): None}
