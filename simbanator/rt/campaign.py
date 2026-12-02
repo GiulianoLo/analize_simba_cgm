@@ -59,6 +59,7 @@ __all__ = [
     "Preflight", "preflight", "powderday_front_end", "check_bh_fields", "check_masters",
     "check_arm_homogeneity", "check_hopkins_template", "check_snapshots",
     "verify_bh_cutouts", "Plan", "plan_runs", "stage_arms", "verify_staged", "submit_commands", "Campaign",
+    "write_keys", "read_keys",
 ]
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -597,6 +598,39 @@ def submit_commands(plan, sed_out, order=None):
         tree = os.path.join(plan.arms[a].get("root") or sed_out, plan.arms[a]["tag"], "powderday_sed_out")
         out.append(f"# {a}: {n} SEDs incomplete in the EXISTING tree\ncd {tree} && bash submit_all_snaps.sh")
     return out
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# A free-standing set of galaxies (the rt_keys product)
+# ═════════════════════════════════════════════════════════════════════════════
+
+def write_keys(path, keys, note="", **cols):
+    """Write the (snap, gal_id) of an RT set to ``path`` (CSV, the ``rt_keys`` product), de-duplicated in first-seen
+    order; ``cols`` = extra per-key columns (lists aligned with ``keys``, e.g. ``label=...``), the first value of a
+    repeated key kept. ``note`` goes on a leading ``#`` line. -> the number of keys written."""
+    import pandas as pd
+    seen, rows = set(), []
+    for i, (s, g) in enumerate(keys):
+        k = (int(s), int(g))
+        if k in seen:
+            continue
+        seen.add(k)
+        rows.append(dict(snap=k[0], gal_id=k[1], **{c: v[i] for c, v in cols.items()}))
+    d = os.path.dirname(str(path))
+    if d:
+        os.makedirs(d, exist_ok=True)
+    with open(path, "w") as f:
+        if note:
+            f.write("".join(f"# {ln}\n" for ln in str(note).splitlines()))
+        pd.DataFrame(rows, columns=["snap", "gal_id", *cols]).to_csv(f, index=False)
+    return len(rows)
+
+
+def read_keys(path):
+    """The ``rt_keys`` CSV -> (sorted unique [(snap, gal_id)], the DataFrame)."""
+    import pandas as pd
+    df = pd.read_csv(path, comment="#")
+    return sorted({(int(s), int(g)) for s, g in zip(df["snap"], df["gal_id"])}), df
 
 
 # ═════════════════════════════════════════════════════════════════════════════

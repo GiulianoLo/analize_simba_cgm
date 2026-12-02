@@ -756,3 +756,31 @@ Built by `tools/restructure/build_q6.py` (cluster copies of every source = local
 - Registry producers updated: attenuation_vs_ism / cigale_region_results / annulus_av_allincl / annulus_kinematics ->
   red_cores; annulus_ism_truth / aperture_truth -> pipeline m25_cigale. 241 tests pass.
 - NEXT: visuals, then step 8 (the root powderday_flux / paper_figures / paper_xray / almac11 notebooks can go).
+
+### Step 7 — visuals/ (2026-12-01, branch omega-feasibility, uncommitted, not deployed)
+
+Process-map decisions (section visuals) implemented by `tools/restructure/build_visuals.py`; three notebooks + `_vis.py`:
+- `gallery` = view V4 (starburst_vs_aging Part 8; kap 8 / agn 24 merged) on `histories.gallery` + `view_gallery`, the rows
+  from `_vis.branch_rows` (V1's branch pass on the Q4 sample, [common] = Q4's values, + the peel groups of `peel_labels`,
+  catalogue kappa / ngas at the anchor, the three z_form); ORDER "pairs" (Part 8's) or PICK by hand under any names
+  (user: generic). Part 2 = starburst_vs_aging Part 8s (the map put it under Q6, which did not take it), its staging
+  (P8S_STAGE, MakeSED in the cell) replaced by the `rt_keys` set `ba_gallery`. New product `gallery_rows`.
+- `galaxy_movie` = agn_feedback_view section 9 "fix" (user: an efficient time-GIF) + section 4's vr map: new
+  `histories.chain_frames` (every indexed snapshot of one chain, events tagged) + `plotting.movie` (`render_frames`
+  from the reduced cutouts, ONE orientation = the spin of `frame_at`, ONE colour scale per field, `radial_velocity`;
+  `view_movie` builds the figure once and updates it, PillowWriter GIF / ffmpeg mp4, a timeline strip with the events);
+  the frames without a cutout go to one plan (one array task per snapshot). Tests: tests/test_movie.py (stand-in
+  renderer). Every other agn_feedback_view section deleted (user 2026-11-28).
+- `multiscale_figure` = sections 1, 2, 5-9 as they were (knobs to params, figures to box_resolution/visuals/...);
+  sections 3 + 4 -> `projects/pipeline/rt_campaign.ipynb` CAMPAIGN = "galaxies" (new: any `rt_keys` set, dust_on +
+  dust_off, reuse of the m25 campaign trees, region cutouts extracted without overwriting). FIXES section 4's dust_off
+  staged with the dust-on master (no output of it ever existed: output/cis25/sed/ is absent on the cluster). Its local
+  panel_label kept (3 px stroke vs the library's 2.5).
+- Library: `rt.campaign.write_keys` / `read_keys`, registry `rt_keys`, `rt_source_map_galaxies`, `gallery_rows`.
+  245 tests pass.
+- Checked locally (scratchpad harness: cis25 products copied from the cluster, reduced cutouts + SED trees over the
+  mount, a stand-in peel at log M_dust/M* = -4.5): gallery Part 1 runs to the renders (87 galaxies, 32 with every
+  non-z0 cutout, 20 in the windows, pairs ranked; (134, 68) = the Oct-12 gallery's anchor); Part 2 finds 9 of the 20
+  epochs' SEDs (5 campaign, 4 sed_ba_gallery) and writes the keys; galaxy_movie Part 1 + the plan. Renders (sphviewer),
+  hyperion reads, z0 descendants and rt_campaign "galaxies" need the cluster.
+- NEXT: step 8 (archive / remove the root notebooks the projects replace).

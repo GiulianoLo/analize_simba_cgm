@@ -162,6 +162,7 @@ VARIABLES_BASE = ["stellar.m_star", "stellar.metallicity", "stellar.age_m_star",
 #   "almac11"   ALMA-C11 + CEERS analogues in m100, five arms (dust on/off, Nenkova i = 90/60/30)
 #   "m25_arms"  the m25 RT sample (powderday_selection): three Nenkova arms beside the three existing trees
 #   "ceers_agn" CEERS 719/2962 AGN-on (Hopkins) + AGN-off top-up in m100 (finished 2026-07; re-derives its tables)
+#   "galaxies"  any free-standing set of galaxies (the rt_keys product a visuals notebook writes): dust on + dust off
 CAMPAIGN = "almac11"
 PARTITION = "INTEL_SKYLAKE,INTEL_CASCADE,INTEL_PHI,INTEL_HASWELL"
 
@@ -234,6 +235,21 @@ SIM_NAME = "cis25"
 PARTICLE_PREFIX = "None"
 # Stage-0 region radius (m25_particles Part 4)
 R_CUTOUT_KPC = 100.0
+
+[rt_campaign_galaxies]
+# the set: its keys are output/<SIM_NAME>/tables/rt_keys_<SET>.csv (product rt_keys), its runs go to
+# output/<SIM_NAME>/sed_<SET>/ ("ba_gallery" = projects/visuals/gallery.ipynb Part 2, "multiscale" =
+# projects/visuals/multiscale_figure.ipynb section 4)
+SET = "ba_gallery"
+SIM_NAME = "cis25"
+# "None" -> from the simulation's file_format ('m25n512')
+PARTICLE_PREFIX = "None"
+# trees under output/<SIM_NAME>/ whose COMPLETE SEDs of the same arm stand in (same masters, same 100 kpc region):
+# the m25 campaign's 532 galaxies
+REUSE_TREES = ["sed_quenched_regions"]
+# the m25 campaign's convention, so a reused SED and a new one are the same measurement: the 100 pkpc region
+R_CUTOUT_KPC = 100.0
+EXTRACT_PTYPES = ["PartType0", "PartType4", "PartType5"]
 # <<< block rt_campaign
 
 # >>> block m25_reduced

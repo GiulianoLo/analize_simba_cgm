@@ -1,0 +1,404 @@
+"""A galaxy's movie: one galaxy rendered at every snapshot of its own chain, as a GIF (agn_feedback_view section 9).
+
+agn_feedback_view section 9 ("Feedback across snapshots") loaded a full snapshot + catalogue with yt per frame and
+oriented each frame on its own spin, so a movie of a hundred snapshots meant a hundred box loads and a picture that
+jumped. User decision 2026-11-28: an EFFICIENT time-GIF of one galaxy. This is it:
+
+- the frames are the snapshots of the galaxy's star-ID chain (:func:`simbanator.histories.chain_frames` on V1's
+  branch pass), each read from its REDUCED particle cutout (``ReducedRender``: one small HDF5 file per frame, no
+  snapshot, no catalogue) - a missing cutout drops that frame, and :func:`histories.cutout_plan` writes the plan that
+  builds them (one array task per snapshot);
+- ONE orientation for the whole movie (``frame_at``: the spin of one frame imposed on every frame, so the camera is
+  fixed and the galaxy turns, grows and loses its gas in front of it), and ONE colour scale per field (the
+  ``pct`` / ``pmax`` percentile over every frame), so a fading ISM fades instead of being re-stretched to white;
+- the fields: ``rgb`` (stars + gas + dust, Screen-blended, the gallery's composite), any map of
+  :data:`simbanator.plotting.gallery.MAPDEF` (``dust``, ``H2``, ``temp``, ...) and ``vr`` - the mass-weighted RADIAL
+  velocity of the gas about the centre, the bulk motion of the member gas removed (+ = outflow), section 4's
+  ``vr`` map, which is where a jet shows;
+- under the images a timeline strip: the chain's own quantities (``strip``) against cosmic time, the critical points
+  (V1's events) as vertical lines, and a cursor at the frame;
+- the figure is built ONCE and only its images and the cursor are updated per frame (``FuncAnimation`` +
+  ``PillowWriter``), so drawing costs one render per field per frame and nothing else.
+
+:func:`render_frames` reads and renders (the slow part, cacheable), :func:`view_movie` scales and draws.
+"""
+import os
+
+import numpy as np
+
+from .gallery import MAPDEF, STAGE_TITLE, GALLERY_DEFAULTS, grid_white_points
+from .division import RUN_NAME
+
+__all__ = ["MOVIE_DEFAULTS", "STRIP_LABELS", "radial_velocity", "render_frames", "movie_scales", "view_movie"]
+
+MOVIE_DEFAULTS = dict(
+    size_kpc=60.0, xsize=320, spos="faceon", members=False,
+    frame="H2_L", frame_rmax=4.0, frame_members=True, frame_at="anchor",
+    fields=("rgb", "dust", "vr"), chan=("star", "gas", "dust"), dyn=(1.5, 2.4, 2.4), pmax=99.9, rgb_scale="grid",
+    pct=(2.0, 99.5), mapdyn=4.0, cmap={}, vr_bulk="members", vr_pct=99.0, vr_max=None,
+    strip=("lssfr", "lfd"), events=("jet_on", "sft", "qt"), fps=4, dpi=110, panel_in=3.4, strip_in=1.6, fs=1.0,
+    ruler_kpc=10.0, fmt=("gif",), frames_png=False)
+"""The movie's knobs. ``frame_at``: "anchor" (the last frame's spin), "first", an event name of the chain
+(``jet_on`` / ``sft`` / ``qt``: its snapshot), an ``esnap``, or None (each frame its own spin: the jumpy original).
+``rgb_scale``: "grid" (one white point per channel over the movie) or "panel" (per frame), or a dict per channel.
+``vr_max`` [km/s]: the symmetric cap of the vr map (None = the ``vr_pct`` percentile of |vr| over the movie).
+``fmt``: "gif" and/or "mp4" (needs ffmpeg); ``frames_png`` also writes every frame as a PNG."""
+
+STRIP_LABELS = {"lssfr": r"$\log\,{\rm sSFR}$", "lfd": r"$\log\,M_{\rm dust}/M_\star$", "lfh2": r"$\log\,M_{\rm H_2}/M_\star$",
+                "lfgas": r"$\log\,M_{\rm gas}/M_\star$", "lms": r"$\log\,M_\star$", "kappa_gas": r"$\kappa_{\rm rot}$(gas)",
+                "ldh2": r"$\log\,M_{\rm dust}/M_{\rm H_2}$", "lmdot": r"$\log\,\dot M_{\rm BH}$", "xr": "X-ray on"}
+"""Axis labels of the timeline strip (a quantity without one is labelled by its name)."""
+
+_VR = ("vr", r"\langle v_r \rangle_M", r"{\rm km\,s^{-1}}", False, "RdBu_r", True)
+
+
+def radial_velocity(rr, bulk="members"):
+    """Per gas particle of an open ``ReducedRender``: the radial velocity about the centre [km/s], + = outflow, with
+    the member gas's mass-weighted velocity (``bulk="members"``; the member stars if it has fewer than 5 gas
+    particles) or the whole loaded gas's (``"all"``) removed. NaN where a position or velocity is missing."""
+    g = rr.parts.get("gas", {})
+    if "pos" not in g or "vel" not in g or not len(g["pos"]):
+        return np.zeros(0)
+    pos, vel = np.asarray(g["pos"], float), np.asarray(g["vel"], float)
+    w = np.asarray(g.get("m_gas", np.ones(len(pos))), float)
+    ok = np.isfinite(w) & (w > 0) & np.all(np.isfinite(vel), axis=1)
+    v0 = None
+    if bulk == "members":
+        mm = ok & (np.asarray(g["member"], bool) if "member" in g else np.ones(len(w), bool))
+        if mm.sum() >= 5:
+            v0 = np.average(vel[mm], axis=0, weights=w[mm])
+        elif "star" in rr.parts and "vel" in rr.parts["star"]:
+            s = rr.parts["star"]
+            sw = np.asarray(s["m_star"], float)
+            sm = (np.asarray(s["member"], bool) if "member" in s else np.ones(len(sw), bool)) & (sw > 0)
+            if sm.sum() >= 5:
+                v0 = np.average(np.asarray(s["vel"], float)[sm], axis=0, weights=sw[sm])
+    if v0 is None:
+        v0 = np.average(vel[ok], axis=0, weights=w[ok]) if ok.any() else np.zeros(3)
+    r = np.linalg.norm(pos, axis=1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.sum((vel - v0) * pos, axis=1) / np.where(r > 0, r, np.nan)
+
+
+def _frame_ref(frames, frame_at):
+    """The row of ``frames`` whose spin orients the movie, or None (each frame its own)."""
+    if frame_at is None or not len(frames):
+        return None
+    if frame_at == "anchor":
+        return frames.iloc[-1]
+    if frame_at == "first":
+        return frames.iloc[0]
+    if isinstance(frame_at, str):
+        hit = frames[frames["event"].astype(str).str.split("+").apply(lambda e: frame_at in e)]
+        if len(hit):
+            return hit.iloc[0]
+        ev = frames.attrs.get("events", {})
+        if frame_at not in ev:
+            raise KeyError(f"frame_at = {frame_at!r}: not an event of this chain (events: {sorted(ev)})")
+        return frames.iloc[int(np.argmin(np.abs(frames["t"].to_numpy(float) - ev[frame_at])))]   # its snapshot
+        # has no cutout: the drawn frame nearest in time
+    hit = frames[frames["esnap"].astype(int) == int(frame_at)]
+    if not len(hit):
+        raise KeyError(f"frame_at = {frame_at}: not a snapshot of the movie")
+    return hit.iloc[0]
+
+
+def render_frames(frames, reduced_dir, prefix="m25n512", renderer=None, verbose=True, **opts):
+    """Read and render every frame of ``frames`` (:func:`histories.chain_frames`) -> (cells, info).
+
+    ``cells``: one dict per frame row (None when its cutout is missing): ``z``, ``ext``, ``chan`` (the composite's
+    channel maps), ``map_<field>`` (float32 images), ``vr_n`` (gas particles in the frame). ``info``: the frame the
+    movie is oriented in and the missing frames. ``renderer`` = the ``ReducedRender`` class (default; a stand-in for
+    tests). ``opts``: :data:`MOVIE_DEFAULTS`.
+    """
+    from ..histories.gallery import cutout_path
+    o = dict(MOVIE_DEFAULTS, **{k: v for k, v in opts.items() if k in MOVIE_DEFAULTS})
+    bad = set(opts) - set(MOVIE_DEFAULTS)
+    if bad:
+        raise TypeError(f"render_frames: unknown options {sorted(bad)}")
+    if renderer is None:
+        from .rendering import ReducedRender as renderer
+    ext, sp, xs = 0.5 * float(o["size_kpc"]), o["spos"], int(o["xsize"])
+    fields = list(o["fields"])
+    for f in fields:
+        if f not in ("rgb", "vr") and f not in MAPDEF:
+            raise KeyError(f"field {f!r}: 'rgb', 'vr' or one of {sorted(MAPDEF)}")
+    have = [os.path.exists(cutout_path(reduced_dir, sn, gx, prefix)) for sn, gx in zip(frames["esnap"], frames["gx"])]
+    missing = [(int(sn), int(gx)) for sn, gx, h in zip(frames["esnap"], frames["gx"], have) if not h]
+
+    # ONE orientation: the spin of the reference frame, imposed on every frame
+    evecs, finfo = None, dict(frame="own", note="each frame oriented on its own spin")
+    drawn = frames[np.asarray(have, bool)]
+    drawn.attrs = dict(frames.attrs)
+    ref = _frame_ref(drawn, o["frame_at"]) if any(have) else None
+    if ref is not None and o["frame"] != "stellar":
+        rf = renderer.from_epoch(reduced_dir, int(ref["esnap"]), int(ref["gx"]), prefix, members_only=o["members"],
+                                 frame=o["frame"], frame_rmax=o["frame_rmax"], frame_members=o["frame_members"])
+        evecs = np.array(rf.evecs, float)
+        finfo = dict(getattr(rf, "frame_info", {}), at_snap=int(ref["esnap"]), at=o["frame_at"])
+        del rf
+    elif ref is not None:
+        finfo = dict(frame="stellar", note="each frame's stored stellar principal frame")
+
+    cells = []
+    for (sn, gx), h in zip(zip(frames["esnap"].astype(int), frames["gx"].astype(int)), have):
+        if not h:
+            cells.append(None)
+            continue
+        kw = dict(members_only=o["members"])
+        if evecs is None and o["frame"] != "stellar":
+            kw.update(frame=o["frame"], frame_rmax=o["frame_rmax"], frame_members=o["frame_members"])
+        rr = renderer.from_epoch(reduced_dir, sn, gx, prefix, **kw)
+        if evecs is not None:
+            rr.set_evecs(evecs, label=f"{o['frame']}@{finfo.get('at_snap')}", info=finfo)
+        c = dict(z=float(rr.redshift), ext=[-ext, ext, -ext, ext], esnap=sn, gx=gx)
+        if "rgb" in fields:
+            c["chan"] = {}
+            for cn in o["chan"]:
+                try:
+                    c["chan"][cn] = np.asarray(rr.sigma_map(cn, ex=ext, spos=sp, xsize=xs)[0], np.float32)
+                except Exception:
+                    pass
+        for f in fields:
+            if f == "rgb":
+                continue
+            if f == "vr":
+                vr = radial_velocity(rr, bulk=o["vr_bulk"])
+                c["map_vr"] = (np.asarray(rr.weighted_map(np.nan_to_num(vr), ex=ext, spos=sp, xsize=xs)[0], np.float32)
+                               if len(vr) else np.full((xs, xs), np.nan, np.float32))
+                xyz = rr.project("gas", sp) if len(vr) else np.zeros((0, 3))
+                c["vr_n"] = int(np.sum((np.abs(xyz[:, 0]) <= ext) & (np.abs(xyz[:, 1]) <= ext)))
+            elif MAPDEF[f][0] == "sigma":
+                c[f"map_{f}"] = np.asarray(rr.sigma_map(f, ex=ext, spos=sp, xsize=xs)[0], np.float32)
+            else:
+                c[f"map_{f}"] = np.asarray(rr.weighted_map(f, ex=ext, spos=sp, xsize=xs)[0], np.float32)
+        cells.append(c)
+        del rr
+    info = dict(frame=finfo, missing=missing, n_frames=len(frames), n_drawn=sum(c is not None for c in cells))
+    if verbose:
+        print(f"movie: {info['n_drawn']} of {len(frames)} frames rendered ({', '.join(fields)}; {2 * ext:g} kpc, {sp}, "
+              f"{'members' if o['members'] else 'the whole cutout'})"
+              + (f"; {len(missing)} without a cutout (histories.cutout_plan builds them)" if missing else ""))
+        print("  orientation: " + (f"{o['frame']} of snapshot {finfo['at_snap']} ({o['frame_at']}), imposed on every frame"
+                                   + (f", coherence {finfo['coherence']:.2f}" if np.isfinite(finfo.get('coherence', np.nan))
+                                      else "") if "at_snap" in finfo else finfo.get("note", "")))
+    return cells, info
+
+
+def movie_scales(cells, cmaps=None, **opts):
+    """ONE colour scale per field over every frame -> {field: (vmin, vmax, log?, cmap, label)}; the composites are
+    re-painted in place (``rgb_scale``)."""
+    o = dict(MOVIE_DEFAULTS, **{k: v for k, v in opts.items() if k in MOVIE_DEFAULTS})
+    cs = [c for c in cells if c is not None]
+    out = {}
+    if "rgb" in o["fields"] and cs:
+        sc = o["rgb_scale"]
+        sc = {c: sc for c in o["chan"]} if isinstance(sc, str) else {c: sc.get(c, "panel") for c in o["chan"]}
+        g = dict(GALLERY_DEFAULTS, chan=tuple(o["chan"]), dyn=o["dyn"], pmax=o["pmax"], stretch="dyn")
+        if any(v == "grid" for v in sc.values()):
+            tops = grid_white_points(cs, cmaps or {}, rgb_scale=sc, **{k: v for k, v in g.items() if k != "rgb_scale"})
+        else:                                   # every channel per frame: each frame is its own "grid"
+            tops = {}
+            for c in cs:
+                grid_white_points([c], cmaps or {}, rgb_scale={k: "grid" for k in sc},
+                                  **{k: v for k, v in g.items() if k != "rgb_scale"})
+        xs = o["xsize"]
+        for c in cs:
+            c.setdefault("rgb", np.zeros((xs, xs, 4)))
+            c["rgb"] = np.asarray(c["rgb"], np.float32)
+            c.pop("chan", None)                                  # the channel maps are spent: free them
+        out["rgb"] = (None, None, False, None, " + ".join(o["chan"]), tops)
+    for f in o["fields"]:
+        if f == "rgb":
+            continue
+        kind, lab, unit, lg, cmap, sym = _VR if f == "vr" else MAPDEF[f]
+        cmap = o["cmap"].get(f, cmap)
+        v = np.concatenate([c[f"map_{f}"].ravel() for c in cs]) if cs else np.array([])
+        v = v[np.isfinite(v)]
+        if lg:
+            v = v[v > 0]
+        if f == "vr":
+            v = v[v != 0]
+        if not len(v):
+            out[f] = (0.0, 1.0, lg, cmap, lab, unit)
+            continue
+        if sym:
+            q = (float(o["vr_max"]) if (f == "vr" and o["vr_max"]) else
+                 float(np.percentile(np.abs(v), o["vr_pct"] if f == "vr" else o["pct"][1])))
+            out[f] = (-q, q, False, cmap, lab, unit)
+        else:
+            lo, hi = float(np.percentile(v, o["pct"][0])), float(np.percentile(v, o["pct"][1]))
+            if lg:
+                lo, hi = np.log10(lo), np.log10(hi)
+                if o["mapdyn"] is not None:
+                    lo = max(lo, hi - float(o["mapdyn"]))
+            out[f] = (lo, hi, lg, cmap, lab, unit)
+    return out
+
+
+def view_movie(frames, cells, outdir=None, stem="movie", box="cis25", label=None, info=None, cmaps=None,
+               show=False, verbose=True, **opts):
+    """Draw the movie: one image per field (``fields``) over the timeline strip, updated frame by frame.
+
+    ``frames`` / ``cells``: :func:`histories.chain_frames` and :func:`render_frames` (frames without a cell are left
+    out). ``label``: the galaxy's name (title line). ``cmaps``: the composite's channel colormaps (default
+    ``ReducedRender.CHANNEL_CMAPS``). Writes ``<stem>_<box>.gif`` (``fmt``; + ``.mp4`` with ffmpeg) and, with
+    ``frames_png``, ``<stem>_<box>_frames/frame_NNN.png`` -> dict(paths, table = one row per drawn frame, scales).
+    """
+    import pandas as pd
+    import matplotlib.pyplot as plt
+    import matplotlib.patheffects as pe
+    from matplotlib.animation import FuncAnimation, PillowWriter, FFMpegWriter
+
+    o = dict(MOVIE_DEFAULTS, **{k: v for k, v in opts.items() if k in MOVIE_DEFAULTS})
+    bad = set(opts) - set(MOVIE_DEFAULTS)
+    if bad:
+        raise TypeError(f"view_movie: unknown options {sorted(bad)}")
+    if cmaps is None:
+        try:
+            from .rendering import ReducedRender
+            cmaps = ReducedRender.CHANNEL_CMAPS
+        except Exception:
+            cmaps = {}
+    keep = [i for i, c in enumerate(cells) if c is not None]
+    if not keep:
+        print("movie: no frame has a cutout - nothing drawn")
+        return dict(paths=[], table=pd.DataFrame(), scales={})
+    Fr = frames.iloc[keep].reset_index(drop=True)
+    C = [cells[i] for i in keep]
+    S = movie_scales(C, cmaps=cmaps, **o)
+    fs = lambda v: float(v) * float(o["fs"])
+    fields = list(o["fields"])
+    strip = [q for q in (o["strip"] or ()) if q in frames.columns]
+    nf, pin, hd = len(fields), float(o["panel_in"]), 0.95                 # hd: the header band [inch]
+    sh = float(o["strip_in"]) + 0.55 if strip else 0.1                   # the strip + its axis labels [inch]
+    H = pin * (1.0 - 0.008 * nf) + hd + sh
+    fig = plt.figure(figsize=(pin * nf, H), facecolor="k")
+    img_bottom, img_top = sh / H, 1.0 - hd / H
+    axes, ims = [], {}
+    for j, f in enumerate(fields):
+        ax = fig.add_axes([j / nf + 0.004, img_bottom, 1.0 / nf - 0.008, img_top - img_bottom])
+        ax.set_facecolor("k"); ax.set_xticks([]); ax.set_yticks([])
+        e = C[0]["ext"]
+        if f == "rgb":
+            ims[f] = ax.imshow(C[0]["rgb"], extent=e, origin="lower")
+            ttl = " + ".join(o["chan"])
+        else:
+            lo, hi, lg, cmap, lab, unit = S[f]
+            ims[f] = ax.imshow(np.full(np.shape(C[0][f"map_{f}"]), np.nan), extent=e, origin="lower", vmin=lo, vmax=hi,
+                               cmap=cmap)
+            ax.set_facecolor("k" if f == "vr" else plt.get_cmap(cmap)(0.0))   # vr: no gas = black, not "0 km/s"
+            ttl = "$" + (r"\log\," if lg else "") + lab + "$" + (f" [${unit}$]" if unit else "")
+            cb = fig.add_axes([j / nf + 0.03, img_top + 0.10 / H, 1.0 / nf - 0.06, 0.10 / H])
+            sm = plt.cm.ScalarMappable(norm=plt.Normalize(lo, hi), cmap=cmap)
+            cbar = fig.colorbar(sm, cax=cb, orientation="horizontal")
+            cbar.ax.tick_params(colors="w", labelsize=fs(7), length=2, pad=1)
+            cbar.outline.set_edgecolor("w")
+        fig.text((j + 0.5) / nf, img_top + 0.47 / H, ttl, ha="center", va="bottom", color="w", fontsize=fs(9))
+        for s_ in ax.spines.values():
+            s_.set_edgecolor("0.4")
+        axes.append(ax)
+    if o["ruler_kpc"]:
+        e = C[0]["ext"]
+        x0, y0 = e[0] + 0.07 * (e[1] - e[0]), e[2] + 0.07 * (e[3] - e[2])
+        axes[0].plot([x0, x0 + float(o["ruler_kpc"])], [y0, y0], color="w", lw=2.2)
+        axes[0].text(x0 + 0.5 * float(o["ruler_kpc"]), y0 + 0.025 * (e[3] - e[2]), f"{o['ruler_kpc']:g} kpc", color="w",
+                     ha="center", va="bottom", fontsize=fs(8), path_effects=[pe.withStroke(linewidth=2, foreground="k")])
+    stamp = axes[0].text(0.03, 0.97, "", transform=axes[0].transAxes, ha="left", va="top", color="w", fontsize=fs(9),
+                         path_effects=[pe.withStroke(linewidth=2.2, foreground="k")])
+    evtxt = axes[-1].text(0.97, 0.97, "", transform=axes[-1].transAxes, ha="right", va="top", color="#ffd54f",
+                          fontsize=fs(9.5), weight="bold", path_effects=[pe.withStroke(linewidth=2.2, foreground="k")])
+    fig.text(0.5, 1.0 - 0.06 / H, (label or "") + f"   {RUN_NAME.get(box, box)}", ha="center", va="top", color="w",
+             fontsize=fs(10))
+
+    cursor = None
+    if strip:
+        axs = fig.add_axes([0.07, 0.45 / H, 0.86 - 0.05 * max(0, len(strip) - 2), float(o["strip_in"]) / H - 0.12 / H])
+        axs.set_facecolor("k")
+        cols = ["#9ecae1", "#fdae6b", "#a1d99b", "#bcbddc"]
+        tt_all = frames["t"].to_numpy(float)
+        tw = [axs] + [axs.twinx() for _ in strip[1:]]
+        for k, (q, a) in enumerate(zip(strip, tw)):
+            y = frames[q].to_numpy(float)
+            a.plot(tt_all, y, "-", color=cols[k % 4], lw=1.6)
+            a.plot(Fr["t"], Fr[q], "o", ms=2.2, color=cols[k % 4])
+            a.set_ylabel(STRIP_LABELS.get(q, q), color=cols[k % 4], fontsize=fs(8))
+            a.tick_params(colors="w", labelsize=fs(7)); a.tick_params(axis="y", colors=cols[k % 4])
+            if k >= 2:
+                a.spines["right"].set_position(("axes", 1.0 + 0.07 * (k - 1)))
+            for s_ in a.spines.values():
+                s_.set_edgecolor("0.5")
+        ev = frames.attrs.get("events", {})
+        for st in (o["events"] or ()):
+            if st in ev:
+                axs.axvline(ev[st], color="0.75", lw=0.9, ls="--")
+                axs.text(ev[st], 1.02, STAGE_TITLE.get(st, st), transform=axs.get_xaxis_transform(), color="0.85",
+                         ha="center", va="bottom", fontsize=fs(7))
+        axs.set_xlabel("cosmic time [Gyr]", color="w", fontsize=fs(8))
+        axs.set_xlim(np.nanmin(tt_all) - 0.05, np.nanmax(tt_all) + 0.05)
+        cursor = axs.axvline(Fr["t"].iloc[0], color="w", lw=1.6)
+
+    def _set(i):
+        c = C[i]
+        for f in fields:
+            if f == "rgb":
+                ims[f].set_data(c["rgb"])
+                continue
+            m = c[f"map_{f}"]
+            lg = S[f][2]
+            with np.errstate(divide="ignore", invalid="ignore"):
+                d = np.log10(np.where(m > 0, m, np.nan)) if lg else np.where(np.isfinite(m), m, np.nan)
+            if f == "vr":
+                d = np.where(d != 0, d, np.nan)
+            ims[f].set_data(d)
+        r = Fr.iloc[i]
+        stamp.set_text(f"z = {r['z']:.2f}   t = {r['t']:.2f} Gyr\nsnap {int(r['esnap'])}")
+        evtxt.set_text("  ".join(STAGE_TITLE.get(e, e) for e in str(r["event"]).split("+") if e))
+        if cursor is not None:
+            cursor.set_xdata([r["t"], r["t"]])
+        return list(ims.values()) + [stamp, evtxt] + ([cursor] if cursor is not None else [])
+
+    paths = []
+    if outdir:
+        os.makedirs(outdir, exist_ok=True)
+        if o["frames_png"]:
+            fdir = os.path.join(outdir, f"{stem}_{box}_frames")
+            os.makedirs(fdir, exist_ok=True)
+            for i in range(len(C)):
+                _set(i)
+                fig.savefig(os.path.join(fdir, f"frame_{i:03d}.png"), dpi=o["dpi"], facecolor="k")
+            paths.append(fdir)
+        ani = FuncAnimation(fig, _set, frames=len(C), blit=False)
+        for fmt in o["fmt"]:
+            p = os.path.join(outdir, f"{stem}_{box}.{fmt}")
+            if fmt == "gif":
+                ani.save(p, writer=PillowWriter(fps=o["fps"]), dpi=o["dpi"], savefig_kwargs=dict(facecolor="k"))
+            elif fmt == "mp4":
+                if not FFMpegWriter.isAvailable():
+                    print("  mp4 skipped: ffmpeg is not available here")
+                    continue
+                ani.save(p, writer=FFMpegWriter(fps=o["fps"]), dpi=o["dpi"], savefig_kwargs=dict(facecolor="k"))
+            else:
+                raise ValueError(f"fmt {fmt!r}: gif | mp4")
+            paths.append(p)
+    _set(len(C) - 1)
+    T = Fr.drop(columns=[c for c in ("stage",) if c in Fr.columns]).copy()
+    for f in fields:
+        if f != "rgb":
+            T[f"has_{f}"] = [bool(np.isfinite(c[f"map_{f}"]).any() and np.nanmax(np.abs(c[f"map_{f}"])) > 0) for c in C]
+    if "vr" in fields:
+        T["vr_n_gas"] = [c.get("vr_n", 0) for c in C]
+    if outdir:
+        T.to_csv(os.path.join(outdir, f"{stem}_{box}.csv"), index=False)
+        paths.append(os.path.join(outdir, f"{stem}_{box}.csv"))
+    if verbose:
+        sc = ", ".join(f"{f} {S[f][0]:.2g}..{S[f][1]:.2g}" + (" (log)" if S[f][2] else "") for f in fields if f != "rgb")
+        print(f"movie {label or ''}: {len(C)} frames, t = {Fr['t'].min():.2f}-{Fr['t'].max():.2f} Gyr "
+              f"(z = {Fr['z'].max():.2f}-{Fr['z'].min():.2f}), {o['fps']} frames/s; one scale per field: {sc}")
+        for p in paths:
+            print(f"  -> {p}")
+    if show:
+        plt.show()
+    else:
+        plt.close(fig)
+    return dict(paths=paths, table=T, scales=S, fig=fig)

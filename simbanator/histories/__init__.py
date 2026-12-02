@@ -14,6 +14,7 @@
 - ``quench_clock`` view V11: the groups of a division on the quench clock (fans with the galaxy spread, values at
                   the track end, KS tests, compositions, the plane track, the comparison sample)
 - ``gallery``     view V4: a gallery's epochs (each chosen galaxy's (snap, index) per column, z = 0 descendants, pickers)
+                  and a movie's frames (chain_frames: every snapshot of one galaxy's chain)
 - ``environment`` G5 (Q1): halo membership, central / satellite, satellite ISM, parent halo, local overdensity along the
                   chains (product environment_histories), infall time, CGM proxies, SHMR residual, matched twins
 """
@@ -44,7 +45,7 @@ from .quench_clock import (V11_DEFAULTS, V11_QUANTITIES, Z_COLUMNS, CLOCK_GRID, 
                            column_masks, clock_fan, values_at, group_tests, composition, plane_track, control_values,
                            group_summary)
 from .gallery import (GALLERY_STAGES, gallery_epochs, z0_descendants, formation_redshifts, windows, pick_pairs,
-                      distinct_rows, cutout_path, cutout_plan)
+                      distinct_rows, chain_frames, cutout_path, cutout_plan)
 from .ks_epochs import HIST_KEYS as KS_HIST_KEYS, stage_epochs, postsft_rows
 from .environment import (ENVIRONMENT_COLUMNS, HALO_COLUMNS, ENV_DEFAULTS, ENV_QUANTITIES, ENV_TRACKED,
                           snapshot_environment, environment_histories, write_environment_histories, env_quantities,
@@ -75,7 +76,7 @@ __all__ = [
     "V2_QUANTITIES", "V2_DEFAULTS", "TQT_EDGES", "split_groups", "boot_point", "division_fan", "axis_profile",
     "event_points", "plane_walk", "rejuvenation_walk", "division_summary",
     "GALLERY_STAGES", "gallery_epochs", "z0_descendants", "formation_redshifts", "windows", "pick_pairs",
-    "distinct_rows", "cutout_path", "cutout_plan",
+    "distinct_rows", "chain_frames", "cutout_path", "cutout_plan",
     "ENVIRONMENT_COLUMNS", "HALO_COLUMNS", "ENV_DEFAULTS", "ENV_QUANTITIES", "ENV_TRACKED", "snapshot_environment",
     "environment_histories", "write_environment_histories", "env_quantities", "infall_time", "cgm_masses",
     "shmr_residual", "matched_twins", "attach_environment",

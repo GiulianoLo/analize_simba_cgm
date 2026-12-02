@@ -5,6 +5,7 @@
 - ``animation``  simple animations
 - ``division``   view V2: the division picture (view_division + its draw_* pieces)
 - ``gallery``    view V4: a gallery of chosen galaxies at chosen epochs (view_gallery, render_cell)
+- ``movie``      one galaxy at every snapshot of its chain, as a GIF (render_frames, view_movie)
 - ``ism_grid``   view V7: the ISM fractions against the cheap observables, a track per group (view_ism_grid)
 - ``sequences``  view V6: the critical-point sequences of a division as a grid (view_sequence_grid)
 - ``resolved``   view V3: a division in the resolved products (view_resolved + its draw_* pieces)
@@ -24,6 +25,7 @@ from .radial import view_radial
 from .feedback import view_feedback
 from .quench_clock import view_quench_clock
 from .gallery import view_gallery
+from .movie import view_movie, render_frames
 from .figures import *  # noqa: F401,F403  (the names listed in figures.__all__)
 from .figures import __all__ as _figures_all
 

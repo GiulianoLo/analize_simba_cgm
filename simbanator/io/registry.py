@@ -137,6 +137,25 @@ PRODUCTS = {
         producer="projects/pipeline/rt_campaign.ipynb Part 6, CAMPAIGN = m25_arms (rt.campaign.plan_runs)",
         depends_on=("powderday_selection", "filtered_particles"),
         note="the six m25 arms (3 existing trees + 3 Nenkova); same columns as rt_source_map_almac11"),
+    "gallery_rows": dict(
+        path="box_resolution/visuals/gallery/gallery_rows_{box}.csv",
+        producer="projects/visuals/gallery.ipynb Part 1",
+        depends_on=("anchor_histories", "critical_points", "peel_labels", "ism_prediction_catalogue"),
+        note="the galaxies the gallery drew, in drawing order (snap, gal_id = the anchor; label, color, group and the "
+             "row-label numbers); galaxy_movie reads it with GALAXIES = 'gallery'"),
+    "rt_keys": dict(
+        path="{sim}/tables/rt_keys_{set}.csv",
+        producer="projects/visuals (gallery.ipynb Part 2 -> set ba_gallery, multiscale_figure.ipynb section 4 -> set "
+                 "multiscale)",
+        depends_on=(),
+        note="the (snap, gal_id) a free-standing RT set needs (+ optional label columns): the input of "
+             "projects/pipeline/rt_campaign.ipynb CAMPAIGN = galaxies, which stages them into output/<sim>/sed_<set>/ "
+             "(rt.campaign.write_keys / read_keys)"),
+    "rt_source_map_galaxies": dict(
+        path="{sim}/tables/rt_{set}_source_map.fits",
+        producer="projects/pipeline/rt_campaign.ipynb Part 6, CAMPAIGN = galaxies (rt.campaign.plan_runs)",
+        depends_on=("rt_keys", "filtered_particles"),
+        note="dust_on / dust_off of one rt_keys set; same columns as rt_source_map_almac11"),
     "rt_agnoff_map_ceers": dict(
         path="{sim}/analogues_specphot/agnoff_source_map_chab.fits",
         producer="projects/pipeline/rt_campaign.ipynb Part 3, CAMPAIGN = ceers_agn",

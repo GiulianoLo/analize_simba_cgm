@@ -143,3 +143,22 @@ def test_cutouts_without_bh_fail_only_without_the_snapshot(tmp_path, has_snapsho
                        prefix="m100n1024", need_bh=True)
     assert (len(pf.fails) == 0) == has_snapshot
     assert (len(pf.warns) == 1) == has_snapshot
+
+
+def test_keys_roundtrip_and_galaxies_set(tmp_path):
+    """The rt_keys product (a visuals notebook writes it) and CAMPAIGN = galaxies: own tree first, then the m25
+    campaign's tree of the same tag."""
+    p = str(tmp_path / "tables" / "rt_keys_x.csv")
+    assert rc.write_keys(p, [(105, 3), (105, 3), (134, 9)], note="a set\nof two", label=["a", "b", "c"]) == 2
+    keys, df = rc.read_keys(p)
+    assert keys == [(105, 3), (134, 9)] and list(df["label"]) == ["a", "c"]
+    own, camp = str(tmp_path / "sed_x"), str(tmp_path / "sed_quenched_regions")
+    _sed(tree_rtout_path(camp, "dusty_simdust", 105, 3))          # in the m25 campaign: reused
+    _sed(tree_rtout_path(own, "nodust_1e-12", 134, 9))            # the set's own run: done
+    arms = {"dust_on": rc.arm("dust_on", tag="dusty_simdust", reuse=[("dusty_simdust", camp)]),
+            "dust_off": rc.arm("dust_off", tag="nodust_1e-12", reuse=[("nodust_1e-12", camp)])}
+    P = rc.plan_runs(arms, keys, own)
+    st = {(r["ARM"], r["SNAPSHOT"]): r["STATUS"] for r in P.rows}
+    assert st == {("dust_on", 105): "reused", ("dust_on", 134): "to_run", ("dust_off", 105): "to_run",
+                  ("dust_off", 134): "done"}
+    assert arms["dust_off"]["paramf"] == "parameters_master-nodust.py"   # multiscale section 4's bug cannot recur

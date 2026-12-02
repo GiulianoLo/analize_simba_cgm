@@ -6,6 +6,8 @@ One notebook replaces three (cluster copies = local copies on 2026-12-01):
   analogues_specphot_almac11_rt     -> CAMPAIGN = "almac11"   (canonical: Parts 0-6)
   analogues_specphot_cis100_rt_agn  -> CAMPAIGN = "ceers_agn" (finished; kept so its tables can be re-derived)
   powderday_flux_quenched_m25_rt    -> CAMPAIGN = "m25_arms"
+and (2026-12-01, the visuals project) CAMPAIGN = "galaxies" replaces the staging of starburst_vs_aging Part 8s and
+multiscale_figure section 4: any set of (snap, gal_id) written as the rt_keys product, dust on + dust off.
 The selection is selection.analogues (= almac11 Part 2; cis100_rt_agn Part 2 with the widening and the AGN fallback
 off), the rest is rt.campaign. The knobs are the notebooks' values, in params.toml (marked block "rt_campaign").
 """
@@ -26,6 +28,7 @@ PARAMS = r'''
 #   "almac11"   ALMA-C11 + CEERS analogues in m100, five arms (dust on/off, Nenkova i = 90/60/30)
 #   "m25_arms"  the m25 RT sample (powderday_selection): three Nenkova arms beside the three existing trees
 #   "ceers_agn" CEERS 719/2962 AGN-on (Hopkins) + AGN-off top-up in m100 (finished 2026-07; re-derives its tables)
+#   "galaxies"  any free-standing set of galaxies (the rt_keys product a visuals notebook writes): dust on + dust off
 CAMPAIGN = "almac11"
 PARTITION = "INTEL_SKYLAKE,INTEL_CASCADE,INTEL_PHI,INTEL_HASWELL"
 
@@ -98,6 +101,21 @@ SIM_NAME = "cis25"
 PARTICLE_PREFIX = "None"
 # Stage-0 region radius (m25_particles Part 4)
 R_CUTOUT_KPC = 100.0
+
+[rt_campaign_galaxies]
+# the set: its keys are output/<SIM_NAME>/tables/rt_keys_<SET>.csv (product rt_keys), its runs go to
+# output/<SIM_NAME>/sed_<SET>/ ("ba_gallery" = projects/visuals/gallery.ipynb Part 2, "multiscale" =
+# projects/visuals/multiscale_figure.ipynb section 4)
+SET = "ba_gallery"
+SIM_NAME = "cis25"
+# "None" -> from the simulation's file_format ('m25n512')
+PARTICLE_PREFIX = "None"
+# trees under output/<SIM_NAME>/ whose COMPLETE SEDs of the same arm stand in (same masters, same 100 kpc region):
+# the m25 campaign's 532 galaxies
+REUSE_TREES = ["sed_quenched_regions"]
+# the m25 campaign's convention, so a reused SED and a new one are the same measurement: the 100 pkpc region
+R_CUTOUT_KPC = 100.0
+EXTRACT_PTYPES = ["PartType0", "PartType4", "PartType5"]
 '''
 
 MD0 = r'''# RT campaigns — preflight, sample, plan, cutouts, stage, census
@@ -112,6 +130,7 @@ and `selection.analogues`. Knobs: `params.toml` `[rt_campaign]` (`CAMPAIGN`) + `
 | `almac11` | m100 | 18 ALMA-C11 + CEERS 719/2962 analogues (union) | `dust_on`, `dust_off`, `nenkova_i90/60/30` (AGN hosts) under `sed_almac11/` | `analogues_specphot_almac11_rt` |
 | `m25_arms` | m25 | `powderday_selection` (266 Q + 266 SF) | existing `dusty_simdust`, `nodust_1e-12`, `dusty_simdust_agn` (census only) + `nenkova_i90/60/30` (BH hosts) under `sed_quenched_regions/` | `powderday_flux_quenched_m25_rt` |
 | `ceers_agn` | m100 | CEERS 719/2962 analogues, Chabrier window | `dusty_simdust_chab_agn` (Hopkins) + `dusty_simdust_chab_topup` (AGN-off, reusing `dusty_simdust`) under `sed_analogues/` | `analogues_specphot_cis100_rt_agn` |
+| `galaxies` | any | a free-standing set: `rt_keys_<SET>.csv` (product `rt_keys`, written by a visuals notebook) | `dusty_simdust` + `nodust_1e-12` under `sed_<SET>/`, reusing the complete SEDs of `REUSE_TREES` (the m25 campaign) | starburst_vs_aging Part 8s (`P8S_STAGE`), multiscale_figure section 4 |
 
 **Run order**: Parts 0-3 are cheap (read-only outside the selection tables, which `WRITE_SELECTION` guards) — read
 the plan and its cost, then Part 4 (heavy: one ~265 GB snapshot read per new m100 snapshot), Part 5 (stage + verify +
@@ -144,6 +163,12 @@ submit one array index before an arm (edit its `master.snap*.job` plist to a sin
 - Extraction (cis100 campaigns) is always "missing or without PartType5" (cis100_rt_agn re-extracted everything).
 - ceers_agn: the staged selection files are named `selection_chab_<arm>.h5` (were `selection_chab_agn.hdf5` /
   `selection_chab_off_topup.hdf5`); its tables gain IS_AGN_LBOL / AGN_GATE / TARGET_ID.
+- galaxies (2026-12-01): replaces the staging cells of starburst_vs_aging Part 8s and multiscale_figure section 4.
+  multiscale staged its `dust_off` arm with `parameters_master.py`, the DUST-ON master (its two "arms" were the same
+  run; no output of it exists on the cluster: `output/cis25/sed/` was never written); here `dust_off` is the
+  `parameters_master-nodust.py` arm and the preflight checks it. multiscale used `plist` cutouts; the set uses the m25
+  campaign's 100 pkpc region (so a reused SED and a new one are the same measurement). Part 8s's trees and tags
+  (`sed_ba_gallery/`, `dusty_simdust`, `nodust_1e-12`) are kept: its 9 finished SEDs count as done.
 '''
 
 P0 = r'''# ── Part 0 · configuration ───────────────────────────────────────────────────
@@ -190,8 +215,13 @@ elif CAMPAIGN == "m25_arms":
     SED_OUT = str(output_dir(sim.name, "sed_quenched_regions"))           # all six trees
     REUSE_MAP = os.path.join(OUTDIR, "m25_arms_reuse_map.fits")
     SOURCE_MAP = str(products.path("rt_source_map_m25_arms", sim=sim.name))
+elif CAMPAIGN == "galaxies":
+    OUTDIR = str(output_dir(sim.name, "tables", create=True))
+    SED_OUT = str(output_dir(sim.name, f"sed_{SET}"))                     # this set's own trees
+    REUSE_MAP = os.path.join(OUTDIR, f"rt_{SET}_reuse_map.fits")
+    SOURCE_MAP = str(products.path("rt_source_map_galaxies", sim=sim.name, set=SET))
 else:
-    raise ValueError(f"CAMPAIGN = {CAMPAIGN!r}: almac11 | m25_arms | ceers_agn")
+    raise ValueError(f"CAMPAIGN = {CAMPAIGN!r}: almac11 | m25_arms | ceers_agn | galaxies")
 os.makedirs(os.path.join(OUTDIR, "figures"), exist_ok=True)
 print(f"campaign {CAMPAIGN}: {sim.name}, trees under {SED_OUT}, cutouts {CUTS} ({PREFIX})")
 '''
@@ -207,6 +237,8 @@ MD1 = r'''## Part 1 · the sample
 - **m25_arms**: the `powderday_selection` table (pipeline `m25_selection`) + a BH census of the region cutouts (the
   `bh` subset: only galaxies with >= 1 BH particle get the AGN arms; a galaxy without one would just reproduce
   `dust_on` at 2x the cost).
+- **galaxies**: the keys of the set `SET` (`rt_keys`, written by the notebook that needs the SEDs), nothing selected
+  here.
 '''
 
 P1 = r'''# ── Part 1 · the sample ──────────────────────────────────────────────────────
@@ -325,6 +357,13 @@ elif CAMPAIGN == "m25_arms":
     if _missing:
         raise RuntimeError(f"{len(_missing)} cutouts missing (e.g. {_missing[:3]}) — run m25_particles Part 4 first.")
     SUBSETS["bh"] = [k for k in KEYS if NBH[k] > 0]
+elif CAMPAIGN == "galaxies":
+    from simbanator.rt.campaign import read_keys
+    _kf = str(products.require("rt_keys", sim=sim.name, set=SET))
+    KEYS, KEYTAB = read_keys(_kf)
+    print(f"set {SET!r}: {len(KEYS)} galaxies over snaps {sorted({k[0] for k in KEYS})}  ({_kf})")
+    for s in sorted({k[0] for k in KEYS}):
+        print(f"  snap {s:03d} (z={sim.get_z_from_snap(s):.3f}): {sum(k[0] == s for k in KEYS):3d} gals")
     print(f"BH census: {len(SUBSETS['bh'])}/{len(KEYS)} galaxies host >= 1 BH in the {R_CUTOUT_KPC:.0f} pkpc cutout "
           f"(max {max(NBH.values())}; the rest only get dust_on / dust_off)")
 '''
@@ -409,6 +448,14 @@ elif CAMPAIGN == "m25_arms":
     }
     STAGE_KW = dict(subset="region", radius=R_CUTOUT_KPC, selection_prefix="rt_m25")
     ALLOWED = ALLOWED_ARM_DIFFS
+elif CAMPAIGN == "galaxies":
+    _reuse = lambda tag: [(tag, str(output_dir(sim.name, t))) for t in REUSE_TREES]
+    ARMS = {
+        "dust_on": arm("dust_on", tag="dusty_simdust", reuse=_reuse("dusty_simdust")),
+        "dust_off": arm("dust_off", tag="nodust_1e-12", reuse=_reuse("nodust_1e-12")),
+    }
+    STAGE_KW = dict(subset="region", radius=R_CUTOUT_KPC, selection_prefix=f"rt_{SET}")
+    ALLOWED = ALLOWED_ARM_DIFFS
 
 C = Campaign(sim, ARMS, KEYS, sed_out=SED_OUT, hydro_dir_base=CUTS, prefix=PREFIX, partition=PARTITION,
              subsets=SUBSETS, **STAGE_KW)
@@ -459,12 +506,32 @@ lists). Then Part 4b: every cutout's BH count equals caesar's `nbh` and (almac11
 
 m25: the region cutouts come from `m25_particles` Part 4 (PartType5 since the 2026-07-28 re-extraction) and hold
 every BH within 100 pkpc, so their count is not caesar's `nbh`; Part 1's BH census is the check.
+
+galaxies: the 100 pkpc region cutout (`R_CUTOUT_KPC`, `EXTRACT_PTYPES`) of every galaxy of the set **without one**
+(existing files are never overwritten: the folder is shared with the m25 campaign), one snapshot read per snapshot
+with work. No BH arm, so no Part 4b.
 '''
 
 P4 = r'''# ── Part 4 · extraction (m100) ───────────────────────────────────────────────
 PF.require()
 if CAMPAIGN == "m25_arms":
     print("m25: nothing to extract here (m25_particles Part 4)")
+elif CAMPAIGN == "galaxies":
+    from simbanator.particles.cutouts import extract_particles
+    need = defaultdict(list)
+    for snap, gid in C.keys:
+        if not os.path.exists(cutout_path(CUTS, PREFIX, snap, gid)):
+            need[snap].append(gid)
+    if not need:
+        print("every galaxy of the set has its region cutout — nothing to extract")
+    for snap in sorted(need):
+        ids_here = np.unique(need[snap])
+        print(f"snap {snap:03d}: region cutouts ({R_CUTOUT_KPC:g} pkpc) of {len(ids_here)} galaxies {ids_here.tolist()}")
+        cs = sim.load_catalog(snap=snap)
+        extract_particles(cs, sim.get_snapshot_file(snap), snap, galaxy_ids=ids_here, radius=R_CUTOUT_KPC,
+                          ptypes=tuple(EXTRACT_PTYPES), sim_name=sim.name, prefix=PREFIX, overwrite=False, verbose=1)
+        del cs
+    print("\nextraction complete ->", CUTS)
 else:
     from simbanator.particles.cutouts import extract_particles
     need = defaultdict(list)
@@ -495,6 +562,8 @@ else:
 P4B = r'''# ── Part 4b · verify PartType5 against caesar nbh (cheap; do not skip) ───────
 if CAMPAIGN == "m25_arms":
     print("m25: region cutouts (every BH within 100 pkpc) — Part 1's BH census is the check")
+elif CAMPAIGN == "galaxies":
+    print("galaxies: no BH arm — nothing to verify")
 else:
     BH_CHECK = C.verify_cutouts(need_bh="agn" if CAMPAIGN == "almac11" else None)
 '''
@@ -520,7 +589,8 @@ MD6 = r'''## Part 6 · after the RT — census and the source map
 
 Re-run Parts 0-2 in a fresh kernel (cheap with `WRITE_SELECTION = false`), then this cell as the RT progresses:
 the same plan, re-taken, written as the per-(arm, galaxy) source map the analysis notebooks read (only `COMPLETE`
-rows): almac11 -> `almac11_source_map.fits` (`analogues_specphot_almac11`), m25 -> `m25_arms_source_map.fits`
+rows): almac11 -> `almac11_source_map.fits` (`analogues_specphot_almac11`), galaxies -> `rt_<SET>_source_map.fits`
+(where each SED of the set lives: its own tree or the reused one), m25 -> `m25_arms_source_map.fits`
 (to pull the Nenkova arms through the m25 flux / CIGALE chain add them to `RUNS` there — single sightline `i0p0`).
 
 **Checks before trusting an AGN arm** (cis100_rt_agn Part 6): `BH_SED=True` alone proves nothing (the first cis25

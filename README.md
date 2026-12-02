@@ -163,7 +163,8 @@ simbanator/
 │   ├── gallery.py        # VIEW V4, a gallery's epochs (starburst_vs_aging Part 8): gallery_epochs (each chosen
 │   │                     #   galaxy's (snap, cat_idx) per column on its own chain, collisions stepped forward),
 │   │                     #   z0_descendants, formation_redshifts, pickers windows / pick_pairs / distinct_rows,
-│   │                     #   cutout_path / cutout_plan (drawn by plotting.gallery.view_gallery)
+│   │                     #   cutout_path / cutout_plan (drawn by plotting.gallery.view_gallery); chain_frames =
+│   │                     #   a movie's frames (every indexed snapshot of one chain, events tagged; plotting.movie)
 │   ├── environment.py    # G5 (Q1, residual_dust Part 8 + §7b + V.9): snapshot_environment (one catalogue: central /
 │   │                     #   satellite, members + satellite ISM, parent halo, d_cen/R200c, 1+delta, Sigma_N on the
 │   │                     #   catalogue's periodic box), environment_histories / write_environment_histories (the
@@ -234,7 +235,8 @@ simbanator/
 │   │                     #   BH field names, masters vs expect, CLUMPY / Hopkins round trip, arm homogeneity,
 │   │                     #   snapshots + PartType5); verify_bh_cutouts; plan_runs -> Plan (done / reused / to_run /
 │   │                     #   pending; .write = reuse or source map, .cost); stage_arms; verify_staged;
-│   │                     #   submit_commands; Campaign = the same with the settings bound
+│   │                     #   submit_commands; Campaign = the same with the settings bound; write_keys / read_keys
+│   │                     #   = the rt_keys product (a free-standing RT set: rt_campaign CAMPAIGN = galaxies)
 │   └── masters/          # powderday parameter masters + cosmology_setup_all_{cluster.cis,local.pc39}.sh;
 │                         #   MakeSED resolves a bare paramf name here (simbanator.rt.MASTERS_DIR):
 │                         #   parameters_master.py / parameters_master-nodust.py / parameters_master-agn.py / parameters_master-agn-nenkova.py
@@ -377,6 +379,9 @@ simbanator/
 │   ├── gallery.py        # VIEW V4: view_gallery(rows, epochs, reduced_dir) – the caller's galaxies x columns from
 │   │                     #   the reduced cutouts: the composite + one map per field (streamlines, R50 circle, ISM
 │   │                     #   edge), every panel alone + tables (singles); render_cell, grid_white_points
+│   ├── movie.py          # a galaxy's movie (agn_feedback_view §9 made efficient): render_frames (reduced cutouts,
+│   │                     #   ONE orientation = the spin of frame_at, fields rgb / gallery maps / vr = radial_velocity)
+│   │                     #   + movie_scales (one colour scale per field) + view_movie (GIF / mp4, timeline strip)
 │   ├── resolved.py       # VIEW V3: view_resolved(labels, label, box=, F=, R=) – (A) the radial anatomy per
 │   │                     #   annulus + SF controls, (B) the K-S plane with the beam-matched tracks, the tail and
 │   │                     #   ALMA-C11, (C) printed offsets / tau_q / burst; draw_profile, draw_ks_walk
@@ -429,8 +434,10 @@ Repository-root notebooks and the cluster jobs (`projects/pipeline/jobs/`):
 │                                   #   m25_selection / m25_particles / m25_rt / m25_cigale (the producer Parts of
 │                                   #   powderday_flux_quenched_m25, built by tools/restructure/build_pipeline_m25.py),
 │                                   #   _m25.py (shared setup), params.toml (every knob), README.md (run order)
-│                                   #   + rt_campaign.ipynb (CAMPAIGN = almac11 / m25_arms / ceers_agn on rt.campaign,
-│                                   #   built by tools/restructure/build_pipeline_rt.py)
+│                                   #   + rt_campaign.ipynb (CAMPAIGN = almac11 / m25_arms / ceers_agn / galaxies (any
+│                                   #   rt_keys set) on rt.campaign, built by tools/restructure/build_pipeline_rt.py)
+│                                   #   visuals/ = gallery (V4 + the gallery SEDs), galaxy_movie (time-GIF),
+│                                   #   multiscale_figure, _vis.py (built by tools/restructure/build_visuals.py)
 │                                   #   + m25_reduced.ipynb (ks_tracks Parts 1-3c: epochs on the star-ID chains, the
 │                                   #   reduced-file plans, Sigma_H2 / kinematics / budget) + boxcomp_plan.ipynb
 │   └── pipeline/jobs/              # the cluster jobs (moved from the root 2026-12-01): submit FROM THE REPOSITORY

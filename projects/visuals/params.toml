@@ -1,0 +1,225 @@
+# Knobs of the visuals notebooks (G8). [common] is read by gallery and galaxy_movie (the sample + the branch pass,
+# projects/visuals/_vis.py); every notebook reads its own section on top. TOML has no null: "None" = None.
+# Values carried over from the source notebooks on 2026-12-01; tune them here, never in the cells.
+
+[common]
+# the box drawn: the reduced particle cutouts exist for m25 only
+BOX = "cis25"
+PREFIX = "m25n512"
+BOX_LABEL = { cis100 = "m100n1024", cis50 = "m50n512", cis25 = "m25n512" }
+# THE SAMPLE = the Q4 sample (projects/q4_dgr_split/params.toml [common], the same values): a galaxy here is the
+# galaxy the peel labelled. Keep them equal to Q4's, or the peel groups go missing.
+MASS_FLOOR = 10.0
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 50
+NSTAR_MIN = 500
+DUST_TO_H2_MIN = 1e-15
+MASS_MIN = 10.25
+Z_MAX = "None"
+AGE_MIN = 1.5
+AGE_MAX = "None"
+DUSTY_CUT = -4.0
+FLOOR = -6.5
+SSFR_FLOOR = 1e-19
+HE = 1.36
+JET_LOGMBH = 7.5
+JET_FEDD = 0.2
+W_FULL = 0.999
+XRAY_FGAS_MAX = 0.2
+P1_TOL = 0.4
+P1_BURST = 1.0
+P1_PKW = 3.0
+P1_NMIN = 3
+P1_DROP_BROKEN = true
+# the groups a gallery row / a movie can belong to: the Q4 peel's two (peel_labels), their colours and names.
+# A hand-picked group (PICK) may have any name; one without a colour is drawn grey.
+GROUPS = ["dusty QGs", "dust-poor QGs"]
+GROUP_COLORS = { "dusty QGs" = "#d7191c", "dust-poor QGs" = "#2c7bb6" }
+GROUP_LABELS = { "dusty QGs" = "dusty QG", "dust-poor QGs" = "dust-poor QG" }
+PAPER_DPI = 300
+
+[gallery]
+# THE COLUMNS, in time order: the SF peak, the critical points, TODAY (z0 = the z = 0 descendant of the anchor).
+# Any subset in any order.
+STAGES = ["sfr_peak", "jet_on", "sft", "qt", "anchor", "z0"]
+# what "sfr_peak" is: "sfr_max" (the SFR maximum over the chain) | "ssfr_pre" (Part 1's t_pk) | "ssfr_max"
+SFPEAK = "sfr_max"
+# the snapshot of "z0" (m25n512: 151 = z 0)
+Z0SNAP = 151
+# WHO GETS DRAWN. "pairs": every GROUPS[0] x GROUPS[1] pair inside the windows ranked by its distance in
+# (log M*, age, z) at the observation (MATCH_TOL), the NPER tightest drawn, no galaxy twice (Part 8's default).
+# "hand": the galaxies of PICK, in its order and under its names: { "<row name>" = [[anchor_snap, gal_id], ...] }
+# (any names, any number: the gallery is generic). A non-empty PICK wins over ORDER.
+ORDER = "pairs"
+PICK = {}
+NPER = 2
+SKIP = 0
+# print this many of the ranked pairs (so a galaxy can be named in PICK)
+LIST = 12
+# the windows, at the anchor: (lo, hi), "None" = no bound
+ZRANGE = [0.2, 0.9]
+MRANGE = [10.0, 13.0]
+AGERANGE = [1.5, 10.0]
+SSFRANGE = [-19.0, -9.0]
+# the anchor must hold at least this many gas particles (the dust carriers: SIMBA's dust rides on the gas)
+NGASMIN = 50
+# the pair distance: |d log M*| / 0.25 + |d age| / 0.75 Gyr + |dz| / 0.15 ("None" = the axis is not used)
+MATCH_TOL = [0.25, 0.75, 0.15]
+# the formation redshift on the row label: "first" (the chain's first snapshot) | "age" | "half"
+ZFORM = "first"
+
+[gallery_view]
+# the P8_* knobs of starburst_vs_aging Part 8 (lower-case, no prefix), = plotting.gallery.GALLERY_DEFAULTS;
+# their meaning is in the Part 8 markdown of gallery.ipynb. ismedge_ls stays the library's (0, (5, 3)).
+size_kpc = 35.0
+fs = 3.3
+panel_in = 4.4
+label_ls = 1.25
+side = "right"
+margin = 0.21
+wspace = 0.015
+xsize = 400
+members = false
+spos = "faceon"
+frame = "H2_L"
+frame_rmax = 4.0
+frame_members = true
+frame_stage = "None"
+chan = ["star", "gas", "dust"]
+dyn = [1.5, 2.4, 2.4]
+pmax = 99.9
+stretch = "dyn"
+rgb_scale = { star = "panel", gas = "grid", dust = "grid" }
+tau = 0.0
+maps = ["gas", "dust", "H2", "temp"]
+cmap = {}
+pct = [2.0, 99.5]
+mapdyn = 4.0
+stream = true
+stream_on = ["H2"]
+ngrid = 8
+stream_density = 0.55
+stream_source = "slab"
+stream_depth = 2.0
+stream_bulk = "members"
+stream_weight = "m_gas"
+stream_lw = 0.7
+stream_arrow = 0.8
+cbar_len = 0.46
+cbar_h = 0.26
+cbar_gap = 0.3
+cbar_pad = 9
+r50mark = "baryon"
+r50mark_pos = "corner"
+r50mark_members = true
+r50mark_2d = true
+r50mark_col = "#ffd54f"
+r50mark_fill = 0.3
+r50mark_lw = 1.6
+ismedge = "members"
+ismedge_enc = 0.95
+ismedge_sm = 2.0
+ismedge_on = "None"
+ismedge_col = "#00e5ff"
+ismedge_lw = 1.1
+dgr = "dh2"
+he = 1.36
+soft = ["z0"]
+singles = true
+singles_fmt = ["png"]
+singles_raw = true
+singles_decor = true
+singles_title = false
+dpi = 200
+
+[gallery_seds]
+# Part 2 (starburst_vs_aging Part 8s): the aperture drawn and summarised (ap1kpc / ap3kpc / ap10kpc / ap32kpc /
+# ap100kpc; 32 kpc ~ the 35 kpc frame) and the sightline ("median" + the four as a band, or i0p0 / i45p90 / ...)
+P8S_AP = "ap32kpc"
+P8S_INCL = "median"
+P8S_FMT = ["fits", "csv"]
+# [um, rest frame] the x range drawn; decades drawn below the brightest curve
+P8S_WLIM = [0.09, 900.0]
+P8S_YDEX = 5.0
+P8S_PANEL_W = 5.6
+P8S_PANEL_H = 3.0
+P8S_ROWLAB = true
+P8S_SINGLE_LEGEND = false
+P8S_SINGLES = true
+# THE RT SET of the gallery: its runs are output/<BOX>/sed_<P8S_SET>/ (the trees Part 8s staged: 9 SEDs done on
+# 2026-12-01), the complete SEDs of P8S_REUSE_TREES (the m25 campaign) stand in
+P8S_SET = "ba_gallery"
+P8S_REUSE_TREES = ["sed_quenched_regions"]
+# True: write every gallery epoch to the rt_keys set P8S_SET (output/<BOX>/tables/rt_keys_<set>.csv), then run
+# projects/pipeline/rt_campaign.ipynb with CAMPAIGN = "galaxies", SET = P8S_SET (it stages only what is missing)
+P8S_WRITE_KEYS = false
+
+[galaxy_movie]
+# WHICH GALAXIES: "gallery" = the rows gallery.ipynb drew (gallery_rows_<box>.csv), or a list of
+# [anchor_snap, gal_id] (each becomes its own movie)
+GALAXIES = "gallery"
+# every n-th snapshot of the chain (the first, the last and every critical point always kept)
+EVERY = 1
+# [t_lo, t_hi] cosmic time [Gyr], "None" = the whole chain
+T_RANGE = "None"
+# True: write the reduced-particle plan of the frames that have no cutout (one array task per snapshot)
+WRITE_PLAN = false
+# the SLURM array throttle printed with the plan (the phi nodes OOM-kill each other otherwise)
+ARRAY_THROTTLE = 8
+
+[galaxy_movie_view]
+# plotting.movie.MOVIE_DEFAULTS (its docstring has every knob): frame_at = "anchor" | "first" | an event (jet_on,
+# sft, qt) | a snapshot | "None" (each frame its own spin); fields = "rgb", "vr" and any gallery map (dust, H2, temp ...)
+size_kpc = 60.0
+xsize = 320
+spos = "faceon"
+members = false
+frame = "H2_L"
+frame_rmax = 4.0
+frame_members = true
+frame_at = "anchor"
+fields = ["rgb", "dust", "vr"]
+chan = ["star", "gas", "dust"]
+dyn = [1.5, 2.4, 2.4]
+pmax = 99.9
+rgb_scale = "grid"
+pct = [2.0, 99.5]
+mapdyn = 4.0
+cmap = {}
+vr_bulk = "members"
+vr_pct = 99.0
+vr_max = "None"
+strip = ["lssfr", "lfd"]
+events = ["jet_on", "sft", "qt"]
+fps = 4
+dpi = 110
+panel_in = 3.4
+strip_in = 1.6
+fs = 1.0
+ruler_kpc = 10.0
+fmt = ["gif"]
+frames_png = false
+
+[multiscale_figure]
+# z ~ 0.4 for m25n512
+SNAP = 129
+# the selection: quenched (sSFR [yr^-1]), massive (M* [Msun]), dust-rich (M_dust / M*)
+SFR_MAX = 1e-10
+MSTAR_MIN = 5e10
+DUST_FRAC_MIN = 1e-4
+# the dust-poor contrast rows: same cuts, M_dust / M* below this; the N_DUST_POOR most massive
+DUST_FRAC_POOR_MAX = 1e-5
+N_DUST_POOR = 3
+# the scale half-extents [physical kpc] (the full box is derived from the snapshot header)
+EXT_GALAXY = 30
+EXT_CGM = 100
+PIX_BOX = 800
+PIX_CGM = 600
+PIX_GALAXY = 500
+# every n-th particle of the full-box panel
+BOX_STRIDE = 8
+# THE RT SET of the figure (section 3): output/cis25/sed_<SED_SET>/, the m25 campaign's complete SEDs stand in
+SED_SET = "multiscale"
+SED_REUSE_TREES = ["sed_quenched_regions"]
+# True: write the selected galaxies to the rt_keys set SED_SET; then rt_campaign CAMPAIGN = "galaxies", SET = SED_SET
+WRITE_KEYS = false

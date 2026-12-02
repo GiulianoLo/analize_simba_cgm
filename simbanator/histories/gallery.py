@@ -13,7 +13,10 @@ the caller picks the galaxies (any display, any grouping); the rendering is :mod
 - :func:`formation_redshifts` z_form three ways (the chain's first snapshot, the mass-weighted age, half-mass);
 - :func:`windows` / :func:`pick_pairs` / :func:`distinct_rows`: optional pickers (Part 8's windows, its "pairs"
                               order, its no-shared-history rule) - the caller may also just name the rows;
-- :func:`cutout_plan`         the reduced-particle plan for the (snap, gx) of a gallery that have no cutout yet.
+- :func:`chain_frames`        a MOVIE's frames: every snapshot of one galaxy's chain with its catalogue index (the
+                              time-GIF of agn_feedback_view section 9, rendered by :mod:`simbanator.plotting.movie`);
+- :func:`cutout_plan`         the reduced-particle plan for the (snap, gx) of a gallery (or a movie) that have no
+                              cutout yet.
 
 Deviations from Part 8:
 - the (snap, gx) of a critical point is read on the star-ID chain of the anchor histories (``cat_idx``), not on
@@ -25,7 +28,7 @@ Deviations from Part 8:
 import numpy as np
 
 __all__ = ["GALLERY_STAGES", "STAGE_TIME", "gallery_epochs", "z0_descendants", "formation_redshifts", "windows",
-           "pick_pairs", "distinct_rows", "cutout_path", "cutout_plan"]
+           "pick_pairs", "distinct_rows", "chain_frames", "cutout_path", "cutout_plan"]
 
 GALLERY_STAGES = ("sfr_peak", "jet_on", "sft", "qt", "anchor", "z0")
 """Part 8's P8_STAGES: the columns, in time order (any subset in any order is valid)."""
@@ -252,6 +255,52 @@ def pick_pairs(A, B, E, n=2, skip=0, cols=("lms", "age", "z"), tol=(0.25, 0.75, 
         rows.append(dict(a_snap=ka[i][0], a_gal=ka[i][1], b_snap=kb[j][0], b_gal=kb[j][1], dist=float(D[i, j]), **d,
                          inside=all((not t) or abs(d[f"d_{c}"]) <= t for c, t in zip(cols, tol))))
     return pd.DataFrame(rows[skip:])
+
+
+def chain_frames(F, R, key, quantities=None, every=1, t_range=None, keep_events=True):
+    """One galaxy's chain as the frames of a movie -> DataFrame ``snap, gal_id`` (the anchor = ``key``), ``stage``
+    (= "movie", for :func:`cutout_plan`), ``esnap, gx, t, z`` (every snapshot of its own chain that has a catalogue
+    index, in time order), ``event`` (the ``STAGE_TIME`` events whose nearest chain snapshot this is, "+"-joined) and
+    the ``quantities`` of its series (default: every tracked one).
+
+    ``every`` keeps every n-th snapshot (the first and the last always, and with ``keep_events`` every event
+    snapshot); ``t_range`` = (t_lo, t_hi) [Gyr], either None. ``.attrs["events"]`` = {stage: event time}.
+    """
+    import pandas as pd
+    key = (int(key[0]), int(key[1]))
+    m = (F["snap"].astype(int) == key[0]) & (F["gal_id"].astype(int) == key[1])
+    if not m.any():
+        raise KeyError(f"{key} is not a branch row of F")
+    r = F[m].iloc[0]
+    s, o = _series(R, r["ridx"])
+    tt, ss = np.asarray(s["t"], float)[o], np.asarray(s["snap"], int)[o]
+    zz = np.asarray(s.get("z", np.full(len(o), np.nan)), float)[o]
+    ci = np.asarray(s.get("cat_idx", np.full(len(o), np.nan)), float)[o]
+    skip = {"t", "z", "snap", "q", "cat_idx"}
+    qs = [q for q in (quantities or [k for k in s if k not in skip]) if q in s]
+    ev = {st: float(r[c]) for st, c in STAGE_TIME.items() if c in r and np.isfinite(r[c])}
+    tag = {}
+    if len(tt):
+        for st, tv in ev.items():
+            tag.setdefault(int(np.argmin(np.abs(tt - tv))), []).append(st)
+    ok = np.isfinite(ci)
+    if t_range is not None:
+        if t_range[0] is not None:
+            ok &= tt >= float(t_range[0])
+        if t_range[1] is not None:
+            ok &= tt <= float(t_range[1])
+    idx = np.flatnonzero(ok)
+    if len(idx) and int(every) > 1:
+        keep = set(idx[::int(every)].tolist()) | {int(idx[0]), int(idx[-1])}
+        if keep_events:
+            keep |= {i for i in tag if ok[i]}
+        idx = np.array(sorted(keep), int)
+    rows = [dict(snap=key[0], gal_id=key[1], stage="movie", esnap=int(ss[i]), gx=int(ci[i]), t=float(tt[i]),
+                 z=float(zz[i]), event="+".join(tag.get(int(i), [])),
+                 **{q: float(np.asarray(s[q], float)[o][i]) for q in qs}) for i in idx]
+    out = pd.DataFrame(rows, columns=["snap", "gal_id", "stage", "esnap", "gx", "t", "z", "event", *qs])
+    out.attrs.update(events=ev, key=key, n_chain=int(len(tt)), n_indexed=int(np.isfinite(ci).sum()))
+    return out
 
 
 def cutout_path(reduced_dir, snap, gx, prefix="m25n512"):
