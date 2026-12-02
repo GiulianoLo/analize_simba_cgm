@@ -1,4 +1,4 @@
-"""Local harness for ks_tracks_lib (no cluster data, no simbanator import).
+"""Local harness for the K-S track helpers (simbanator.particles.ks / kinematics / grains, histories.events, ...).
 
 Run with:  python -m pytest tests/test_ks_tracks.py -v
 Synthetic reduced particle files are written in the exact schema of build_reduced_particles_job.py
@@ -15,7 +15,28 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import ks_tracks_lib as kl  # noqa: E402
+import types  # noqa: E402
+
+from simbanator import obs as _obs, stats as _stats, agn as _agn  # noqa: E402
+from simbanator.particles import cutouts as _cu, frames as _fr, profiles as _pf, ks as _ks  # noqa: E402
+from simbanator.particles import kinematics as _kin, grains as _gr  # noqa: E402
+from simbanator.histories import events as _ev  # noqa: E402
+from simbanator.io import catalogs as _cat  # noqa: E402
+
+# the K-S track helpers, gathered from the library modules they live in (the old ks_tracks_lib namespace)
+kl = types.SimpleNamespace()
+for _mod, _names in [
+        (_obs, "RELATIONS relation_y tdep_ms_gyr"), (_cu, "reduced_path load_reduced"), (_fr, "face_on_R"),
+        (_pf, "half_mass_radius"), (_cat, "make_a_to_t"),
+        (_ks, "FIXED_AP_KPC FIXED_AP_LABELS ADAPTIVE_AP AP_LABELS HE_FACTOR sfr_window MEASURE_COLUMNS _f64 "
+              "measure_ks ks_columns"),
+        (_kin, "KIN_ZONES KIN_COMPONENTS ZONE_KIN_COLUMNS kappa_rot measure_zone_kinematics"),
+        (_gr, "G_KPC_KMS2 BUDGET_ZONES BUDGET_COLUMNS nfw_concentration nfw_vesc_kms measure_zone_budget"),
+        (_ev, "STAGES_BH STAGES_KS STAGES_PLOT FH2_MIN_END _smooth _ordered_positive _peak_time "
+              "_trough_before_floor build_stage_records stage_time_order nearest_row interp_track"),
+        (_agn, "attach_bh_stages"), (_stats, "grid_stats ecdf")]:
+    for _n in _names.split():
+        setattr(kl, _n, getattr(_mod, _n))
 
 RNG = np.random.default_rng(12345)
 T_OBS = 8.0          # Gyr, "snapshot" cosmic time of the synthetic files

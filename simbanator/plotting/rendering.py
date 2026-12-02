@@ -707,7 +707,7 @@ class ReducedRender:
 
     Positions in the file are already relative to the centre, in physical kpc, and the stored
     ``evecs`` follow the ``pos @ evecs`` convention of
-    :func:`simbanator.utils.geometry.principal_axes` — columns 0-1 span the disc plane, column
+    :func:`simbanator.particles.frames.principal_axes` — columns 0-1 span the disc plane, column
     2 is the minor axis.  ``spos='faceon'`` images columns (0, 1) with 2 along the line of
     sight; ``spos='edgeon'`` images (0, 2) with 1 down the line of sight.  Every map is
     returned as ``image[y, x]`` with its extent, i.e. for

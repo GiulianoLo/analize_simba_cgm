@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 
 from simbanator.particles import cutouts as CU, frames as FR, profiles as PF, grains as GR, ks as KS
-import ks_tracks_lib as kl
 
 
 def _red(evecs=np.eye(3)):
@@ -14,11 +13,6 @@ def _red(evecs=np.eye(3)):
                          m_HI=np.ones(4), sfr=np.array([1.0, 0.0, 0.0, 1.0]), temp=np.array([1e3, 5e4, 1e6, 1e3]),
                          member=np.array([True, True, False, True])),
                 star=dict(pos=gpos, m_star=np.ones(4), member=np.ones(4, bool)))
-
-
-def test_ks_tracks_lib_is_the_library():
-    from simbanator.particles.ks import measure_ks
-    assert kl.measure_ks is measure_ks and kl.STAGES_KS[0] == "sf_peak" and "B08" in kl.RELATIONS
 
 
 def test_face_on_frame_uses_columns():

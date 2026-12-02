@@ -276,7 +276,7 @@ def _velocity(ctx, part, idx):
     """Peculiar velocity [km/s] (n, 3) = snapshot ``Velocities`` x sqrt(a): GIZMO cosmological runs store
     v_pec / sqrt(a) in km/s (yt/caesar apply the same factor). NaN if the snapshot lacks the column.
     Added 2026-08-28 for the KS-track notebook (kappa_rot of the H2 / stars in the core and outskirt at
-    every critical epoch, ks_tracks_lib.measure_zone_kinematics); kappa_rot itself is unit-free."""
+    every critical epoch, simbanator.particles.kinematics.measure_zone_kinematics); kappa_rot itself is unit-free."""
     if not ctx.has_field(part, "Velocities"):
         return {"vel": np.full((len(idx), 3), np.nan, np.float32)}
     v = np.asarray(ctx.take(part, "Velocities", idx), np.float64) * np.sqrt(float(ctx.a))

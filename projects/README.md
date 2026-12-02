@@ -14,7 +14,7 @@ library (`simbanator/`) holds everything used by two projects or more; a project
 | `q6_radial_av/` | Q6 — radial A_V: do redder centres mean higher DGR and a specific evolutionary path |
 | `visuals/` | renders, galleries, time GIFs |
 
-Every folder exists (2026-12-01); the root notebooks they replace go in step 8.
+Every folder exists (2026-12-01); the root notebooks they replace were deleted in step 8 (2026-12-02; git history keeps them).
 
 ## Rules
 

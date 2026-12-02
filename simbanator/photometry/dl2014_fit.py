@@ -8,7 +8,7 @@ templates (pulled from the CIGALE 2025 database, combined exactly as
 normalization — the total dust luminosity — as a free analytic parameter.
 
 Designed to run on the *optical-only* CIGALE runs produced by
-:func:`simbanator.sed.cigale.optical_only_run`: for each run directory it
+:func:`simbanator.photometry.cigale.optical_only_run`: for each run directory it
 
 1. reads the run's own ``data_file`` (observed-frame fluxes, mJy) and its
    ``out/results.fits``;
@@ -34,7 +34,7 @@ MUST run under the CIGALE conda env's python (needs ``pcigale.data``); the
 module is still importable elsewhere (pcigale imports are deferred), so a
 notebook can locate it via ``dl2014_fit.__file__`` and subprocess it::
 
-    ~/miniforge3/envs/cigale/bin/python -m simbanator.sed.dl2014_fit \
+    ~/miniforge3/envs/cigale/bin/python -m simbanator.photometry.dl2014_fit \
         --run-base output/cis25/cigale_runs --pattern 'optonly_dust_on_*'
 
 (or call the file path directly — it has a __main__ guard).
@@ -112,10 +112,10 @@ def emissivity_table(qpah=DEFAULT_QPAH, umin=None,
     template — the constant CIGALE's dl2014 module divides by to report
     ``dust.mass`` (``M_dust = L_dust / emissivity``). ``umin=None`` uses every
     umin node of the CIGALE DL2014 database, giving the finest grid for
-    interpolation (``simbanator.sed.cigale.pin_umin`` consumes this table).
+    interpolation (``simbanator.photometry.cigale.pin_umin`` consumes this table).
 
     MUST run under the CIGALE conda env (needs ``pcigale.data``); notebooks in
-    other envs subprocess ``python -m simbanator.sed.dl2014_fit
+    other envs subprocess ``python -m simbanator.photometry.dl2014_fit
     --emissivity-out table.fits`` and read the FITS.
     """
     if umin is None:

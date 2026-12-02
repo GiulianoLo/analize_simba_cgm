@@ -192,7 +192,7 @@ def projected_region_sfh(tform_gyr, mass_msun, pos_kpc, nhat, r_in_kpc,
     """Archaeological SFH of the stars in a projected radial region.
 
     Selects ``r_in < R <= r_out`` with ``R`` the image-plane radius along the
-    sightline ``nhat`` (:func:`~simbanator.utils.geometry.projected_radius`) —
+    sightline ``nhat`` (:func:`~simbanator.particles.frames.projected_radius`) —
     the geometry of a Hyperion SED aperture; ``r_in_kpc <= 0`` degrades to the
     cumulative disc ``R <= r_out``. Positions must already be relative to the
     aperture centre, in the same (proper) units as the radii.

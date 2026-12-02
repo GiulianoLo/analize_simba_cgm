@@ -279,7 +279,7 @@ def annular_flux_table(inner, outer, verbose=True):
     :class:`~astropy.table.Table`
         Same schema as the inputs (``gal_id_at_snap, snap, redshift,
         '<band>', '<band>_err'``), directly consumable by
-        :func:`simbanator.sed.cigale.write_cigale_input`.
+        :func:`simbanator.photometry.cigale.write_cigale_input`.
 
     Notes
     -----

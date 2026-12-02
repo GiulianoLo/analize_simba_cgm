@@ -249,8 +249,8 @@ def process_galaxies_with_tracks(
     track_fits_path : str
         FITS file containing the progenitor track array, shape
         ``(N_galaxies, N_snaps)``.  Produced by
-        :func:`~simbanator.analysis.progenitors.caesar_read_progen` or
-        :func:`~simbanator.analysis.progenitors.read_progen`.
+        :func:`~simbanator.histories.trees.caesar_read_progen` or
+        :func:`~simbanator.histories.trees.read_progen`.
     box_size : float
         Periodic box side length in the same units as the catalog positions
         (e.g. Mpc/h for SIMBA).

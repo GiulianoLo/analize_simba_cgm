@@ -1469,7 +1469,7 @@ def pin_umin(l_dust_w, m_dust_kg, emissivity_table, qpah, gamma,
         Region dust luminosity [W] and true dust mass [kg].
     emissivity_table : astropy Table
         Columns ``qpah, umin, gamma, emissivity`` [W/kg] — the export of
-        ``simbanator.sed.dl2014_fit.emissivity_table`` (CIGALE env).
+        ``simbanator.photometry.dl2014_fit.emissivity_table`` (CIGALE env).
     qpah, gamma : float
         The template family to pin within (the fit grids for these stay free).
 
@@ -1578,7 +1578,7 @@ def optical_only_run(src_run_dir, dst_run_dir, ir_bands=IR_BAND_RE,
       ``bands`` list. They stay in the ``[analysis_params]`` bands, so the
       run still predicts ``bayes.<band>`` there — with no dust emission in
       the model that prediction is the pure attenuated stellar continuum,
-      which :mod:`simbanator.sed.dl2014_fit` subtracts before fitting the
+      which :mod:`simbanator.photometry.dl2014_fit` subtracts before fitting the
       IR residual;
     - ``dust.mass`` is dropped from the estimated variables (it is created
       by the dl2014 module and would crash the analysis without it).

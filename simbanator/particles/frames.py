@@ -180,7 +180,7 @@ def face_on_R(pos, evecs):
     """Face-on cylindrical radius [kpc] in the stored stellar principal frame.
 
     `evecs` columns are the principal axes (descending eigenvalue) exactly as
-    simbanator.utils.geometry.principal_axes returns them; columns 0-1 span the disc plane.
+    simbanator.particles.frames.principal_axes returns them; columns 0-1 span the disc plane.
     """
     pos = np.asarray(pos, float)
     if pos.size == 0:

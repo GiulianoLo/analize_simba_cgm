@@ -14,12 +14,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def _stub_simbanator(monkeypatch):
-    for name in ("simbanator", "simbanator.io", "simbanator.io.simba", "simbanator.utils",
-                 "simbanator.utils.geometry"):
+    for name in ("simbanator", "simbanator.io", "simbanator.io.simba"):
         monkeypatch.setitem(sys.modules, name, types.ModuleType(name))
     sys.modules["simbanator.io.simba"].Simulation = object
-    for fn in ("shrink_center", "principal_axes", "rotate_to_frame"):
-        setattr(sys.modules["simbanator.utils.geometry"], fn, lambda *a, **k: None)
 
 
 def _load(name, fname, monkeypatch):

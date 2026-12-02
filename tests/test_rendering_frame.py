@@ -14,7 +14,7 @@ def _import_reduced_render():
     import importlib, re, types
     for _ in range(20):
         try:
-            return importlib.import_module('simbanator.visualization.rendering').ReducedRender
+            return importlib.import_module('simbanator.plotting.rendering').ReducedRender
         except ModuleNotFoundError as e:
             if e.name in sys.modules or e.name.startswith('simbanator'):
                 raise
@@ -26,7 +26,7 @@ def _import_reduced_render():
             mod = sys.modules.get(m.group(2)) or types.ModuleType(m.group(2))
             sys.modules[m.group(2)] = mod
             setattr(mod, m.group(1), types.ModuleType(m.group(1)))
-    raise ImportError('could not import simbanator.visualization.rendering')
+    raise ImportError('could not import simbanator.plotting.rendering')
 
 
 ReducedRender = _import_reduced_render()

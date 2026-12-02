@@ -1,6 +1,7 @@
-"""The Kennicutt-Schmidt measurements of the reduced particle files (moved from ks_tracks_lib.py).
+"""The Kennicutt-Schmidt measurements of the reduced particle files (moved from the old ks_tracks_lib.py).
 
-See ks_tracks_lib.py for the conventions (face-on frame, He factor, half-mass apertures, censored SFRs).
+Conventions: face-on frame = pos @ evecs (principal axes are the COLUMNS), HE_FACTOR = 1.36 on the simulated H2 for
+the observed comparison only, half-mass apertures (mean Sigma inside R50 = 0.5 M_tot / (pi R50^2)), censored SFRs.
 """
 import os
 

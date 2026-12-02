@@ -101,6 +101,3 @@ beside it (a staging copy runs its own package, as before the move); they also r
 | `submit_nonreciprocal_links.sh <box>` | `count_nonreciprocal_links_job.py` | QC tables |
 | — | `plot_galaxy_track.py`, `plot_volume_tracks.py` | QC plots of the links |
 
-The root notebooks not yet moved (ks_tracks, box_resolution, starburst, dusty_qgs, ...) still PRINT the old
-`sbatch submit_reduced_particles.sh` lines: put `projects/pipeline/jobs/` in front of the submitter. Not moved:
-`submit_flux_extraction.{sh,py}` (its `run_extract_flux.py` no longer exists; step 8).

@@ -659,6 +659,26 @@ class panels, pxr 5d.
 - Root clean-up: filter `.res` files into the data folder, figures and maps into `docs/`,
   `test_*.ipynb` into `archive/` or `tests/`, `notebooks_md/` regenerated or dropped.
 
+### Step 8 done (2026-12-02, branch omega-feasibility)
+
+User decisions: DELETE, no `archive/` (git history is the archive), also for the process map's "archive" items;
+loose root files (filters, images, peel_collage scripts, ALMAC11 CSV) stay where they are.
+- Checked first: the cluster checkout was at 555e803 = local HEAD and the CODE of all 40 root notebooks was identical
+  to the local copies (no unported knob edits). Local copies with outputs: `backups/notebooks/step8_root_2026-12-02/`.
+- Deleted: all 40 root notebooks (the 20 superseded by projects/ + the process map's delete/archive lists),
+  `modules/`, the shims `simbanator/{analysis,sed,utils,visualization}` + `simbanator/data/convert.py`
+  (`simbanator/data/` stays: it holds `snap_z_maps/`), `ks_tracks_lib.py`, `submit_flux_extraction.{py,sh}`,
+  `plot_cgm_stats.py`, `notebook_restructure_plan.md`, `test_mpi.py`, `cleanup_stale_rt_outputs.sh`, the local
+  `notebooks_md/` (untracked). Untracked: the committed root `__pycache__/` and `.ipynb_checkpoints/` files.
+- Grep check before removal: no library module, project notebook code cell or job imported a shim; only docstrings,
+  markdown and 4 tests named them. Docstrings / markdown now name the new modules; tests use the library
+  (`test_ks_tracks` builds its `kl` namespace from the task modules; the re-export test is gone): 253 pass.
+- README: the per-notebook entries of the 11 deleted root notebooks, the shim note and "Migration from modules/"
+  removed; Workflows imports on the new paths (5137 -> ~960 lines). Full rewrite = step 9.
+- `tools/restructure/build_*.py` read the root notebooks: they can no longer be re-run from the working tree
+  (check out a pre-step-8 commit to re-run one).
+- Cluster: back up the root notebooks there (their outputs live only in the working files), remove them, then pull.
+
 ## Step 9: documentation, tests, merge
 
 - `docs/products.md` (generated from the registry: product, producer, dependencies, run order;

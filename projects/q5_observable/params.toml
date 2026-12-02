@@ -250,7 +250,7 @@ PF10_ZMAX = 0.5
 # of the box in the tracks (the catalogue's pop label — many more points);
 # "peel" = Part 1b's two groups (the sample of the rest of the notebook)
 PF10_SPLIT = "fdust"
-# ks_tracks_lib.HE_FACTOR, verbatim (the tracks store the He-corrected column)
+# simbanator.particles.ks.HE_FACTOR, verbatim (the tracks store the He-corrected column)
 HE_FACTOR_KS = 1.36
 KS_REF_IMF = "kroupa"
 # multiply an SFR by this to put it on Chabrier

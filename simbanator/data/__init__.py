@@ -1,1 +1,1 @@
-"""Data format conversion utilities and bundled reference data."""
+"""Bundled reference data (snap_z_maps/: snapshot -> redshift tables)."""
