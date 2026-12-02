@@ -37,12 +37,15 @@ MOVIE_DEFAULTS = dict(
     fields=("rgb", "dust", "vr"), chan=("star", "gas", "dust"), dyn=(1.5, 2.4, 2.4), pmax=99.9, rgb_scale="grid",
     pct=(2.0, 99.5), mapdyn=4.0, cmap={}, vr_bulk="members", vr_pct=99.0, vr_max=None,
     strip=("lssfr", "lfd"), events=("jet_on", "sft", "qt"), fps=4, dpi=110, panel_in=3.4, strip_in=1.6, fs=1.0,
-    ruler_kpc=10.0, fmt=("gif",), frames_png=False)
+    ruler_kpc=10.0, fmt=("gif",), gif_dither=True, frames_png=False)
 """The movie's knobs. ``frame_at``: "anchor" (the anchor snapshot's spin, or the last frame before it), "first", an event name of the chain
 (``jet_on`` / ``sft`` / ``qt``: its snapshot), an ``esnap``, or None (each frame its own spin: the jumpy original).
 ``rgb_scale``: "grid" (one white point per channel over the movie) or "panel" (per frame), or a dict per channel.
 ``vr_max`` [km/s]: the symmetric cap of the vr map (None = the ``vr_pct`` percentile of |vr| over the movie).
-``fmt``: "gif" and/or "mp4" (needs ffmpeg); ``frames_png`` also writes every frame as a PNG."""
+``fmt``: "gif" and/or "mp4" (needs ffmpeg); ``frames_png`` also writes every frame as a PNG.
+``gif_dither``: a GIF holds 256 colours per frame, shared by every panel and the strip, so smooth gradients are cut
+into flat bands with hard edges (a "contour plot" look); True = each frame gets its own adaptive palette and is
+Floyd-Steinberg dithered onto it (:class:`DitheredGifWriter`), False = matplotlib's PillowWriter as is."""
 
 STRIP_LABELS = {"lssfr": r"$\log\,{\rm sSFR}$", "lfd": r"$\log\,M_{\rm dust}/M_\star$", "lfh2": r"$\log\,M_{\rm H_2}/M_\star$",
                 "lfgas": r"$\log\,M_{\rm gas}/M_\star$", "lms": r"$\log\,M_\star$", "kappa_gas": r"$\kappa_{\rm rot}$(gas)",
@@ -50,6 +53,30 @@ STRIP_LABELS = {"lssfr": r"$\log\,{\rm sSFR}$", "lfd": r"$\log\,M_{\rm dust}/M_\
 """Axis labels of the timeline strip (a quantity without one is labelled by its name)."""
 
 _VR = ("vr", r"\langle v_r \rangle_M", r"{\rm km\,s^{-1}}", False, "RdBu_r", True)
+
+
+def _dither(img, colors=256):
+    """One RGB(A) frame -> a "P" image: an adaptive (median-cut) palette of ``colors``, then Floyd-Steinberg dithering
+    onto it (Pillow dithers only when quantizing to a GIVEN palette, hence the two passes)."""
+    from PIL import Image
+    rgb = img.convert("RGB")
+    mc = getattr(getattr(Image, "Quantize", Image), "MEDIANCUT", 0)
+    fs = getattr(getattr(Image, "Dither", Image), "FLOYDSTEINBERG", 3)
+    pal = rgb.quantize(colors=int(colors), method=mc)
+    return rgb.quantize(palette=pal, dither=fs)
+
+
+def _gif_writer(fps, dither=True):
+    """matplotlib's PillowWriter, its frames dithered (``dither``) before the GIF is written."""
+    from matplotlib.animation import PillowWriter
+
+    class DitheredGifWriter(PillowWriter):
+        def finish(self):
+            fr = [_dither(f) for f in self._frames]
+            fr[0].save(self.outfile, save_all=True, append_images=fr[1:], duration=int(1000 / self.fps), loop=0,
+                       optimize=False)
+
+    return DitheredGifWriter(fps=fps) if dither else PillowWriter(fps=fps)
 
 
 def radial_velocity(rr, bulk="members"):
@@ -375,7 +402,8 @@ def view_movie(frames, cells, outdir=None, stem="movie", box="cis25", label=None
         for fmt in o["fmt"]:
             p = os.path.join(outdir, f"{stem}_{box}.{fmt}")
             if fmt == "gif":
-                ani.save(p, writer=PillowWriter(fps=o["fps"]), dpi=o["dpi"], savefig_kwargs=dict(facecolor="k"))
+                ani.save(p, writer=_gif_writer(o["fps"], o["gif_dither"]), dpi=o["dpi"],
+                         savefig_kwargs=dict(facecolor="k"))
             elif fmt == "mp4":
                 if not FFMpegWriter.isAvailable():
                     print("  mp4 skipped: ffmpeg is not available here")

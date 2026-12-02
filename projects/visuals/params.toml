@@ -183,7 +183,7 @@ frame = "H2_L"
 frame_rmax = 4.0
 frame_members = true
 frame_at = "anchor"
-fields = ["rgb", "dust", "vr"]
+fields = ["rgb", "dust", "temp"]
 chan = ["star", "gas", "dust"]
 dyn = [1.5, 2.4, 2.4]
 pmax = 99.9
@@ -203,6 +203,9 @@ strip_in = 1.6
 fs = 1.0
 ruler_kpc = 10.0
 fmt = ["gif"]
+# true: each GIF frame gets its own palette + Floyd-Steinberg dithering (without it the 256-colour palette shared by the
+# three panels and the strip bands every gradient into contour-like steps); "mp4" in fmt avoids the palette altogether
+gif_dither = true
 frames_png = false
 
 [multiscale_figure]

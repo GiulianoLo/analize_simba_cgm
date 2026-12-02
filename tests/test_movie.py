@@ -145,3 +145,21 @@ def test_descendant_chains_walks_the_z0_main_branch(tmp_path, monkeypatch):
     assert np.all(np.diff(d["t"]) > 0)
     assert np.allclose(d["lfd"], [-5.0, -6.0, -7.0])
     assert G.z0_descendants(SB(), [(10, 1), (10, 0)], 13) == {(10, 1): 0, (10, 0): None}
+
+
+
+def test_dithered_gif_has_no_bands():
+    """The GIF palette: a smooth gradient, quantized plainly, comes out in flat bands; dithered, its local mean stays on
+    the true colour (what the eye averages)."""
+    from PIL import Image
+    from scipy.ndimage import uniform_filter
+    y, x = np.mgrid[0:1:200j, 0:1:200j]
+    a = np.stack([0.2 + 0.6 * x, 0.1 + 0.5 * y, 0.3 + 0.7 * x * y], -1)
+    src = Image.fromarray((np.concatenate([a, a[:, ::-1, [2, 0, 1]], a[::-1, :, [1, 2, 0]]], 1) * 255).astype(np.uint8))
+    ref = np.asarray(src, float)
+    plain = np.asarray(src.quantize(colors=48).convert("RGB"), float)
+    dith = M._dither(src, colors=48)
+    assert dith.mode == "P"
+    dith = np.asarray(dith.convert("RGB"), float)
+    err = lambda g: np.abs(uniform_filter(g, (5, 5, 1)) - uniform_filter(ref, (5, 5, 1))).mean()
+    assert err(dith) < 0.5 * err(plain)
