@@ -67,4 +67,23 @@ MU_MINOR = 0.1
 MU_MAJOR = 0.25
 MERGER_PRE = 2.0
 PAPER_DPI = 300
-PAPER_RC = { "font.size" = 15, "axes.labelsize" = 17, "xtick.labelsize" = 14, "ytick.labelsize" = 14, "legend.fontsize" = 12, "pdf.fonttype" = 42 }
+PAPER_RC = { "font.size" = 10, "axes.labelsize" = 17, "xtick.labelsize" = 14, "ytick.labelsize" = 14, "legend.fontsize" = 12, "pdf.fonttype" = 42 }
+
+# Part 0: log f_dust vs log M* at the critical points, halo-mass bins x fast / slow x formation cohorts
+# "assembly" = z where the main branch first held P0_FORM_FRAC of its anchor M*; "age" = z of the anchor's mass-weighted stellar age
+P0_ZFORM = "assembly"
+P0_FORM_FRAC = 0.5
+# the formation-redshift cohorts (the printout gives the percentiles of every box to tune them)
+P0_ZF_EDGES = [0.0, 1.5, 2.0, 3.0, 99.0]
+# the halo-mass bins of Part 0 (log10 M_halo [Msun]); open below, since at the ignition many halos are under 10^11.5
+P0_HM_EDGES = [0.0, 11.5, 12.0, 13.0, 99.0]
+P0_HM_LABELS = ["<11.5", "11.5-12", "12-13", ">=13"]
+# one hue, light -> dark (ordered quantity)
+P0_HM_COLORS = ["#7fb9da", "#3b8bc2", "#135fa7", "#08306b"]
+# Fig 0a: the halo at each event ("event") or the anchor's halo for every column ("anc")
+P0_HALO_AT = "event"
+# the running medians: log M* bins and log M_halo bins (Fig 0c)
+P0_MS_RANGE = [9.0, 12.5]
+P0_MS_STEP = 0.25
+P0_LH_RANGE = [11.0, 14.5]
+P0_LH_STEP = 0.25
