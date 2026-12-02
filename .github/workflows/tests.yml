@@ -1,0 +1,28 @@
+# The parts of the analysis that need no cluster data: the library tests and the generated docs/products.md.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11"]   # 3.9 = the cluster kernel (pd39); 3.11 reads TOML without tomli
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install the core package (no yt / caesar / sphviewer / fsps: the tests stub them)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest "tomli; python_version < '3.11'"
+      - name: Tests
+        run: python -m pytest -q
+      - name: docs/products.md matches the registry
+        run: python tools/docs/build_products_md.py --check

@@ -64,51 +64,24 @@ PRODUCTS = {
         note="the non-reciprocal main links of snapshot snap (a satellite blended into its host, a blended "
              "near-equal pair) matched 2..kmax snapshots back (histories.links.skip_links); used by the walk "
              "with links='starid_skip'"),
-    "progenitors_anchor": dict(
-        path="{sim}/progenitors/progenitors_anchor_{tag}.fits",
-        producer="histories.trees (anchor progenitor index; powderday_flux / quench_mode / residual_dust Part 1)",
-        depends_on=("starid_links",), params=("tree_links",), stale=_G1),
-    "progenitors_most_mass": dict(
-        path="{sim}/progenitors/progenitors_most_mass.fits",
-        producer="histories.trees (z = 0 progenitor index; residual_dust_quenching I.3)",
-        depends_on=("starid_links",), params=("tree_links",), stale=_G1),
-    "history_anchor": dict(
-        path="{sim}/caesar_sfh/history_anchor_{tag}.hdf5",
-        producer="histories.properties save_history_to_hdf5 (powderday_flux / quench_mode / residual_dust Part 1)",
-        depends_on=("progenitors_anchor",)),
-    "bh_history_anchor": dict(
-        path="{sim}/caesar_sfh/bh_history_anchor_{tag}.hdf5",
-        producer="histories BH history (powderday_flux / quench_mode Part 1)",
-        depends_on=("progenitors_anchor",)),
-    "history_passive_z0": dict(
-        path="{sim}/caesar_sfh/history_passive_z0.hdf5",
-        producer="residual_dust_quenching I.3 (§1)",
-        depends_on=("progenitors_most_mass",)),
-    "bh_history_passive_z0": dict(
-        path="{sim}/caesar_sfh/bh_history_passive_z0.hdf5",
-        producer="residual_dust_quenching I.3 (§1)",
-        depends_on=("progenitors_most_mass",)),
     "dust_profile_plan": dict(
         path="{sim}/caesar_sfh/prof_{plan}/dust_profile_plan_{plan}.hdf5",
-        producer="the notebook that owns the plan tag: kstracks / kstracks_postsft -> ks_tracks_quenched_m25 "
-                 "Part 2; boxcomp -> box_resolution_comparison Part 2; the sputtering / almamatch plans -> "
-                 "agn_states_dusty_vs_pure Parts 19, 20, 27",
-        depends_on=("history_anchor",), params=("keep_zero",)),
-    "dust_profile_plan_cis100": dict(
-        path="cis100/caesar_sfh/dust_profile_plan.hdf5",
-        producer="residual_dust_quenching §5 (the original plan, no tag)",
-        depends_on=("history_passive_z0",), params=("keep_zero",)),
+        producer="the notebook that owns the plan tag: kstracks / kstracks_postsft -> projects/pipeline/m25_reduced.ipynb "
+                 "Parts 2 / 2b; boxcomp -> projects/pipeline/boxcomp_plan.ipynb",
+        depends_on=("anchor_histories", "critical_points"), params=("keep_zero",),
+        note="the sputtering / almamatch plans of agn_states_dusty_vs_pure Parts 19, 20, 27 have no producer since "
+             "step 7 (sections deleted); their files on the cluster are not rebuilt"),
     "dust_profiles": dict(
         path="{sim}/caesar_sfh/{kind}_allcrit.hdf5",
         producer="projects/pipeline/jobs/build_profiles_job.py + merge_profiles.py (kind = dust_profiles / cgm_profiles / cgm_temperature)",
-        depends_on=("dust_profile_plan_cis100",), params=("h2_recipe", "frame")),
+        depends_on=("dust_profile_plan",), params=("h2_recipe", "frame")),
     "reduced_particles": dict(
         path="{sim}/reduced_particles/snap_{snap:03d}/{prefix}_snap{snap:03d}_gal{gal:06d}.h5",
         producer="projects/pipeline/jobs/build_reduced_particles_job.py (sbatch projects/pipeline/jobs/submit_reduced_particles.sh <plan>)",
         depends_on=("dust_profile_plan",), params=("h2_recipe",)),
     "filtered_particles": dict(
         path="{sim}/filtered_particles/snap_{snap:03d}/{prefix}_snap{snap:03d}_gal{gal:06d}.h5",
-        producer="particles.cutouts (powderday_flux Part 4 / analogues RT notebooks)"),
+        producer="particles.cutouts (projects/pipeline/m25_particles.ipynb Part 4; rt_campaign.ipynb Stage 0)"),
 
     # ── m25 sample, RT, attenuation (powderday_flux_quenched_m25) ──────────────────────────────
     "powderday_selection": dict(
@@ -186,56 +159,41 @@ PRODUCTS = {
         path="{sim}/tables/aperture_truth.fits",
         producer="projects/pipeline/m25_cigale.ipynb Part 7e",
         depends_on=("powderday_selection", "filtered_particles")),
-    "reduced_profiles_cache": dict(
-        path="{sim}/tables/reduced_profiles_cache_{tag}.hdf5",
-        producer="quench_mode_vs_sigma_gas Part 2 (Sigma-cache)",
-        depends_on=("reduced_particles",), params=("frame",), stale=_FRAME),
 
     # ── KS tracks (ks_tracks_quenched_m25) ───────────────────────────────────────────────────
     "ks_track_epochs": dict(
         path="{sim}/ks_tracks/ks_track_epochs.fits",
-        producer="ks_tracks_quenched_m25 Part 1",
-        depends_on=("powderday_selection", "history_anchor"), params=("keep_zero",), stale=_D1),
+        producer="projects/pipeline/m25_reduced.ipynb Part 1 (WRITE_EPOCHS; star-ID chains)",
+        depends_on=("powderday_selection", "anchor_histories", "critical_points"), params=("keep_zero",), stale=_D1),
     "ks_track_measurements": dict(
         path="{sim}/ks_tracks/ks_track_measurements.fits",
-        producer="ks_tracks_quenched_m25 Part 3",
+        producer="projects/pipeline/m25_reduced.ipynb Part 3",
         depends_on=("ks_track_epochs", "reduced_particles")),
     "ks_stage_kinematics": dict(
         path="{sim}/ks_tracks/ks_stage_kinematics.fits",
-        producer="ks_tracks_quenched_m25 Part 3b",
+        producer="projects/pipeline/m25_reduced.ipynb Part 3b",
         depends_on=("ks_track_epochs", "reduced_particles"), params=("frame",)),
     "ks_stage_budget": dict(
         path="{sim}/ks_tracks/ks_stage_budget.fits",
-        producer="ks_tracks_quenched_m25 Part 3c",
+        producer="projects/pipeline/m25_reduced.ipynb Part 3c",
         depends_on=("ks_track_measurements",)),
-    "ks_track_histories": dict(
-        path="{sim}/ks_tracks/ks_track_histories.fits",
-        producer="ks_tracks_quenched_m25 Part 5",
-        depends_on=("ks_track_epochs", "history_anchor")),
     "ks_tracks": dict(
         path="{sim}/ks_tracks_pt/ks_tracks.fits",
-        producer="ks_tracks_quenched_m25 Part 4",
-        depends_on=("ks_track_measurements",),
+        producer="projects/pipeline/m25_reduced.ipynb Part 4a (WRITE_TRACKS)",
+        depends_on=("ks_track_epochs", "ks_track_measurements"),
         stale="its agn_ign / jet_on rows are Part 2d's windows (half-peak BHAR / w_jet >= 0.5), not G3's t_ign / "
               "t_jet, and it still carries the old agn_class column (ignored)",
         note="the ks_tracks_pt directory name is historical (the run of 2026-08-28); nothing reads a class from it"),
-    "ks_galaxies": dict(
-        path="{sim}/ks_tracks_pt/ks_galaxies.fits",
-        producer="ks_tracks_quenched_m25 Part 5",
-        depends_on=("ks_tracks", "ks_track_histories")),
     "ks_postsft_map": dict(
         path="{sim}/ks_tracks/ks_postsft_map.csv",
-        producer="ks_tracks_quenched_m25 Part 2",
+        producer="projects/pipeline/m25_reduced.ipynb Part 2b",
         depends_on=("ks_track_measurements",)),
 
     # ── box comparison: catalogue-level ISM prediction (paper_ism_prediction_boxes) ───────────
     "ism_prediction_catalogue": dict(
         path="box_resolution/ism_prediction/ism_prediction_catalogue.fits",
-        producer="paper_ism_prediction_boxes Part 1"),
-    "ism_prediction_histories": dict(
-        path="box_resolution/ism_prediction/ism_prediction_histories_{box}.hdf5",
-        producer="paper_ism_prediction_boxes Part 6 (build_histories)",
-        depends_on=("ism_prediction_catalogue",), params=("tree_links",), stale=_G1),
+        producer="projects/pipeline/catalogue.ipynb Part 1",
+        note="every galaxy with log M* > POOL_LOGM of every (box, anchor) catalogue; appended per missing pair"),
     "anchor_histories": dict(
         path="box_resolution/histories/anchor_histories_{box}.hdf5",
         producer="projects/pipeline/jobs/build_anchor_histories_job.py (sbatch projects/pipeline/jobs/submit_anchor_histories.sh; also runs locally)",
@@ -277,6 +235,60 @@ PRODUCTS = {
              "'intermediate' / '' = no track after t0); the anchors of one galaxy share its gid. The peel knobs "
              "are in projects/q4_dgr_split/params.toml [the_split] and in the .prov.json. Replaces "
              "burst_aging/ba_peel_members.csv (starburst_vs_aging Part 1b, unique rows only)"),
+    "kappa_m25_cgm_nodes": dict(
+        path="box_resolution/kappa_selection/kappa_m25_cgm_nodes.csv",
+        producer="projects/q4_dgr_split/origin.ipynb Part 13",
+        depends_on=("anchor_histories", "reduced_particles")),
+}
+
+# Products with no producer and no reader left (step 9, 2026-12-02): their notebooks were deleted in steps 7-8 or
+# replaced (anchor_histories, critical_points, star-ID chains). Kept so a file met on the cluster can be named;
+# products.path / require refuse them.
+RETIRED = {
+    "progenitors_anchor": dict(
+        path="{sim}/progenitors/progenitors_anchor_{tag}.fits",
+        producer="histories.trees (anchor progenitor index; powderday_flux / quench_mode / residual_dust Part 1)",
+        depends_on=("starid_links",), params=("tree_links",), stale=_G1),
+    "progenitors_most_mass": dict(
+        path="{sim}/progenitors/progenitors_most_mass.fits",
+        producer="histories.trees (z = 0 progenitor index; residual_dust_quenching I.3)",
+        depends_on=("starid_links",), params=("tree_links",), stale=_G1),
+    "history_anchor": dict(
+        path="{sim}/caesar_sfh/history_anchor_{tag}.hdf5",
+        producer="histories.properties save_history_to_hdf5 (powderday_flux / quench_mode / residual_dust Part 1)",
+        depends_on=("progenitors_anchor",)),
+    "bh_history_anchor": dict(
+        path="{sim}/caesar_sfh/bh_history_anchor_{tag}.hdf5",
+        producer="histories BH history (powderday_flux / quench_mode Part 1)",
+        depends_on=("progenitors_anchor",)),
+    "history_passive_z0": dict(
+        path="{sim}/caesar_sfh/history_passive_z0.hdf5",
+        producer="residual_dust_quenching I.3 (§1)",
+        depends_on=("progenitors_most_mass",)),
+    "bh_history_passive_z0": dict(
+        path="{sim}/caesar_sfh/bh_history_passive_z0.hdf5",
+        producer="residual_dust_quenching I.3 (§1)",
+        depends_on=("progenitors_most_mass",)),
+    "dust_profile_plan_cis100": dict(
+        path="cis100/caesar_sfh/dust_profile_plan.hdf5",
+        producer="residual_dust_quenching §5 (the original plan, no tag)",
+        depends_on=("history_passive_z0",), params=("keep_zero",)),
+    "reduced_profiles_cache": dict(
+        path="{sim}/tables/reduced_profiles_cache_{tag}.hdf5",
+        producer="quench_mode_vs_sigma_gas Part 2 (Sigma-cache)",
+        depends_on=("reduced_particles",), params=("frame",), stale=_FRAME),
+    "ks_galaxies": dict(
+        path="{sim}/ks_tracks_pt/ks_galaxies.fits",
+        producer="ks_tracks_quenched_m25 Part 5",
+        depends_on=("ks_tracks", "ks_track_histories")),
+    "ks_track_histories": dict(
+        path="{sim}/ks_tracks/ks_track_histories.fits",
+        producer="ks_tracks_quenched_m25 Part 5",
+        depends_on=("ks_track_epochs", "history_anchor")),
+    "ism_prediction_histories": dict(
+        path="box_resolution/ism_prediction/ism_prediction_histories_{box}.hdf5",
+        producer="paper_ism_prediction_boxes Part 6 (build_histories)",
+        depends_on=("ism_prediction_catalogue",), params=("tree_links",), stale=_G1),
     "ism_prediction_xray_exposure": dict(
         path="box_resolution/ism_prediction/ism_prediction_xray_exposure.csv",
         producer="paper_ism_prediction_boxes Part 9",
@@ -290,10 +302,6 @@ PRODUCTS = {
         path="box_resolution/kappa_selection/kappa_m25_branch_ids.csv",
         producer="dusty_qgs_kappa_selection Part 9",
         depends_on=("powderday_selection",)),
-    "kappa_m25_cgm_nodes": dict(
-        path="box_resolution/kappa_selection/kappa_m25_cgm_nodes.csv",
-        producer="dusty_qgs_kappa_selection Part 13",
-        depends_on=("kappa_m25_branch_ids",)),
     "kappa_dust_regrowth_nodes": dict(
         path="box_resolution/kappa_selection/kappa_{box}_dust_regrowth_nodes.csv",
         producer="dusty_qgs_kappa_selection Part 17 (an earlier version; the current Part 17 writes "

@@ -47,7 +47,7 @@ def test_path_require_read(out_root):
     assert p == out_root / "cis25/tables/powderday_quenched_selection.fits"
     assert products.path("powderday_selection", sim="cis25", variant="_pre_starid").name.endswith("_pre_starid.fits")
     with pytest.raises(KeyError, match="needs"):
-        products.path("history_anchor", sim="cis25")
+        products.path("anchor_histories")
     with pytest.raises(FileNotFoundError, match="m25_selection"):
         products.require("powderday_selection", sim="cis25")
     p.parent.mkdir(parents=True)
@@ -55,16 +55,16 @@ def test_path_require_read(out_root):
     df = products.read("powderday_selection", sim="cis25")
     assert list(df["pop"]) == ["Q", "SF"]
     with pytest.raises(TypeError, match="container"):
-        h = products.path("history_anchor", sim="cis25", tag="z1")
+        h = products.path("anchor_histories", box="cis25")
         h.parent.mkdir(parents=True)
         h5py.File(h, "w").close()
-        products.read("history_anchor", sim="cis25", tag="z1")
+        products.read("anchor_histories", box="cis25")
 
 
 @pytest.mark.parametrize("name,tags,suffix", [
     ("powderday_selection", {"sim": "cis25"}, "fits"),
-    ("history_anchor", {"sim": "cis25", "tag": "z1"}, "hdf5"),
-    ("ism_prediction_xray_exposure", {}, "csv"),
+    ("anchor_histories", {"box": "cis25"}, "hdf5"),
+    ("kappa_m25_cgm_nodes", {}, "csv"),
 ])
 def test_stamp_and_check(out_root, name, tags, suffix):
     p = products.path(name, **tags)
@@ -114,3 +114,9 @@ def test_tree_links_are_checked_per_run(out_root):
     assert st["status"] == "stale" and "tree_links" in st["why"]
     products.stamp(q, "peel_labels", tree_links=["progen", "starid_skip"])
     assert products.check("peel_labels")["status"] == "ok"
+
+
+def test_retired_products_are_refused():
+    assert not set(registry.RETIRED) & set(registry.PRODUCTS)
+    with pytest.raises(KeyError, match="retired"):
+        products.path("history_anchor", sim="cis25", tag="z1")

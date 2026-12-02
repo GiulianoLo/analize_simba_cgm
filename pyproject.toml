@@ -72,3 +72,6 @@ include = ["simbanator*"]
 "simbanator.rt" = ["masters/*"]
 "simbanator.data" = ["snap_z_maps/*.txt"]
 
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -288,6 +288,8 @@ BUDGET_VSYS_KPC = 10.0
 BUDGET_HUBBLE = true
 # a cached table without these (built before the escape criterion, 2026-09-04) is rebuilt
 BUDGET_NEED = ["m_dust_esc", "m_dust_in"]
+# Part 4a: replace ks_tracks with the rebuilt table (False: build + compare only)
+WRITE_TRACKS = false
 # <<< block m25_reduced
 
 # >>> block boxcomp_plan
@@ -301,3 +303,25 @@ MASS_BINS = [[10.0, 10.4], [10.4, 10.8], [10.8, 11.6]]
 CAP_PER_CELL = 60
 SEED = 42
 # <<< block boxcomp_plan
+
+# >>> block catalogue
+[catalogue]
+# root of the caesar catalogues (a local run points it at the gvfs mount)
+SHARE = "/mnt/home/share/simbas"
+# the runs read: catalogue directory under SHARE, file pattern, where a missing catalogue comes from (wget -c into SHARE/<groups>/)
+BOXES.cis100 = { groups = "SIMBA_100/Groups", fmt = "m100n1024_{snap:03d}.hdf5", roe = "http://simba.roe.ac.uk/simdata/m100n1024/s50/catalogs/m100n1024_{snap:03d}.hdf5" }
+BOXES.cis50 = { groups = "SIMBA_50/Groups", fmt = "m50n512_{snap:03d}.hdf5", roe = "http://simba.roe.ac.uk/simdata/m50n512/s50/catalogs/m50n512_{snap:03d}.hdf5" }
+BOXES.cis25 = { groups = "SIMBA_25/Groups", fmt = "m25n512_{snap:03d}.hdf5", roe = "" }
+BOXES.cis50nox = { groups = "SIMBA_50/s50nox/Groups", fmt = "m50n512_{snap:03d}.hdf5", roe = "http://simba.roe.ac.uk/simdata/m50n512/s50nox/catalogs/m50n512_{snap:03d}.hdf5" }
+BOXES.cis50nojet = { groups = "SIMBA_50/s50nojet/Groups", fmt = "m50n512_{snap:03d}.hdf5", roe = "http://simba.roe.ac.uk/simdata/m50n512/s50nojet/catalogs/m50n512_{snap:03d}.hdf5" }
+BOXES.cis50noagn = { groups = "SIMBA_50/s50noagn/Groups", fmt = "m50n512_{snap:03d}.hdf5", roe = "http://simba.roe.ac.uk/simdata/m50n512/s50noagn/catalogs/m50n512_{snap:03d}.hdf5" }
+# the boxes read into the cache (paper_ism_prediction_boxes Part 1: BOX_ORDER + VARIANTS; cis50nojet configured, not read)
+READ_BOXES = ["cis100", "cis50", "cis25", "cis50nox", "cis50noagn"]
+# the m25 anchor ladder: target redshift -> snapshot (shared schedule)
+ANCHOR_Z = [0.3, 0.5, 0.7, 0.85, 1.0, 1.15, 1.3, 1.5, 1.8, 2.0]
+ANCHOR_SNAPS = [134, 125, 116, 110, 105, 100, 95, 90, 83, 78]
+# galaxies read from a catalogue into the cache (every selection cut is applied later, by the readers)
+POOL_LOGM = 9.5
+# True re-reads every catalogue; else only the (box, anchor) pairs the cache lacks are read
+OVERWRITE_CACHE = false
+# <<< block catalogue

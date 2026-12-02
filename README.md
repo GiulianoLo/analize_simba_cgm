@@ -1,7 +1,16 @@
 # simbanator
 
-A Python toolkit for analysing SIMBA cosmological simulations.  
-Covers the full pipeline from raw Caesar HDF5 catalogs to photometric SEDs: progenitor tracking, merger detection, particle extraction, SED modelling with Powderday, and flux extraction through telescope filters.
+A Python toolkit for analysing SIMBA cosmological simulations, and the analysis built on it: the cold gas and dust
+of quenched galaxies (QGs) in the m100n1024, m50n512 (+ feedback variants) and m25n512 boxes.
+
+- `simbanator/`: the library, organised by task (io, histories, agn, particles, rt, photometry, obs, selection, stats,
+  plotting). It covers caesar catalogues, star-ID merger trees, branch histories and critical points, particle cutouts,
+  powderday RT, CIGALE fits and the plots.
+- `projects/`: the notebooks, one folder per science question plus `pipeline/` (the shared products) and `visuals/`
+  (see [Projects](#projects) and `projects/README.md`).
+- `docs/products.md`: every shared product, who makes it, what it is built from, and the run order (generated from
+  `simbanator/io/registry.py`). `docs/conventions.md`: units, frames, members, apertures, the event clock, AGN
+  states, merger trees, divisions, knobs.
 
 ---
 
@@ -38,7 +47,7 @@ pip install -e ".[full]"
 ```python
 import simbanator as sb
 
-# Register a simulation once per machine (writes ~/.simbanator/config.json)
+# Register a simulation once per machine (writes config/simulations.json)
 sb.add_simulation(
     "cis100",
     data_dir    = "/mnt/share/simbas/SIMBA_100",
@@ -50,6 +59,29 @@ sb.add_simulation(
 sim = sb.Simulation("cis100")
 out = sb.OutputPaths(sim.name)   # output/cis100/<task>/ created on first access
 ```
+
+---
+
+## Projects
+
+The notebooks, grouped by the question they answer (`projects/README.md` has the rules; each folder's README lists its
+notebooks, what they read and what they write; every knob is in the folder's `params.toml`).
+
+| folder | notebooks | question |
+|---|---|---|
+| `pipeline/` | `catalogue`, `m25_selection`, `m25_particles`, `m25_rt`, `m25_cigale`, `m25_reduced`, `boxcomp_plan`, `rt_campaign`; cluster jobs in `jobs/` | the shared products: catalogue rows, links, histories, critical points, samples, particle files, RT, CIGALE |
+| `q1_environment/` | `environment` | environment and assembly history of the selected galaxies |
+| `q2_scaling/` | `scaling`, `m25_resolved` | scaling relations between stellar and ISM properties at the critical points |
+| `q3_agn_mergers/` | `feedback`, `nox` | AGN activity and mergers vs the post-quenching cold gas and dust |
+| `q4_dgr_split/` | `the_split`, `origin`, `paper_figures` | what separates the high-DGR from the low-DGR QGs (the peel) and where it comes from |
+| `q5_observable/` | `kinematic_selection`, `observer`, `box_comparison`, `number_counts`, `analogues_almac11` | an observable that makes that classification |
+| `q6_radial_av/` | `av_test`, `red_cores`, `analogues_av` | radial A_V: do redder centres mean a higher DGR |
+| `visuals/` | `gallery`, `galaxy_movie`, `qg_pair_movies`, `multiscale_figure` | renders, galleries, movies |
+
+Run order: the products first, in the order of `docs/products.md` (cluster jobs are submitted from the repository
+root, `sbatch projects/pipeline/jobs/submit_<x>.sh ...`; `projects/pipeline/README.md` has the m25 chain step by step),
+then any project notebook. Notebooks pass results to each other only through registered products
+(`simbanator.io.products`): a missing one raises, naming its producer.
 
 ---
 
@@ -219,6 +251,8 @@ simbanator/
 │                         #   measure_zone_budget, nfw_concentration, nfw_vesc_kms
 ├── rt/                   # radiative transfer with powderday
 │   ├── __init__.py       # MASTERS_DIR; MakeSED and friends load on first use (caesar + hyperion)
+│   ├── masters/          # powderday parameter masters: parameters_master{,-nodust,-agn,-agn-nenkova,-nenkova-i30/60/90}.py
+│   │                     #   + parameters_model.py (the arms of the RT campaigns)
 │   ├── outputs.py        # tree layout (rtout_path, tree_rtout_path), sed_is_complete (Peeled SEDs are written
 │   │                     #   last), log_phase, rt_census, source_types, count_bh_particles, parse_master,
 │   │                     #   staged_master_values, check_bh_field_names, read_rt_sed (hyperion inside; aperture=,
@@ -339,7 +373,9 @@ simbanator/
 │                         #   lbol_only_class, analogue_census
 ├── selection/            # M25_RULE + quenched_sample (mask + individual cuts), anchor_sample (view V1: the
 │                         #   rule + mass / z / age cuts, anchor columns, the dust label), dust_label, dusty_from_av,
-│                         #   mass_bins, sf_controls, ism_columns (V7: fdust / fh2 / fgas / ssfr / re / sig_e). The candidate divisions live in projects/divisions.
+│                         #   mass_bins, sf_controls, ism_columns (V7: fdust / fh2 / fgas / ssfr / re / sig_e).
+│   ├── peel.py           # THE selection of the dusty / dust-poor QGs (Q4, starburst_vs_aging Part 1b): peel, PEEL_DEFAULTS;
+│   │                     #   projects read its result through the peel_labels product, never by re-running it
 │   ├── rt_sample.py      # rt_sample: the m25 RT selection (powderday_selection) on anchor_histories + critical_points
 │                         #   + the catalogue SF controls (continuous AGN columns only, no AGN class); window_mean, sf_pool
 │   └── analogues.py      # analogues of observed targets in a (log M*, age) box (the RT campaigns): caesar_arrays,
@@ -425,19 +461,12 @@ The old import paths (`simbanator.analysis.*`, `simbanator.sed.*`, `simbanator.u
 `simbanator.visualization.*`, `simbanator.data.convert`) and `ks_tracks_lib.py` were removed in step 8
 (2026-12-02); import from the task modules above.
 
-Repository root (the notebooks live in `projects/`, the cluster jobs in `projects/pipeline/jobs/`):
+Repository root (`simbanator/` above; the notebooks in `projects/`; `config/` = the visible machine config;
+`docs/` = products, conventions, the restructure record; `tools/` = `docs/build_products_md.py`, the restructure
+builders, the process map; `tests/` = the test suite; `obs_data/` = observed tables):
 
 ```
-├── projects/                       # step 7 (2026-12-01): notebooks by question (projects/README.md). pipeline/ =
-│                                   #   m25_selection / m25_particles / m25_rt / m25_cigale (the producer Parts of
-│                                   #   powderday_flux_quenched_m25, built by tools/restructure/build_pipeline_m25.py),
-│                                   #   _m25.py (shared setup), params.toml (every knob), README.md (run order)
-│                                   #   + rt_campaign.ipynb (CAMPAIGN = almac11 / m25_arms / ceers_agn / galaxies (any
-│                                   #   rt_keys set) on rt.campaign, built by tools/restructure/build_pipeline_rt.py)
-│                                   #   visuals/ = gallery (V4 + the gallery SEDs), galaxy_movie (time-GIF),
-│                                   #   multiscale_figure, _vis.py (built by tools/restructure/build_visuals.py)
-│                                   #   + m25_reduced.ipynb (ks_tracks Parts 1-3c: epochs on the star-ID chains, the
-│                                   #   reduced-file plans, Sigma_H2 / kinematics / budget) + boxcomp_plan.ipynb
+├── projects/                       # the notebooks by question (see Projects above; projects/README.md)
 │   └── pipeline/jobs/              # the cluster jobs (moved from the root 2026-12-01): submit FROM THE REPOSITORY
 │                                   #   ROOT (sbatch projects/pipeline/jobs/submit_<x>.sh ...: logs/ and relative plan
 │                                   #   paths resolve there); every *.py puts the repo root first on sys.path, so a
@@ -916,6 +945,18 @@ Ixx, e, evecs, axrat = principal_axes(positions - center, masses=stellar_masses)
 pos_face_on         = rotate_to_frame(positions, inclination=0, evecs=evecs)
 pos_edge_on         = rotate_to_frame(positions, inclination=0, evecs=evecs)[:, [0, 2, 1]]
 ```
+
+---
+
+## Tests
+
+```bash
+python -m pytest            # the whole suite (tests/), no cluster data needed, about 30 s
+python tools/docs/build_products_md.py --check   # docs/products.md matches the registry
+```
+
+Heavy optional packages (yt, caesar, sphviewer, fsps) are not needed: tests that touch them stub them. The GitHub
+workflow `.github/workflows/tests.yml` runs both commands on every push.
 
 ---
 

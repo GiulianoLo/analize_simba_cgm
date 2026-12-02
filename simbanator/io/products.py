@@ -4,8 +4,8 @@ The products themselves are listed in :mod:`simbanator.io.registry`. Typical use
 
     from simbanator.io import products
     sel = products.read("powderday_selection", sim="cis25")         # a DataFrame
-    h5  = products.require("history_anchor", sim="cis25", tag="z1")  # a checked path
-    products.stamp(h5, "history_anchor", keep_zero=False)            # writers: record provenance
+    h5  = products.require("anchor_histories", box="cis25")          # a checked path
+    products.stamp(h5, "anchor_histories", tree_links="starid_skip") # writers: record provenance
     products.check("powderday_selection", sim="cis25")               # ok / stale / unstamped / missing
 
 A missing file raises ``FileNotFoundError`` naming the notebook part or job that writes it.
@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from .paths import output_dir, repo_root
-from .registry import CONVENTIONS, PRODUCTS, TAG_DEFAULTS, TREE_LINKS_BY_BOX, tree_links_for
+from .registry import CONVENTIONS, PRODUCTS, RETIRED, TAG_DEFAULTS, TREE_LINKS_BY_BOX, tree_links_for
 from .tables import read_table, to_frame
 
 PROV_PREFIX = "prov_"          # HDF5 attribute / FITS keyword prefix of the provenance stamp
@@ -60,6 +60,10 @@ def entry(name):
     try:
         return PRODUCTS[name]
     except KeyError:
+        if name in RETIRED:
+            e = RETIRED[name]
+            raise KeyError(f"product {name!r} is retired (no producer left; was {e.get('producer', '?')}, "
+                           f"path {e.get('path')}): see simbanator.io.registry.RETIRED") from None
         raise KeyError(f"unknown product {name!r}; known: {sorted(PRODUCTS)}") from None
 
 
