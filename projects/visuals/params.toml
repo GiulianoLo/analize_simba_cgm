@@ -221,6 +221,8 @@ fmt = ["gif"]
 gif_dither = true
 # the mp4's H.264 profile: "baseline" plays everywhere (no High-profile decoder needed), "main", "high" (smallest)
 mp4_profile = "baseline"
+# the ffmpeg executable for the mp4s; "" = searched (PATH, the kernel's own env bin/, $CONDA_PREFIX/bin, imageio-ffmpeg)
+ffmpeg = ""
 frames_png = false
 
 [qg_pair_movies]

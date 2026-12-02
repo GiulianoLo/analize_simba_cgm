@@ -386,6 +386,7 @@ simbanator/
 │   │                     #   ONE orientation = the spin of frame_at, fields rgb / gallery maps / vr = radial_velocity,
 │   │                     #   one row per view of spos: face-on / edge-on) + movie_scales (one colour scale per field
 │   │                     #   over frames and views) + view_movie (GIF / mp4, timeline strip, mergers marked)
+│   │                     #   + find_ffmpeg (ffmpeg off the kernel PATH: knob, env bin/, imageio-ffmpeg)
 │   ├── resolved.py       # VIEW V3: view_resolved(labels, label, box=, F=, R=) – (A) the radial anatomy per
 │   │                     #   annulus + SF controls, (B) the K-S plane with the beam-matched tracks, the tail and
 │   │                     #   ALMA-C11, (C) printed offsets / tau_q / burst; draw_profile, draw_ks_walk

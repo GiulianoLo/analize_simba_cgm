@@ -29,7 +29,8 @@ import numpy as np
 from .gallery import MAPDEF, STAGE_TITLE, GALLERY_DEFAULTS, grid_white_points
 from .division import RUN_NAME
 
-__all__ = ["MOVIE_DEFAULTS", "views", "STRIP_LABELS", "radial_velocity", "render_frames", "movie_scales", "view_movie"]
+__all__ = ["MOVIE_DEFAULTS", "views", "STRIP_LABELS", "radial_velocity", "render_frames", "movie_scales", "view_movie",
+           "find_ffmpeg"]
 
 MOVIE_DEFAULTS = dict(
     size_kpc=60.0, xsize=320, spos=("faceon", "edgeon"), members=False,
@@ -37,7 +38,7 @@ MOVIE_DEFAULTS = dict(
     fields=("star", "gas", "dust"), chan=("star", "gas", "dust"), dyn=(1.5, 2.4, 2.4), pmax=99.9, rgb_scale="grid",
     pct=(2.0, 99.5), mapdyn=4.0, cmap={}, vr_bulk="members", vr_pct=99.0, vr_max=None,
     strip=("lssfr", "lfd"), events=("jet_on", "sft", "qt"), fps=4, dpi=110, panel_in=3.4, strip_in=1.6, fs=1.0,
-    ruler_kpc=10.0, mergers=True, fmt=("gif",), gif_dither=True, mp4_profile="baseline", frames_png=False)
+    ruler_kpc=10.0, mergers=True, fmt=("gif",), gif_dither=True, mp4_profile="baseline", ffmpeg=None, frames_png=False)
 """The movie's knobs. ``frame_at``: "anchor" (the anchor snapshot's spin, or the last frame before it), "first", an event name of the chain
 (``jet_on`` / ``sft`` / ``qt``: its snapshot), an ``esnap``, or None (each frame its own spin: the jumpy original).
 ``rgb_scale``: "grid" (one white point per channel over the movie) or "panel" (per frame), or a dict per channel.
@@ -52,7 +53,8 @@ into flat bands with hard edges (a "contour plot" look); True = each frame gets 
 Floyd-Steinberg dithered onto it (:class:`DitheredGifWriter`), False = matplotlib's PillowWriter as is.
 ``mp4_profile``: the H.264 profile of the mp4 - "baseline" (plays everywhere, incl. players without a High-profile
 decoder), "main" or "high" (ffmpeg's default; smallest file, not every player decodes it); always yuv420p, even
-dimensions, and the index at the front of the file (+faststart) so it starts playing before it is fully loaded."""
+dimensions, and the index at the front of the file (+faststart) so it starts playing before it is fully loaded.
+``ffmpeg``: the ffmpeg executable (a path or a name); None = searched (:func:`find_ffmpeg`)."""
 
 STRIP_LABELS = {"lssfr": r"$\log\,{\rm sSFR}$", "lfd": r"$\log\,M_{\rm dust}/M_\star$", "lfh2": r"$\log\,M_{\rm H_2}/M_\star$",
                 "lfgas": r"$\log\,M_{\rm gas}/M_\star$", "lms": r"$\log\,M_\star$", "kappa_gas": r"$\kappa_{\rm rot}$(gas)",
@@ -96,6 +98,37 @@ def _gif_writer(fps, dither=True):
                        optimize=False)
 
     return DitheredGifWriter(fps=fps) if dither else PillowWriter(fps=fps)
+
+
+def find_ffmpeg(ffmpeg=None):
+    """The ffmpeg executable for the mp4s, or None, + the places looked at. A Jupyter kernel started from a conda env
+    that is not activated does not have the env's ``bin/`` on its PATH, so matplotlib's own check (``shutil.which`` on
+    ``rcParams["animation.ffmpeg_path"]``) misses an ffmpeg that is installed. Looked at in order: ``ffmpeg`` (the
+    knob), matplotlib's rcParams, the PATH, the kernel's own env (``sys.prefix/bin``), ``$CONDA_PREFIX/bin``,
+    the imageio-ffmpeg binary. The hit is set as matplotlib's ``animation.ffmpeg_path``."""
+    import shutil
+    import sys
+    import matplotlib as mpl
+    tried, cands = [], []
+    if ffmpeg:
+        cands.append(str(ffmpeg))
+    cands += [mpl.rcParams.get("animation.ffmpeg_path") or "ffmpeg", "ffmpeg",
+              os.path.join(sys.prefix, "bin", "ffmpeg"), os.path.join(os.path.dirname(sys.executable), "ffmpeg")]
+    if os.environ.get("CONDA_PREFIX"):
+        cands.append(os.path.join(os.environ["CONDA_PREFIX"], "bin", "ffmpeg"))
+    try:
+        import imageio_ffmpeg
+        cands.append(imageio_ffmpeg.get_ffmpeg_exe())
+    except Exception:
+        tried.append("imageio_ffmpeg (not importable)")
+    note, tried = tried, []
+    for c in dict.fromkeys(cands):
+        tried.append(c)
+        hit = shutil.which(os.path.expanduser(c))
+        if hit:
+            mpl.rcParams["animation.ffmpeg_path"] = hit
+            return hit, tried
+    return None, tried + note
 
 
 def _mp4_args(profile="baseline"):
@@ -466,8 +499,10 @@ def view_movie(frames, cells, outdir=None, stem="movie", box="cis25", label=None
                 ani.save(p, writer=_gif_writer(o["fps"], o["gif_dither"]), dpi=o["dpi"],
                          savefig_kwargs=dict(facecolor="k"))
             elif fmt == "mp4":
-                if not FFMpegWriter.isAvailable():
-                    print("  mp4 skipped: ffmpeg is not available here")
+                exe, tried = find_ffmpeg(o["ffmpeg"])
+                if exe is None:
+                    print("  mp4 skipped: no ffmpeg found; looked at " + ", ".join(tried)
+                          + ' - set the view knob ffmpeg = "/path/to/ffmpeg"')
                     continue
                 ani.save(p, writer=FFMpegWriter(fps=o["fps"], codec="h264", extra_args=_mp4_args(o["mp4_profile"])),
                          dpi=o["dpi"], savefig_kwargs=dict(facecolor="k"))

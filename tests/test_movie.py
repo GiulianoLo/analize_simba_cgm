@@ -202,3 +202,23 @@ def test_jet_window_starts_pre_snapshots_before_the_jet():
     w = jet_window(F.assign(t_jet=1.0), R, (109, 7), pre=3)       # the chain starts 1 snapshot before the jet
     assert w["esnap"].iloc[0] == 100 and w.attrs["i_jet"] == 1 and w.attrs["pre_short"] == 2
     assert jet_window(F.assign(t_jet=np.nan), R, (109, 7)) is None
+
+
+def test_find_ffmpeg_takes_an_explicit_path(tmp_path, monkeypatch):
+    """the mp4 check finds an ffmpeg that is not on the PATH (a kernel whose conda env is not activated)."""
+    from simbanator.plotting.movie import find_ffmpeg
+    exe = tmp_path / "ffmpeg"
+    exe.write_text("#!/bin/sh\n")
+    exe.chmod(0o755)
+    monkeypatch.setenv("PATH", "/nonexistent")
+    monkeypatch.delenv("CONDA_PREFIX", raising=False)
+    hit, tried = find_ffmpeg(str(exe))
+    assert hit == str(exe) and tried[0] == str(exe)
+    monkeypatch.setenv("CONDA_PREFIX", str(tmp_path.parent))
+    (tmp_path.parent / "bin").mkdir(exist_ok=True)
+    (tmp_path.parent / "bin" / "ffmpeg").write_text("#!/bin/sh\n")
+    (tmp_path.parent / "bin" / "ffmpeg").chmod(0o755)
+    import matplotlib as mpl
+    monkeypatch.setitem(mpl.rcParams, "animation.ffmpeg_path", "ffmpeg")
+    hit, _ = find_ffmpeg()
+    assert hit is not None
