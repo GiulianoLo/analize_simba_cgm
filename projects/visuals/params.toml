@@ -223,6 +223,43 @@ gif_dither = true
 mp4_profile = "baseline"
 frames_png = false
 
+[qg_pair_movies]
+# projects/visuals/qg_pair_movies.ipynb: two quenched galaxies observed at z ~ 0.7-1.2, one DISKY and one SPHEROIDAL,
+# each a movie from PRE_JET snapshots before its jet activation to the observation (the anchor)
+# the window of the observation (the anchor's redshift)
+Z_RANGE = [0.7, 1.2]
+# the morphology: the catalogue's stellar kappa_rot at the anchor (caesar rotation.stellar_kappa_rot; Sales+12:
+# > 0.5 disc-dominated) - disky >= DISK_MIN, spheroidal <= SPHEROID_MAX, in between = neither
+MORPH = "kappa_star"
+DISK_MIN = 0.4
+SPHEROID_MAX = 0.3
+# the Q4 peel group each class should PREFERABLY have (a preference, ranked second after the mergers)
+PREFER = { disky = "dusty QGs", spheroidal = "dust-poor QGs" }
+# the mergers REQUIRED inside the movie's window (star-ID links, mass ratio at the satellite's peak)
+MIN_MAJOR = 1
+MIN_MINOR = 1
+MU_MINOR = 0.1
+MU_MAJOR = 0.25
+# the movie starts this many chain snapshots before the jet activation (the snapshot nearest t_jet)
+PRE_JET = 3
+# print this many ranked candidates per class
+LIST = 8
+# by hand, overriding the ranking: { disky = [anchor_snap, gal_id], spheroidal = [anchor_snap, gal_id] }
+PICK = {}
+# true: write the reduced-particle plan of the frames without a cutout (one array task per snapshot)
+WRITE_PLAN = false
+ARRAY_THROTTLE = 8
+
+[qg_pair_movies_view]
+# ONLY what differs from [galaxy_movie_view] (read first, then updated with these)
+spos = ["faceon", "edgeon"]
+# the camera: the STELLAR spin of the anchor (the morphology is stellar; the H2 spin is undefined in a gas-poor
+# spheroid, which then falls back to the stellar principal axes anyway)
+frame = "star_L"
+frame_at = "anchor"
+fmt = ["mp4"]
+events = ["jet_on", "sft", "qt", "anchor"]
+
 [multiscale_figure]
 # z ~ 0.4 for m25n512
 SNAP = 129

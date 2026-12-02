@@ -10,10 +10,13 @@ start from the same branch pass (view V1) and the same labels:
   ``group`` (the Q4 peel, ``peel_labels``; "" when the peel did not place it or the product is missing), ``lms``,
   ``ngas`` / ``nstar`` / ``kappa_gas`` / ``kappa_star`` / ``lssfr`` at the anchor (the catalogue's), and the three
   formation redshifts (``histories.formation_redshifts``).
+- :func:`jet_window` / :func:`pair_candidates` (qg_pair_movies): a chain from ``pre`` snapshots before the jet
+  activation to the anchor, and every anchor of a redshift window classified disky / spheroidal (the catalogue's
+  stellar kappa_rot) with its mergers inside that window.
 """
 import numpy as np
 
-__all__ = ["branch_rows", "peel_map", "group_style"]
+__all__ = ["branch_rows", "peel_map", "group_style", "jet_window", "pair_candidates"]
 
 
 def peel_map(box, verbose=True):
@@ -77,3 +80,55 @@ def branch_rows(box, knobs, quantities=("lms", "lssfr", "lfd", "lfh2", "kappa_ga
               + (", ".join(f"{g} {int(((F['group'] == g) & n).sum())}" for g in sorted(set(F["group"])) if g)
                  or "none (peel_labels missing)"))
     return F, R, CAT
+
+
+def jet_window(F, R, key, pre=3, quantities=()):
+    """The chain of ``key`` from ``pre`` chain snapshots before the jet activation (the snapshot nearest ``t_jet``)
+    to the anchor, every snapshot kept -> ``chain_frames`` DataFrame (``attrs`` kept, + ``i_jet``), or None when
+    the chain has no jet activation."""
+    from simbanator.histories import gallery as G
+    fr = G.chain_frames(F, R, key, quantities=list(quantities))
+    tj = fr.attrs["events"].get("jet_on")
+    if tj is None or not len(fr):
+        return None
+    ij = int(np.argmin(np.abs(fr["t"].to_numpy(float) - tj)))
+    i0 = max(0, ij - int(pre))
+    out = fr.iloc[i0:].reset_index(drop=True)
+    out.attrs = dict(fr.attrs, i_jet=ij - i0, pre=int(pre), pre_short=int(pre) - (ij - i0))
+    return out
+
+
+def pair_candidates(F, R, box, z_range=(0.7, 1.2), disk_min=0.4, spheroid_max=0.3, morph="kappa_star", pre=3,
+                    mu_minor=0.1, mu_major=0.25, verbose=True):
+    """Every anchor of ``F`` with its redshift in ``z_range`` and a clear morphology -> DataFrame, one row per anchor:
+    ``snap, gal_id, gid, z, lms, lfd, group`` (the Q4 peel), ``morph`` (the catalogue's ``morph`` column at the
+    anchor), ``cls`` ("disky" >= ``disk_min``, "spheroidal" <= ``spheroid_max``), ``t_start, t_jet, t_anchor,
+    n_frames`` (the :func:`jet_window`), ``n_major, n_minor, mergers`` (the mergers completed inside that window on
+    the star-ID links, ``histories.chain_mergers``). Anchors without a jet activation are dropped (counted)."""
+    import pandas as pd
+    from simbanator.histories import gallery as G
+    from simbanator.histories.mergers import _LinkCache
+    z = F["z"].to_numpy(float)
+    m = F[morph].to_numpy(float)
+    sel = (z >= z_range[0]) & (z <= z_range[1]) & np.isfinite(m) & ((m >= disk_min) | (m <= spheroid_max))
+    cache, rows, nojet = _LinkCache(box), [], 0
+    for r in F[sel].itertuples():
+        key = (int(r.snap), int(r.gal_id))
+        fr = jet_window(F, R, key, pre=pre)
+        if fr is None:
+            nojet += 1
+            continue
+        M = G.chain_mergers(fr, box, mu_minor=mu_minor, mu_major=mu_major, cache=cache)
+        rows.append(dict(snap=key[0], gal_id=key[1], gid=getattr(r, "gid", -1), z=float(r.z), lms=float(r.lms),
+                         lfd=float(r.lfd), group=str(r.group), morph=float(getattr(r, morph)),
+                         cls="disky" if getattr(r, morph) >= disk_min else "spheroidal",
+                         t_start=float(fr["t"].iloc[0]), t_jet=float(fr.attrs["events"]["jet_on"]),
+                         t_anchor=float(fr["t"].iloc[-1]), n_frames=len(fr), pre_short=fr.attrs["pre_short"],
+                         n_major=int((M["kind"] == "major").sum()), n_minor=int((M["kind"] == "minor").sum()),
+                         mergers=" ".join(f"{t:.2f}{'M' if k == 'major' else 'm'}" for t, k in zip(M["t"], M["kind"]))))
+    out = pd.DataFrame(rows)
+    if verbose:
+        print(f"anchors at z {z_range[0]}-{z_range[1]} with {morph} >= {disk_min} (disky) or <= {spheroid_max} "
+              f"(spheroidal): {int(sel.sum())}; {nojet} without a jet activation dropped; "
+              + (", ".join(f"{c} {int((out['cls'] == c).sum())}" for c in ("disky", "spheroidal")) if len(out) else "none left"))
+    return out

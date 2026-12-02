@@ -187,3 +187,18 @@ def test_views_rows_and_merger_marks(tmp_path):
     assert T["merger"].tolist() == ["", "major merger 1:2", "minor merger 1:8", ""]   # 102 has no cutout: next frame
     with pytest.raises(ValueError):
         M.views("sideways")
+
+
+def test_jet_window_starts_pre_snapshots_before_the_jet():
+    """qg_pair_movies: the window = PRE_JET chain snapshots before the snapshot nearest t_jet, up to the anchor."""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "projects", "visuals"))
+    from _vis import jet_window
+    t = np.arange(10, dtype=float)
+    R = [dict(t=t, z=9.0 - t, snap=np.arange(100, 110), cat_idx=np.arange(10) + 0.0, lssfr=-10 - t)]
+    F = pd.DataFrame([dict(snap=109, gal_id=7, ridx=0, t_jet=5.2, t_sft=7.0, t_qt=8.0, t_anchor=9.0)])
+    w = jet_window(F, R, (109, 7), pre=3)
+    assert list(w["esnap"]) == list(range(102, 110)) and w.attrs["i_jet"] == 3 and w.attrs["pre_short"] == 0
+    w = jet_window(F.assign(t_jet=1.0), R, (109, 7), pre=3)       # the chain starts 1 snapshot before the jet
+    assert w["esnap"].iloc[0] == 100 and w.attrs["i_jet"] == 1 and w.attrs["pre_short"] == 2
+    assert jet_window(F.assign(t_jet=np.nan), R, (109, 7)) is None
