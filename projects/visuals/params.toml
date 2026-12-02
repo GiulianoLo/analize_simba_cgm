@@ -80,7 +80,7 @@ margin = 0.21
 wspace = 0.015
 xsize = 400
 members = false
-spos = "faceon"
+spos = ["faceon", "edgeon"]
 frame = "H2_L"
 frame_rmax = 4.0
 frame_members = true
@@ -155,9 +155,19 @@ P8S_REUSE_TREES = ["sed_quenched_regions"]
 P8S_WRITE_KEYS = false
 
 [galaxy_movie]
-# WHICH GALAXIES: "gallery" = the rows gallery.ipynb drew (gallery_rows_<box>.csv), or a list of
+# WHICH GALAXIES: "gallery" = the rows gallery.ipynb drew (gallery_rows_<box>.csv), "mergers" = the N_MERGERS
+# galaxies of the sample with the most major + minor mergers on their chain (histories.merger_rank), or a list of
 # [anchor_snap, gal_id] (each becomes its own movie)
-GALAXIES = "gallery"
+GALAXIES = "mergers"
+# GALAXIES = "mergers": how many movies (the top of the ranking)
+N_MERGERS = 1
+# the merger mass ratios at the satellite's peak (as projects/q3_agn_mergers): minor >= MU_MINOR, major >= MU_MAJOR
+MU_MINOR = 0.1
+MU_MAJOR = 0.25
+# [t_lo, t_hi] cosmic time [Gyr] the ranking counts mergers in, "None" = the whole chain up to the anchor
+MERGER_T_RANGE = "None"
+# true: every movie's mergers marked on the strip (filled = major) and named on their frame
+MARK_MERGERS = true
 # true: run on past the anchor to Z0SNAP, on the main branch of the z = 0 descendant (the gallery's z0 rule);
 # false: stop at the anchor (where the anchor histories end)
 TO_Z0 = true
@@ -174,16 +184,17 @@ ARRAY_THROTTLE = 8
 
 [galaxy_movie_view]
 # plotting.movie.MOVIE_DEFAULTS (its docstring has every knob): frame_at = "anchor" | "first" | an event (jet_on,
-# sft, qt) | a snapshot | "None" (each frame its own spin); fields = "rgb", "vr" and any gallery map (dust, H2, temp ...)
+# sft, qt) | a snapshot | "None" (each frame its own spin); fields = the COLUMNS: "rgb", "vr" and any gallery map
+# (star, gas, dust, H2, temp ...); spos = the ROWS: "faceon" and/or "edgeon" (same camera, same scale per field)
 size_kpc = 60.0
 xsize = 320
-spos = "faceon"
+spos = ["faceon", "edgeon"]
 members = false
 frame = "H2_L"
 frame_rmax = 4.0
 frame_members = true
 frame_at = "anchor"
-fields = ["rgb", "dust", "temp"]
+fields = ["star", "gas", "dust"]
 chan = ["star", "gas", "dust"]
 dyn = [1.5, 2.4, 2.4]
 pmax = 99.9
@@ -202,6 +213,8 @@ panel_in = 3.4
 strip_in = 1.6
 fs = 1.0
 ruler_kpc = 10.0
+# the chain's mergers (MARK_MERGERS) drawn on the strip and named on the frame
+mergers = true
 fmt = ["gif"]
 # true: each GIF frame gets its own palette + Floyd-Steinberg dithering (without it the 256-colour palette shared by the
 # three panels and the strip bands every gradient into contour-like steps); "mp4" in fmt avoids the palette altogether

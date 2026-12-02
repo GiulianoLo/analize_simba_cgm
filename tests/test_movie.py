@@ -71,7 +71,7 @@ def test_one_orientation_and_missing_frames(tmp_path):
     assert info["frame"]["at_snap"] == 104                        # "anchor": the last drawn frame's spin
     assert _Stub.opened[0] == (104, 4, "H2_L")                     # the reference opened with the frame ...
     assert all(f is None for _, _, f in _Stub.opened[1:])          # ... every frame then opened without one
-    assert np.nanmax(cells[0]["map_vr"]) > 0                       # the outflow survives the bulk subtraction
+    assert np.nanmax(cells[0]["map_vr@faceon"]) > 0 and "map_dust@edgeon" in cells[0]                       # the outflow survives the bulk subtraction
 
 
 def test_scales_shared_and_movie_written(tmp_path):
@@ -170,3 +170,20 @@ def test_mp4_args_profile():
     a = M._mp4_args("baseline")
     assert a[a.index("-profile:v") + 1] == "baseline" and a[a.index("-pix_fmt") + 1] == "yuv420p"
     assert "-profile:v" not in M._mp4_args(None)
+
+
+def test_views_rows_and_merger_marks(tmp_path):
+    """spos = two views -> two rows on one scale per field; the chain's mergers named on the frame where they land."""
+    E = _frames(tmp_path)
+    E.attrs["mergers"] = pd.DataFrame(dict(esnap=[101, 102], t=[1.0, 2.0], z=[3.0, 2.0], kind=["major", "minor"],
+                                           mu=[0.5, 0.125], sat=[3, 4]))
+    cells, info = M.render_frames(E, str(tmp_path), renderer=_Stub, verbose=False, xsize=16,
+                                  fields=("star", "gas", "dust"), spos=("faceon", "edgeon"))
+    assert all(f"map_{f}@{v}" in cells[0] for f in ("star", "gas", "dust") for v in ("faceon", "edgeon"))
+    out = M.view_movie(E, cells, outdir=str(tmp_path / "o"), stem="m", cmaps={}, verbose=False, xsize=16, dpi=30,
+                       panel_in=1.2, fields=("star", "gas", "dust"), spos=("faceon", "edgeon"))
+    T = out["table"]
+    assert len(out["fig"].axes) >= 6 + 3 and "has_dust_edgeon" in T
+    assert T["merger"].tolist() == ["", "major merger 1:2", "minor merger 1:8", ""]   # 102 has no cutout: next frame
+    with pytest.raises(ValueError):
+        M.views("sideways")

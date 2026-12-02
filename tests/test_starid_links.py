@@ -244,3 +244,19 @@ def test_skip_links_job_writes_a_file_per_snapshot(run, monkeypatch):
         with h5py.File(LK.skip_path("toy", s), "r") as f:
             assert len(f["gal"]) == 0 and f.attrs["kmax"] == LK.SKIP_KMAX
         assert LK.read_skips("toy", s) == {}
+
+
+def test_chain_mergers_and_rank(run):
+    """histories.chain_mergers / merger_rank (galaxy_movie's GALAXIES = "mergers"): the toy branch 102:0 <- 101:1 <- 100:0."""
+    import pandas as pd
+    from simbanator.histories import gallery as GA
+    t = np.array([0.0, 1.0, 2.0])
+    Rs = [dict(t=t, z=2.0 - t, snap=np.array([100, 101, 102]), cat_idx=np.array([0.0, 1.0, 0.0]), lms=t)]
+    F = pd.DataFrame([dict(snap=102, gal_id=0, ridx=0, uniq=True)])
+    M = GA.chain_mergers(GA.chain_frames(F, Rs, (102, 0)), "toy")
+    assert M[["esnap", "kind", "sat"]].values.tolist() == [[101, "major", 1]] and M["t"].iloc[0] == 1.0
+    M = GA.chain_mergers(GA.chain_frames(F, Rs, (102, 0)), "toy", mu_minor=0.05)
+    assert M["kind"].tolist() == ["major", "minor"]
+    rk = GA.merger_rank(F, Rs, "toy", mu_minor=0.05, verbose=False)
+    assert rk[["n_major", "n_minor", "n_mergers"]].values.tolist() == [[1, 1, 2]]
+    assert GA.merger_rank(F, Rs, "toy", mu_minor=0.05, t_range=(1.5, None), verbose=False)["n_mergers"].tolist() == [1]

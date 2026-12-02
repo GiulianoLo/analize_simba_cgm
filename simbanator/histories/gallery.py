@@ -30,7 +30,8 @@ Deviations from Part 8:
 import numpy as np
 
 __all__ = ["GALLERY_STAGES", "STAGE_TIME", "gallery_epochs", "z0_descendants", "formation_redshifts", "windows",
-           "pick_pairs", "distinct_rows", "chain_frames", "descendant_chains", "cutout_path", "cutout_plan"]
+           "pick_pairs", "distinct_rows", "chain_frames", "descendant_chains", "chain_mergers", "merger_rank", "cutout_path",
+           "cutout_plan"]
 
 GALLERY_STAGES = ("sfr_peak", "jet_on", "sft", "qt", "anchor", "z0")
 """Part 8's P8_STAGES: the columns, in time order (any subset in any order is valid)."""
@@ -378,6 +379,57 @@ def chain_frames(F, R, key, quantities=None, every=1, t_range=None, keep_events=
                  **{q: float(qv[q][i]) for q in qs}) for i in idx]
     out = pd.DataFrame(rows, columns=["snap", "gal_id", "stage", "esnap", "gx", "t", "z", "event", "leg", *qs])
     out.attrs.update(events=ev, key=key, n_chain=int(len(tt)), n_indexed=int(np.isfinite(ci).sum()), n_after=n_after)
+    return out
+
+
+def chain_mergers(frames, sim, mu_minor=0.1, mu_major=0.25, kinds=("major", "minor"), cache=None, **kw):
+    """The mergers completed along a movie's chain (:func:`chain_frames`, UNTHINNED: a merger is read on the pair
+    ``esnap - 1 -> esnap`` of every frame, so a thinned chain misses the mergers between its frames) -> DataFrame
+    ``esnap, t, z, kind, mu, sat`` (``sat`` = the satellite's index at ``esnap - 1``) (time order), from the star-ID links (:func:`histories.mergers.branch_mergers`; fragments
+    re-accreted by the primary are not mergers). ``kinds``: which to keep (add "accretion" for mu < ``mu_minor``).
+    ``cache``: a shared ``_LinkCache`` (each links file read once over many chains)."""
+    import pandas as pd
+    from .mergers import branch_mergers, _LinkCache
+    cols = ["esnap", "t", "z", "kind", "mu", "sat"]
+    if not len(frames):
+        return pd.DataFrame(columns=cols)
+    cache = cache or _LinkCache(sim)
+    M = branch_mergers(sim, frames["esnap"].to_numpy(int), frames["gx"].to_numpy(float), mu_minor=mu_minor,
+                       mu_major=mu_major, cache=cache, **kw)
+    M = M[M["kind"].isin(list(kinds))]
+    tz = {int(s): (float(t), float(z)) for s, t, z in zip(frames["esnap"], frames["t"], frames["z"])}
+    out = pd.DataFrame(dict(esnap=M["snap"].astype(int).to_numpy(), t=[tz[int(s)][0] for s in M["snap"]],
+                            z=[tz[int(s)][1] for s in M["snap"]], kind=M["kind"].astype(str).to_numpy(),
+                            mu=M["mu"].astype(float).to_numpy(), sat=M["sat_prev"].astype(int).to_numpy()),
+                       columns=cols)
+    return out.sort_values("t", ignore_index=True)
+
+
+def merger_rank(F, R, sim, mu_minor=0.1, mu_major=0.25, t_range=None, uniq=True, verbose=True):
+    """Every galaxy of the branch pass ranked by its mergers along its own chain up to the anchor -> DataFrame
+    ``snap, gal_id, n_major, n_minor, n_mergers, t_mergers`` (most mergers first, ties: more majors first).
+
+    ``t_range`` = (t_lo, t_hi) [Gyr] counts only the mergers inside it; ``uniq``: one row per galaxy (``F["uniq"]``).
+    The links files are read once for the whole sample."""
+    import pandas as pd
+    from .mergers import _LinkCache
+    cache = _LinkCache(sim)
+    rows = []
+    FF = F[F["uniq"].astype(bool)] if (uniq and "uniq" in F) else F
+    for r in FF.itertuples():
+        fr = chain_frames(F, R, (r.snap, r.gal_id))
+        M = chain_mergers(fr, sim, mu_minor=mu_minor, mu_major=mu_major, cache=cache)
+        if t_range is not None:
+            lo, hi = t_range
+            M = M[((M["t"] >= float(lo)) if lo is not None else True) & ((M["t"] <= float(hi)) if hi is not None else True)]
+        nM, nm = int((M["kind"] == "major").sum()), int((M["kind"] == "minor").sum())
+        rows.append(dict(snap=int(r.snap), gal_id=int(r.gal_id), n_major=nM, n_minor=nm, n_mergers=nM + nm,
+                         t_mergers=" ".join(f"{t:.2f}{'M' if k == 'major' else 'm'}" for t, k in zip(M["t"], M["kind"]))))
+    out = pd.DataFrame(rows, columns=["snap", "gal_id", "n_major", "n_minor", "n_mergers", "t_mergers"])
+    out = out.sort_values(["n_mergers", "n_major"], ascending=False, ignore_index=True)
+    if verbose and len(out):
+        print(f"mergers (mu >= {mu_minor:g}; major >= {mu_major:g}) on {len(out)} chains: median {out['n_mergers'].median():g}, "
+              f"max {out['n_mergers'].max()}; {int((out['n_major'] > 0).sum())} with a major")
     return out
 
 

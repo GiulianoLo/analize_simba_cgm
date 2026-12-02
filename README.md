@@ -165,7 +165,9 @@ simbanator/
 │   │                     #   z0_descendants, formation_redshifts, pickers windows / pick_pairs / distinct_rows,
 │   │                     #   cutout_path / cutout_plan (drawn by plotting.gallery.view_gallery); chain_frames =
 │   │                     #   a movie's frames (every indexed snapshot of one chain, events tagged; plotting.movie);
-│   │                     #   descendant_chains = its forward leg, anchor -> z0 on the z0 descendant's main branch
+│   │                     #   descendant_chains = its forward leg, anchor -> z0 on the z0 descendant's main branch;
+│   │                     #   chain_mergers (a chain's major / minor mergers, star-ID links) + merger_rank (the
+│   │                     #   sample by mergers per chain: galaxy_movie's GALAXIES = "mergers")
 │   ├── environment.py    # G5 (Q1, residual_dust Part 8 + §7b + V.9): snapshot_environment (one catalogue: central /
 │   │                     #   satellite, members + satellite ISM, parent halo, d_cen/R200c, 1+delta, Sigma_N on the
 │   │                     #   catalogue's periodic box), environment_histories / write_environment_histories (the
@@ -381,8 +383,9 @@ simbanator/
 │   │                     #   the reduced cutouts: the composite + one map per field (streamlines, R50 circle, ISM
 │   │                     #   edge), every panel alone + tables (singles); render_cell, grid_white_points
 │   ├── movie.py          # a galaxy's movie (agn_feedback_view §9 made efficient): render_frames (reduced cutouts,
-│   │                     #   ONE orientation = the spin of frame_at, fields rgb / gallery maps / vr = radial_velocity)
-│   │                     #   + movie_scales (one colour scale per field) + view_movie (GIF / mp4, timeline strip)
+│   │                     #   ONE orientation = the spin of frame_at, fields rgb / gallery maps / vr = radial_velocity,
+│   │                     #   one row per view of spos: face-on / edge-on) + movie_scales (one colour scale per field
+│   │                     #   over frames and views) + view_movie (GIF / mp4, timeline strip, mergers marked)
 │   ├── resolved.py       # VIEW V3: view_resolved(labels, label, box=, F=, R=) – (A) the radial anatomy per
 │   │                     #   annulus + SF controls, (B) the K-S plane with the beam-matched tracks, the tail and
 │   │                     #   ALMA-C11, (C) printed offsets / tau_q / burst; draw_profile, draw_ks_walk
