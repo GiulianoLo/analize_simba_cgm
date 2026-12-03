@@ -72,7 +72,7 @@ notebooks, what they read and what they write; every knob is in the folder's `pa
 | `pipeline/` | `catalogue`, `m25_selection`, `m25_particles`, `m25_rt`, `m25_cigale`, `m25_reduced`, `boxcomp_plan`, `rt_campaign`; cluster jobs in `jobs/` | the shared products: catalogue rows, links, histories, critical points, samples, particle files, RT, CIGALE |
 | `q1_environment/` | `environment` | environment and assembly history of the selected galaxies |
 | `q2_scaling/` | `scaling`, `m25_resolved` | scaling relations between stellar and ISM properties at the critical points |
-| `q3_agn_mergers/` | `feedback`, `nox` | AGN activity and mergers vs the post-quenching cold gas and dust |
+| `q3_agn_mergers/` | `feedback`, `nox`, `dust_origin` | AGN activity and mergers vs the post-quenching cold gas and dust |
 | `q4_dgr_split/` | `the_split`, `origin`, `paper_figures` | what separates the high-DGR from the low-DGR QGs (the peel) and where it comes from |
 | `q5_observable/` | `kinematic_selection`, `observer`, `box_comparison`, `number_counts`, `analogues_almac11` | an observable that makes that classification |
 | `q6_radial_av/` | `av_test`, `red_cores`, `analogues_av` | radial A_V: do redder centres mean a higher DGR |
@@ -206,6 +206,9 @@ simbanator/
 │   │                     #   product on the anchor-histories chains), attach_environment (onto the branch pass, at
 │   │                     #   the events, + t_infall / dlmh_<event>), env_quantities, infall_time, cgm_masses,
 │   │                     #   shmr_residual, matched_twins; ENVIRONMENT_COLUMNS, ENV_QUANTITIES, ENV_DEFAULTS
+│   ├── dust_ledger.py    # the post-QT dust budget per branch (Q1 environment Part 5, Q3 dust_origin): reservoir /
+│   │                     #   mergers / CGM / stars / grain growth; env_raw, satellite_mass, formed_mass, budget,
+│   │                     #   branch_mergers_table, ledger_rows (rows at the anchor + at t_QT + dt); CHANNELS
 ├── agn/                  # BH accretion and SIMBA's feedback modes (one module): JET_LOGMBH / JET_FEDD /
 │                         #   XRAY_FGAS_MAX / W_FULL / MDOT_PER_MBH; eddington_ratio, mdot_from_fedd,
 │                         #   bolometric_luminosity; jet_weight (require_accretion= / missing_bh= : the two

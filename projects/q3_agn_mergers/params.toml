@@ -102,3 +102,57 @@ P3_LO = -1.0
 P3_HI = 2.0
 P3_STEP = 0.25
 NMIN = 5
+
+
+[dust_origin]
+# dust_origin.ipynb: the post-QT dust ledger (q1_environment Part 5, simbanator.histories.dust_ledger) under the peel.
+# The sample, branch pass and ledger knobs = q1_environment [environment] on 2026-12-03.
+BOXES = ["cis100", "cis50", "cis25", "cis50nox"]
+MASS_FLOOR = 10.0
+PASSIVE_FACTOR = 0.2
+NGAS_MIN = 50
+NSTAR_MIN = 500
+DUST_TO_H2_MIN = 1e-15
+MASS_MIN = 10.25
+Z_MAX = "None"
+AGE_MIN = "None"
+DUSTY_CUT = -4.0
+FLOOR = -6.5
+SSFR_FLOOR = 1e-19
+HE = 1.36
+JET_LOGMBH = 7.5
+JET_FEDD = 0.2
+XRAY_FGAS_MAX = 0.2
+W_FULL = 0.999
+DROP_BROKEN = true
+TOL = 0.4
+EPOCHS = ["ign", "jet", "sft", "qt", "anc"]
+# THE DIVISION: the peel (q4_dgr_split/the_split -> peel_labels); PEEL_INTERMEDIATE = true adds the third group
+PEEL_GROUPS = ["dusty QGs", "dust-poor QGs"]
+PEEL_INTERMEDIATE = false
+PEEL_COLORS = { "dusty QGs" = "#d7191c", "dust-poor QGs" = "#2c7bb6", "intermediate" = "#7f7f7f" }
+# the environment columns of each panel: true = field / group / cluster by log M_halo at ENV_AT (group from
+# GROUP_LOGMH, cluster from CLUSTER_LOGMH: Q1's P0C_HI_LOGMH / P0C_CL_LOGMH); false = the peel groups only
+ENV_SPLIT = true
+ENV_AT = "qt"
+GROUP_LOGMH = 13.0
+CLUSTER_LOGMH = 14.0
+# the merger channel: runs with star-ID links, the mass ratios, the kinds that deliver dust ("accretion" = mu < MU_MINOR),
+# the merger search from min(t_QT + MERGER_LO, t_SFT - MERGER_PRE) [Gyr]; merger-triggered stars = within TRIG_DT Gyr
+# after a merger of TRIG_KINDS
+MERGER_BOXES = ["cis100", "cis25"]
+MU_MINOR = 0.1
+MU_MAJOR = 0.25
+KINDS = ["major", "minor", "accretion"]
+MERGER_LO = -3.0
+MERGER_PRE = 2.0
+TRIG_KINDS = ["major"]
+TRIG_DT = 1.0
+# dust made by the stars per unit stellar mass formed (Q1's P5_DUST_YIELD)
+DUST_YIELD = 0.0045
+# the times after the QT at which the ledger is shown [Gyr], one column each
+DT = [0.2, 0.5, 1.0, 1.5, 2.0]
+CHANNEL_COLORS = { reservoir = "#404040", merger = "#5ab4ac", cgm = "#2166ac", stars = "#d6604d", growth = "#dfc27d" }
+NMIN = 5
+PAPER_DPI = 300
+PAPER_RC = { "font.size" = 10, "axes.labelsize" = 17, "xtick.labelsize" = 14, "ytick.labelsize" = 14, "legend.fontsize" = 12, "pdf.fonttype" = 42 }

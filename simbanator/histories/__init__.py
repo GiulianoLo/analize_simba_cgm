@@ -17,6 +17,8 @@
                   and a movie's frames (chain_frames: every snapshot of one galaxy's chain)
 - ``environment`` G5 (Q1): halo membership, central / satellite, satellite ISM, parent halo, local overdensity along the
                   chains (product environment_histories), infall time, CGM proxies, SHMR residual, matched twins
+- ``dust_ledger`` (Q1 Part 5, Q3 dust_origin): the post-QT dust budget per branch (reservoir / mergers / CGM / stars /
+                  grain growth); import it as ``simbanator.histories.dust_ledger``
 """
 from .trees import (caesar_read_progen, read_progen, progen_tree_file, main_progenitors, main_descendants,
                     load_anchor_history, progenitor_index_matrix, align_by_ids)
