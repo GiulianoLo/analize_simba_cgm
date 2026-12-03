@@ -113,18 +113,20 @@ def budget(t, md, mg, dgr, d_mrg, g_mrg, mform, dust_yield, trig=None):
     return out
 
 
-def branch_mergers_table(box, F, R, *, kinds, mu_minor, mu_major, lo, pre_sft, tol):
-    """The mergers of ``kinds`` on every branch with a QT, from min(t_QT + lo, t_SFT - pre_sft) on (star-ID links),
+def branch_mergers_table(box, F, R, *, kinds, mu_minor, mu_major, lo, pre_sft, tol, clock="qt"):
+    """The mergers of ``kinds`` on every branch with a ``clock`` event (t_<clock> in F), from
+    min(t_<clock> + lo, t_SFT - pre_sft) on (star-ID links),
     with the satellites' dust / gas / stars at snap - 1 -> one DataFrame (ridx, gal_id, anc, snap, sat_prev, kind, mu,
     md, mg, ms, + the branch_mergers columns)."""
     from simbanator.histories.mergers import branch_mergers, _LinkCache
-    ok_q = np.isfinite(F["t_qt"].to_numpy(float))
+    ok_q = np.isfinite(F[f"t_{clock}"].to_numpy(float))
     MR = []
     lcache = _LinkCache(box)                     # every links file read once for the whole run
     for r in F[ok_q].itertuples():
         s = R[r.ridx]
         t = np.asarray(s["t"], float)
-        t0 = min(r.t_qt + lo, r.t_sft - pre_sft) if np.isfinite(r.t_sft) else r.t_qt + lo
+        te = getattr(r, f"t_{clock}")
+        t0 = min(te + lo, r.t_sft - pre_sft) if np.isfinite(r.t_sft) else te + lo
         w = t >= t0 - tol
         M = branch_mergers(box, np.asarray(s["snap"], int)[w], np.asarray(s["cat_idx"], float)[w],
                            mu_minor=mu_minor, mu_major=mu_major, cache=lcache)
@@ -137,8 +139,9 @@ def branch_mergers_table(box, F, R, *, kinds, mu_minor, mu_major, lo, pre_sft, t
 
 
 def ledger_rows(F, R, *, labels, ER, MR, dts, tgrid, dust_yield, floor, tol, trig_kinds=("major",), trig_dt=1.0,
-                extra=None):
-    """The ledger of every branch of one run with a QT.
+                extra=None, clock="qt"):
+    """The ledger of every branch of one run with a ``clock`` event (t_<clock> in F: "qt" by default, "sft" starts
+    the ledger at the star-formation truncation, so the reservoir is the dust there and dt counts from the SFT).
 
     labels : array on F's rows, the group of each galaxy (None / NaN = skipped, counted as 'no_label')
     ER     : :func:`env_raw` output ({} = no CGM channel)
@@ -155,7 +158,8 @@ def ledger_rows(F, R, *, labels, ER, MR, dts, tgrid, dust_yield, floor, tol, tri
     has_mrg = MR is not None
     MR = MR if has_mrg else pd.DataFrame(columns=["snap", "ridx", "kind", "md", "mg", "ms"])
     chans = CHANNELS + ["stars_mm"]
-    ok_q = np.isfinite(F["t_qt"].to_numpy(float))
+    tev = F[f"t_{clock}"].to_numpy(float)
+    ok_q = np.isfinite(tev)
     rows_g, rows_t, curves = [], [], {}
     nskip = dict(no_qt=int((~ok_q).sum()), no_label=0, no_dust_qt=0, short=0, no_env=0)
     for i, r in enumerate(F.itertuples()):
@@ -167,9 +171,9 @@ def ledger_rows(F, R, *, labels, ER, MR, dts, tgrid, dust_yield, floor, tol, tri
         s = R[r.ridx]
         t, lfd, lms, lfg = (np.asarray(s[k], float) for k in ("t", "lfd", "lms", "lfgas"))
         snaps = np.asarray(s["snap"], int)
-        jq = int(np.argmin(np.abs(t - r.t_qt)))
+        jq = int(np.argmin(np.abs(t - tev[i])))
         keep = (np.arange(len(t)) >= jq) & np.isfinite(lms) & np.isfinite(lfd)
-        if abs(t[jq] - r.t_qt) > tol or keep.sum() < 2:
+        if abs(t[jq] - tev[i]) > tol or keep.sum() < 2:
             nskip["short"] += 1; continue
         md = np.where(lfd > floor + 1e-6, 10.0 ** (lfd + lms), 0.0)[keep]
         if md[0] <= 0:
@@ -199,7 +203,7 @@ def ledger_rows(F, R, *, labels, ER, MR, dts, tgrid, dust_yield, floor, tol, tri
         trig = ((dtm >= 0) & (dtm <= trig_dt)).any(axis=1) if len(tm) else np.zeros(keep.sum(), bool)
         mform = formed_mass(t[keep], np.nan_to_num(sfr), msk, s_mrg)
         L = budget(t[keep], md, mg, dgr, d_mrg, g_mrg, mform, dust_yield, trig)
-        x = t[keep] - r.t_qt
+        x = t[keep] - tev[i]
         Dg = np.interp(tgrid, x, md, left=np.nan, right=np.nan)
         Cg = {c: np.interp(tgrid, x, L[c], left=np.nan, right=np.nan) for c in chans}
         Cg["stars_other"] = Cg["stars"] - Cg["stars_mm"]

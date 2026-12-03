@@ -107,7 +107,7 @@ NMIN = 5
 [dust_origin]
 # dust_origin.ipynb: the post-QT dust ledger (q1_environment Part 5, simbanator.histories.dust_ledger) under the peel.
 # The sample, branch pass and ledger knobs = q1_environment [environment] on 2026-12-03.
-BOXES = ["cis100", "cis50", "cis25", "cis50nox"]
+BOXES = ["cis100", "cis50", "cis25"]
 MASS_FLOOR = 10.0
 PASSIVE_FACTOR = 0.2
 NGAS_MIN = 50
@@ -150,7 +150,9 @@ TRIG_KINDS = ["major"]
 TRIG_DT = 1.0
 # dust made by the stars per unit stellar mass formed (Q1's P5_DUST_YIELD)
 DUST_YIELD = 0.0045
-# the times after the QT at which the ledger is shown [Gyr], one column each
+# the event the ledger starts at and dt counts from: "qt" (Q1 Part 5) or "sft" (the reservoir = the dust at the SFT)
+CLOCK = "qt"
+# the times after CLOCK at which the ledger is shown [Gyr], one column each
 DT = [0.2, 0.5, 1.0, 1.5, 2.0]
 CHANNEL_COLORS = { reservoir = "#404040", merger = "#5ab4ac", cgm = "#2166ac", stars = "#d6604d", growth = "#dfc27d" }
 NMIN = 5
